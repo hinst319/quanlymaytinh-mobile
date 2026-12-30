@@ -331,10 +331,10 @@
     <div class="row g-3">
       <div class="col-12 col-lg-5">
         <div class="ai-card">
-          <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-magnifying-glass me-2"></i>Tra Mã SMD Marking &amp; IC Tương Đương</h6>
+          <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-magnifying-glass me-2"></i>Tra Mã SMD, Nguyên Lý Hoạt Động &amp; IC Tương Đương</h6>
           <div class="mb-2">
             <label class="small fw-bold text-muted mb-1">Mã in trên lưng IC / SMD Marking *</label>
-            <input type="text" class="form-control fw-bold font-monospace text-uppercase" id="smd_code" placeholder="VD: AWV, 3D=, UP9512P, RT8816A, BQ24780S..." oninput="traNhanhKhoIC(this.value)">
+            <input type="text" class="form-control fw-bold font-monospace text-uppercase" id="smd_code" placeholder="VD: AWV, 3D=, UP9512P, RT8816A, BQ24780S, TPS51225..." oninput="traNhanhKhoIC(this.value)" onkeydown="if(event.key==='Enter') chayTraCuuSMD()">
           </div>
           <div class="row g-2 mb-2">
             <div class="col-6">
@@ -343,8 +343,12 @@
             </div>
             <div class="col-6">
               <label class="small fw-bold text-muted mb-1">Nằm ở mạch / Máy nào</label>
-              <input type="text" class="form-control form-control-sm" id="smd_context" placeholder="VD: Nguồn 1.8V RTX 3060">
+              <input type="text" class="form-control form-control-sm" id="smd_context" placeholder="VD: Nguồn 1.8V RTX 3060 / Sạc Dell">
             </div>
+          </div>
+          <div class="mb-2">
+            <label class="small fw-bold text-muted mb-1">Hỏi thêm về con IC này (Tùy chọn)</label>
+            <input type="text" class="form-control form-control-sm" id="smd_extraAsk" placeholder="VD: Điều kiện mở nguồn? Cách câu bỏ bảo vệ? Đo chân nào biết sống/chết?" onkeydown="if(event.key==='Enter') chayTraCuuSMD()">
           </div>
           <div class="mb-3">
             <label class="small fw-bold text-muted mb-1 d-block">Hoặc chụp ảnh cận cảnh lưng con IC (Tùy chọn)</label>
@@ -359,7 +363,7 @@
             <label class="form-check-label small fw-semibold text-primary" for="smd_chkWeb">🌐 Bật Google Search tìm datasheet &amp; mã tương đương mới nhất</label>
           </div>
           <button type="button" class="btn btn-primary w-100 fw-bold py-2" id="btnTraSMD" onclick="chayTraCuuSMD()">
-            <i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, PINOUT &amp; TƯƠNG ĐƯƠNG
+            <i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, NGUYÊN LÝ HOẠT ĐỘNG &amp; TƯƠNG ĐƯƠNG
           </button>
 
           <hr class="my-3">
@@ -370,9 +374,9 @@
 
       <div class="col-12 col-lg-7">
         <div class="ai-card" style="min-height:460px;">
-          <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fa-solid fa-microchip me-2"></i>Thông Tin Datasheet, Pinout &amp; Linh Kiện Thay Thế</h6>
+          <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fa-solid fa-microchip me-2"></i>Nguyên Lý Hoạt Động, Chân Đo &amp; IC Thay Thế</h6>
           <div id="smd_resultArea" class="md-body text-muted">
-            Nhập mã SMD Marking hoặc chụp ảnh con IC bên trái để AI giải mã, chỉ chân VIN / EN / FB / LX / PG và gợi ý IC tương đương (có đối chiếu Kho IC của tiệm).
+            Nhập mã IC / SMD Marking hoặc chụp ảnh con IC bên trái để AI giải thích <strong>cách thức hoạt động chi tiết, điều kiện mở nguồn, bảng chân Pinout &amp; mức áp chuẩn, cách kiểm tra sống/chết và IC thay thế tương đương</strong> — sau đó bấm <strong>Lưu Sổ tay</strong> hoặc <strong>Tải file Word</strong> ngay!
           </div>
         </div>
       </div>
@@ -390,6 +394,7 @@
             <option value="VGA">VGA</option>
             <option value="Laptop">Laptop</option>
             <option value="Mainboard PC">Mainboard PC</option>
+            <option value="Tra cứu IC">Tra cứu IC</option>
             <option value="Chung / Kiến thức">Chung / Kiến thức</option>
           </select>
         </div>
@@ -484,6 +489,7 @@
               <option value="VGA">VGA</option>
               <option value="Laptop">Laptop</option>
               <option value="Mainboard PC">Mainboard PC</option>
+              <option value="Tra cứu IC">Tra cứu IC</option>
               <option value="Chung / Kiến thức">Chung / Kiến thức</option>
             </select>
           </div>
@@ -1450,6 +1456,7 @@
     const code = document.getElementById('smd_code').value.trim();
     const pkg = document.getElementById('smd_pkg').value.trim();
     const ctx = document.getElementById('smd_context').value.trim();
+    const extraAsk = document.getElementById('smd_extraAsk') ? document.getElementById('smd_extraAsk').value.trim() : '';
     const enableWeb = document.getElementById('smd_chkWeb').checked;
     if (!code && !stateAI.smdImage) { toastAI('Nhập mã SMD Marking hoặc chụp ảnh con IC!', 'warning'); return; }
 
@@ -1459,8 +1466,8 @@
     const out = document.getElementById('smd_resultArea');
     const btn = document.getElementById('btnTraSMD');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang giải mã IC...';
-    out.innerHTML = '<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2"></span>Đang tra cứu SMD Marking, Pinout &amp; đối chiếu Kho IC của tiệm...</div>';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang phân tích IC...';
+    out.innerHTML = '<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2"></span>Đang tra cứu mã IC, nguyên lý hoạt động, chân đo chuẩn &amp; đối chiếu Kho IC của tiệm...</div>';
 
     const tonKhoIC = stateAI.khoIC
       .map(layThongTinICRow)
@@ -1470,10 +1477,17 @@
       .join(', ');
 
     const promptText = [
-      `Tra cứu mã SMD Marking / IC: ${code || '(xem trên ảnh đính kèm)'}`,
+      `Tra cứu chuyên sâu IC / SMD Marking: ${code || '(xem trên ảnh đính kèm)'}`,
       pkg ? `Kiểu vỏ: ${pkg}` : '',
       ctx ? `Vị trí trên mạch: ${ctx}` : '',
-      'Hãy trả lời rõ ràng: (1) Mã linh kiện đầy đủ & hãng sản xuất, (2) Chức năng & thông số điện áp/dòng chính, (3) Các chân Pinout quan trọng cần đo (VIN, EN, FB, LX/SW, PGOOD, GND...), (4) Danh sách IC thay thế tương đương (chỉ rõ mã nào có sẵn trong Kho IC của tiệm nếu trùng khớp!).'
+      extraAsk ? `Câu hỏi riêng của kỹ thuật viên: ${extraAsk}` : '',
+      'Hãy trả lời cực kỳ thực chiến cho thợ sửa phần cứng gồm đủ 6 mục sau:',
+      '1. **Tên mã đầy đủ & Hãng sản xuất** (nếu mã SMD có nhiều ứng viên thì nêu rõ theo kiểu vỏ).',
+      '2. **Nguyên lý & Cách thức hoạt động chi tiết trong mạch**: Giải thích từng bước điều kiện cần và đủ để IC chạy (nguồn nuôi VIN/VCC → tạo nguồn nội LDO/VREG → nhận lệnh mở EN/TON/PWM → đóng mở FET/xuất xung LX/SW/PHASE → hồi tiếp FB/VSEN/CS → phát tín hiệu PGOOD/POK/VR_RDY...).',
+      '3. **Bảng các chân Pinout quan trọng cần đo** (kẻ bảng Markdown gồm: Tên chân | Chức năng | Điện áp/tín hiệu chuẩn khi chạy | Tổng trở/lưu ý khi đo).',
+      '4. **Cách kiểm tra sống/chết & Các pan bệnh hay gặp ở con IC này** (mất áp ra kiểm tra chân nào trước, nóng IC do đâu, lỗi tụ BOOT/BST, đứt trở cầu phân áp FB, sụt áp khi tải...).',
+      '5. **Danh sách IC thay thế tương đương** (ghi rõ con nào lắp thẳng pin-to-pin, con nào cần sửa mạch nhỏ; và ĐỐI CHIẾU TRỰC TIẾP xem mã nào đang có sẵn trong Kho IC của tiệm!).',
+      '6. **Lưu ý an toàn khi khò hàn / đo kiểm**.'
     ].filter(Boolean).join('\n');
 
     const smdProv = stateAI.activeProvider || 'gemini';
@@ -1507,17 +1521,17 @@
       </div>` + renderMd(res.text) + webHtml;
       document.getElementById('btnTaiSmdDoc').onclick = () => taiFileTaiLieuAI(safeTitleSmd, `Tra mã SMD: ${code} ${pkg} ${ctx}`, res.text || '', 'doc');
       document.getElementById('btnLuuSmdPan').onclick = () => moModalPanBenh(null, {
-        loaiMay: 'Chung / Kiến thức',
-        modelMain: 'Tra cứu IC / SMD: ' + (code || 'Từ ảnh'),
+        loaiMay: 'Tra cứu IC',
+        modelMain: 'IC ' + (code || 'Từ ảnh') + (ctx ? (' (' + ctx + ')') : ''),
         maIC: code,
-        trieuChung: [pkg, ctx].filter(Boolean).join(' • ') || ('Tra cứu chân & tương đương IC ' + code),
+        trieuChung: [extraAsk, pkg, ctx].filter(Boolean).join(' • ') || ('Nguyên lý hoạt động, chân đo & tương đương IC ' + code),
         cachXuLy: String(res.text || '').slice(0, 45000)
       });
     } catch (err) {
       out.innerHTML = `<div class="alert alert-danger">${esc(err.message || err)}</div>`;
     } finally {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, PINOUT &amp; TƯƠNG ĐƯƠNG';
+      btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, NGUYÊN LÝ HOẠT ĐỘNG &amp; TƯƠNG ĐƯƠNG';
     }
   }
 

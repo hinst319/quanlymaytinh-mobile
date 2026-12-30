@@ -1,8 +1,8 @@
 {
-  "version": "3.1.3",
+  "version": "3.1.4",
   "releaseDate": "2026-12-30",
-  "notes": "v3.1.3: Bỏ giới hạn cắt chữ 1200 ký tự khi lưu kết quả AI vào Sổ tay (lưu đầy đủ 100% tới 45.000 ký tự), thêm phân loại Chung / Kiến thức cho câu hỏi riêng, thêm nút Tải file Word (.doc) & TXT trên mọi câu trả lời AI và Sổ tay Pan bệnh, kèm hộp xem đầy đủ đẹp mắt.",
+  "notes": "v3.1.4: Nâng cấp Tab Tra cứu IC/SMD phân tích sâu 6 mục (Nguyên lý hoạt động chi tiết, điều kiện mở nguồn, bảng chân đo Pinout & áp chuẩn, cách kiểm tra sống/chết, IC tương đương đối chiếu Kho IC), thêm phân loại Tra cứu IC để lưu thẳng vào Sổ tay & tải file Word.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.3.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.4.exe",
   "mandatory": false
 }
