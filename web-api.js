@@ -316,6 +316,56 @@
         return { ok: false, error: err.message || String(err) };
       }
     },
+    aiTest: async (apiKey, model) => {
+      try {
+        const cfg = loadConfigSync();
+        const key = (apiKey && apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
+        return await window.GeminiHardwareEngine.testApiKey(key, model);
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
+    aiEnsureStore: async (apiKey, storeName, displayName) => {
+      try {
+        const cfg = loadConfigSync();
+        const key = (apiKey && apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
+        return await window.GeminiHardwareEngine.ensureFileSearchStore(key, storeName, displayName);
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
+    aiUploadDoc: async (payload) => {
+      try {
+        const p = payload || {};
+        const cfg = loadConfigSync();
+        const key = (p.apiKey && p.apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
+        return await window.GeminiHardwareEngine.uploadDocumentToStore(key, p.storeName, p);
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
+    aiDeleteDoc: async (apiKey, documentName) => {
+      try {
+        const cfg = loadConfigSync();
+        const key = (apiKey && apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
+        return await window.GeminiHardwareEngine.deleteDocumentFromStore(key, documentName);
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
+    aiOcrImage: async (payload) => {
+      try {
+        const p = payload || {};
+        const cfg = loadConfigSync();
+        const key = (p.apiKey && p.apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
+        return await window.GeminiHardwareEngine.extractImageKnowledge(key, p);
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
+    aiDiagnose: async (payload) => {
+      try {
+        const p = payload || {};
+        const cfg = loadConfigSync();
+        const ss = cfg.storeSettings || {};
+        const key = (p.apiKey && p.apiKey.trim()) || ss.geminiApiKey || '';
+        return await window.GeminiHardwareEngine.diagnose4Tier(Object.assign({}, p, {
+          apiKey: key,
+          model: p.model || ss.geminiModel || 'gemini-helium',
+          fileStoreName: p.fileStoreName || ss.geminiFileStore || ''
+        }));
+      } catch (err) { return { ok: false, error: err.message || String(err) }; }
+    },
     showNativeNotification: async (payload) => {
       try {
         if (!('Notification' in window)) return { ok: false };
@@ -350,9 +400,9 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return true;
     },
-    getVersion: async () => '2.5.0',
+    getVersion: async () => '3.0.0',
     checkForUpdates: async () => {
-      const currentVersion = '2.5.0';
+      const currentVersion = '3.0.0';
       try {
         const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);

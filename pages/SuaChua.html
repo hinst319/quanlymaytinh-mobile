@@ -921,11 +921,21 @@
           </div>
         </form>
       </div>
-      <div class="modal-footer bg-white border-top" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
-        <button type="button" class="btn btn-light border sc-touch-btn px-3" data-sc-close="sc_modalThem">Hủy</button>
-        <button type="button" class="btn sc-btn-primary sc-touch-btn px-4" id="sc_btnLuu">
-          <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Phiếu
-        </button>
+      <div class="modal-footer bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <div class="d-flex flex-wrap gap-1">
+          <button type="button" class="btn btn-outline-primary sc-touch-btn px-3 fw-semibold" id="sc_btnChanDoanAIModal" title="Mở Trợ lý AI chẩn đoán máy này">
+            <i class="fa-solid fa-robot me-1"></i>Chẩn đoán AI
+          </button>
+          <button type="button" class="btn btn-outline-success sc-touch-btn px-3 fw-semibold d-none" id="sc_btnLuuPanModal" title="Lưu nhanh ca sửa này vào Sổ tay Pan bệnh (tự lọc bỏ thông tin khách)">
+            <i class="fa-solid fa-book-medical me-1"></i>Lưu Pan bệnh
+          </button>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border sc-touch-btn px-3" data-sc-close="sc_modalThem">Hủy</button>
+          <button type="button" class="btn sc-btn-primary sc-touch-btn px-4" id="sc_btnLuu">
+            <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Phiếu
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1547,6 +1557,8 @@ function khopTuKhoa(vanBan, tuKhoa) {
           <td class="text-nowrap small text-muted">${esc(parseNgay(sc[6]).vn)}</td>
           <td class="text-end text-nowrap">${priceHtml}</td>
           <td class="text-center text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-primary me-1" data-sc-action="ai" data-ma="${esc(ma)}" title="Chẩn đoán bằng AI"><i class="fa-solid fa-robot"></i></button>
+            ${(ttL.includes('đã xong') || ttL.includes('đã trả')) ? `<button type="button" class="btn btn-sm btn-outline-success me-1" data-sc-action="save-pan" data-ma="${esc(ma)}" title="Lưu nhanh vào Sổ tay Pan bệnh (tự lọc thông tin khách)"><i class="fa-solid fa-book-medical"></i></button>` : ''}
             <button type="button" class="btn btn-sm btn-outline-info me-1" data-sc-action="view" data-ma="${esc(ma)}" title="Xem"><i class="fa-solid fa-eye"></i></button>
             ${isKT ? '' : `<button type="button" class="btn btn-sm btn-outline-success me-1" data-sc-action="zalo" data-ma="${esc(ma)}" title="Copy gửi Zalo"><i class="fa-brands fa-whatsapp"></i></button>`}
             <button type="button" class="btn btn-sm btn-outline-warning me-1" data-sc-action="edit" data-ma="${esc(ma)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
@@ -1604,7 +1616,9 @@ function khopTuKhoa(vanBan, tuKhoa) {
             <div class="text-end text-muted"><i class="fa-regular fa-calendar me-1"></i>${esc(parseNgay(sc[6]).vn)}</div>
           </div>
 
-          <div class="d-flex justify-content-end gap-2 pt-2 mt-2 border-top">
+          <div class="d-flex justify-content-end flex-wrap gap-2 pt-2 mt-2 border-top">
+            <button type="button" class="btn btn-outline-primary sc-touch-btn px-2" data-sc-action="ai" data-ma="${esc(ma)}" title="Chẩn đoán AI"><i class="fa-solid fa-robot"></i></button>
+            ${(ttL.includes('đã xong') || ttL.includes('đã trả')) ? `<button type="button" class="btn btn-outline-success sc-touch-btn px-2" data-sc-action="save-pan" data-ma="${esc(ma)}" title="Lưu Pan bệnh"><i class="fa-solid fa-book-medical"></i></button>` : ''}
             <button type="button" class="btn btn-outline-info sc-touch-btn px-2" data-sc-action="view" data-ma="${esc(ma)}" title="Xem"><i class="fa-solid fa-eye"></i></button>
             ${isKT ? '' : `<button type="button" class="btn btn-outline-success sc-touch-btn px-2" data-sc-action="zalo" data-ma="${esc(ma)}" title="Zalo"><i class="fa-brands fa-whatsapp"></i></button>`}
             <button type="button" class="btn btn-outline-warning sc-touch-btn px-2" data-sc-action="edit" data-ma="${esc(ma)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
@@ -2463,6 +2477,8 @@ function xoaLKSuaChua(maItem) {
     $('sc_coRuiRo').checked = false;
     $('sc_khungRuiRo').style.display = 'none';
     $('sc_ruiRo').value = '';
+    const btnPanModalNew = $('sc_btnLuuPanModal');
+    if (btnPanModalNew) btnPanModalNew.classList.add('d-none');
 
     if (state.fpNgayNhan) state.fpNgayNhan.setDate(new Date());
     if (state.fpNgayTra) state.fpNgayTra.clear();
@@ -2623,8 +2639,100 @@ $('sc_khungGoiYKH').style.display = 'none';
     $('sc_tienLinhKien').classList.toggle('border-danger', isCustomLK);
 
     veDSLK();
+    const btnPanModal = $('sc_btnLuuPanModal');
+    if (btnPanModal) btnPanModal.classList.remove('d-none');
     $('sc_modalTitle').innerHTML = `<i class="fa-solid fa-pen me-2"></i>Cập Nhật ${esc(sc[0])}`;
     moModal('sc_modalThem');
+  }
+
+  // ==================== TÍCH HỢP TRỢ LÝ AI PHẦN CỨNG & SỔ TAY PAN BỆNH ====================
+  function doanLoaiMayAI(text) {
+    const t = String(text || '').toLowerCase();
+    if (/vga|rtx|gtx|rx\s?\d|radeon|card\s*(màn|hình|đồ)|gpu|geforce|quadro/.test(t)) return 'VGA';
+    if (/main\s*pc|mainboard|h81|h110|h310|h410|h510|h610|b360|b365|b450|b460|b550|b560|b650|b660|b760|z390|z490|z590|z690|z790|x570|a320|a520|case\s*pc|máy\s*bàn/.test(t)) return 'Mainboard PC';
+    return 'Laptop';
+  }
+
+  function moTrangTroLyAI() {
+    if (window.parent && typeof window.parent.chuyenTrang === 'function') {
+      const menuEl = window.parent.document ? window.parent.document.getElementById('menu-tro-ly-ai') : null;
+      window.parent.chuyenTrang('TroLyAI', menuEl, true);
+    } else {
+      window.location.href = 'TroLyAI.html';
+    }
+  }
+
+  function moChanDoanAITuPhieu(maSC) {
+    let payload = null;
+    if (maSC) {
+      const sc = state.dsSuaChua.find(s => safeStr(s[0]) === safeStr(maSC));
+      if (sc) {
+        payload = {
+          maSC: safeStr(sc[0]),
+          thietBi: safeStr(sc[2]),
+          sn: safeStr(sc[3]),
+          loi: [safeStr(sc[4]), safeStr(sc[32]) ? ('Ghi chú KT: ' + safeStr(sc[32])) : ''].filter(Boolean).join('\n')
+        };
+      }
+    } else {
+      const snVals = Array.from($('sc_modalThem').querySelectorAll('.sc-sn-input')).map(x => x.value.trim()).filter(Boolean).join(', ');
+      payload = {
+        maSC: safeStr($('sc_maSC').value),
+        thietBi: safeStr($('sc_thietBi').value),
+        sn: snVals,
+        loi: [safeStr($('sc_loi').value), safeStr($('sc_ghiChuNoiBo').value) ? ('Ghi chú KT: ' + safeStr($('sc_ghiChuNoiBo').value)) : ''].filter(Boolean).join('\n')
+      };
+    }
+    if (!payload) return;
+    localStorage.setItem('ai_prefill_diagnose', JSON.stringify(payload));
+    dongModal('sc_modalXem');
+    dongModal('sc_modalThem');
+    moTrangTroLyAI();
+  }
+
+  function luuNhanhPanBenhTuPhieu(maSC) {
+    // TỰ ĐỘNG LỌC BỎ 100% THÔNG TIN KHÁCH HÀNG (tên, SĐT, giá thu, công nợ) — CHỈ GIỮ DỮ LIỆU KỸ THUẬT
+    let thietBi = '', sn = '', loi = '', ghiChuKT = '', lkThay = '', hinhAnh = '';
+    if (maSC) {
+      const sc = state.dsSuaChua.find(s => safeStr(s[0]) === safeStr(maSC));
+      if (!sc) return;
+      thietBi = safeStr(sc[2]);
+      sn = safeStr(sc[3]);
+      loi = safeStr(sc[4]);
+      const ghiChuGoc = safeStr(sc[12]);
+      const mLK = ghiChuGoc.match(/\[LK thay:\s*(.*?)\]/);
+      if (mLK && mLK[1]) lkThay = mLK[1].trim();
+      const ghiChuSach = ghiChuGoc
+        .replace(/(\s*\|\s*)?\[LK thay:.*?\]/g, '')
+        .replace(/\[Đã BH:.*?\]/g, '')
+        .replace(/\[BẢO HÀNH.*?\]/g, '')
+        .replace(/\[Sửa lần.*?\]/g, '')
+        .trim();
+      ghiChuKT = [safeStr(sc[32]), ghiChuSach].filter(Boolean).join('\n');
+      const anhAll = [safeStr(sc[13]), safeStr(sc[31])].join(' ').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+      hinhAnh = anhAll.slice(0, 6).join(' ');
+    } else {
+      thietBi = safeStr($('sc_thietBi').value);
+      sn = Array.from($('sc_modalThem').querySelectorAll('.sc-sn-input')).map(x => x.value.trim()).filter(Boolean).join(', ');
+      loi = safeStr($('sc_loi').value);
+      lkThay = (state.linhKienChon || []).map(x => `${x.tenLK} (x${x.soLuong})`).join(', ');
+      ghiChuKT = [safeStr($('sc_ghiChuNoiBo').value), safeStr($('sc_ghiChu').value)].filter(Boolean).join('\n');
+      const anhAll = [safeStr($('sc_hinhAnh').value), safeStr($('sc_hinhAnhTraKhach').value)].join(' ').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+      hinhAnh = anhAll.slice(0, 6).join(' ');
+    }
+
+    const payload = {
+      loaiMay: doanLoaiMayAI(thietBi + ' ' + loi),
+      modelMain: thietBi + (sn ? (' (' + sn + ')') : ''),
+      trieuChung: loi,
+      linhKienHong: lkThay,
+      cachXuLy: ghiChuKT,
+      hinhAnh: hinhAnh
+    };
+    localStorage.setItem('ai_prefill_panbenh', JSON.stringify(payload));
+    dongModal('sc_modalXem');
+    dongModal('sc_modalThem');
+    moTrangTroLyAI();
   }
 
   function luuSuaChua() {
@@ -2924,6 +3032,8 @@ $('sc_khungGoiYKH').style.display = 'none';
           <button type="button" class="btn btn-sm btn-outline-info fw-semibold" data-sc-detail-act="email" data-ma="${m}"><i class="fa-solid fa-envelope me-1"></i>Mail</button>
           ${state.vaiTro === 'Kỹ thuật' ? '' : `<button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-sc-detail-act="zalo" data-ma="${m}"><i class="fa-brands fa-whatsapp me-1"></i>Zalo</button>`}
           <button type="button" class="btn btn-sm btn-primary fw-semibold" data-sc-detail-act="benhan" data-ma="${m}"><i class="fa-solid fa-notes-medical me-1"></i>Bệnh Án</button>
+          <button type="button" class="btn btn-sm fw-semibold text-white" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);border:none;" data-sc-detail-act="ai" data-ma="${m}"><i class="fa-solid fa-robot me-1"></i>Chẩn đoán AI</button>
+          <button type="button" class="btn btn-sm btn-outline-success fw-semibold" data-sc-detail-act="save-pan" data-ma="${m}"><i class="fa-solid fa-book-medical me-1"></i>Lưu Pan</button>
         </div>
         <button type="button" class="btn btn-sm btn-secondary px-3 fw-semibold" data-sc-close="sc_modalXem">Đóng</button>
       </div>`;
@@ -3433,6 +3543,8 @@ function timKhachHangGoiY(tuKhoa) {
         else if (a === 'email') guiEmail(dtAct, ma);
         else if (a === 'zalo') guiZalo(ma);
         else if (a === 'benhan') xemBenhAn(ma);
+        else if (a === 'ai') moChanDoanAITuPhieu(ma);
+        else if (a === 'save-pan') luuNhanhPanBenhTuPhieu(ma);
         return;
       }
 
@@ -3479,6 +3591,8 @@ const khItem = e.target.closest('[data-sc-kh-pick]');
       else if (act === 'add') moFormThemMoi();
       else if (act === 'copy') copyText(btn.getAttribute('data-text'));
       else if (act === 'view') xemSC(ma);
+      else if (act === 'ai') moChanDoanAITuPhieu(ma);
+      else if (act === 'save-pan') luuNhanhPanBenhTuPhieu(ma);
       else if (act === 'zalo') guiZalo(ma);
       else if (act === 'edit') moFormSua(ma);
       else if (act === 'delete') moXacNhanXoa(ma);
@@ -3613,6 +3727,10 @@ const khItem = e.target.closest('[data-sc-kh-pick]');
     $('sc_fileAnhTraKhach').addEventListener('change', () => uploadAnhVaoField('sc_fileAnhTraKhach', 'sc_hinhAnhTraKhach', 'sc_khungAnhTraKhach', 'sc_btnUploadTraKhach'));
 
     $('sc_btnLuu').addEventListener('click', luuSuaChua);
+    const btnAIModal = $('sc_btnChanDoanAIModal');
+    if (btnAIModal) btnAIModal.addEventListener('click', () => moChanDoanAITuPhieu(''));
+    const btnPanModalEvt = $('sc_btnLuuPanModal');
+    if (btnPanModalEvt) btnPanModalEvt.addEventListener('click', () => luuNhanhPanBenhTuPhieu(''));
     $('sc_btnXacNhanXoa').addEventListener('click', thucHienXoa);
 
     // Expose global cho nút camera thiếu ảnh ở Index.html gọi trực tiếp

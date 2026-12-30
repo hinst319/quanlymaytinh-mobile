@@ -1,8 +1,8 @@
 {
-  "version": "2.5.0",
+  "version": "3.0.0",
   "releaseDate": "2026-12-30",
-  "notes": "v2.5.0: Thêm hệ thống thông báo & tải cập nhật tự động cho Windows (.exe) và Mobile PWA; hoàn thiện quét S/N nhận diện bảo hành 0₫ và đồng bộ 2 chiều.",
+  "notes": "v3.0.0: Tích hợp Trợ lý AI sửa chữa phần cứng PC / Laptop / VGA (Gemini API 4 tầng: Sổ tay Pan bệnh & Bảng tổng trở cá nhân, Thư viện Tài liệu Việt–Trung RAG, Chẩn đoán đa phương thức + đọc log MATS/MODS + ảnh mạch/PDF schematic, Tra cứu SMD Marking đối chiếu Kho IC & Google Search Grounding).",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-2.5.0.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.0.exe",
   "mandatory": false
 }

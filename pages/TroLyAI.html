@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Trợ Lý AI Phần Cứng</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="../bridge.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #1e293b; }
+    .ai-page { padding: 16px 20px 80px; min-height: 100vh; }
+    .ai-card { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.03); padding: 16px 18px; }
+    .ai-tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .ai-tab-bar::-webkit-scrollbar { display: none; }
+    .ai-tab-btn {
+      border: 1.5px solid #cbd5e1; background: #fff; color: #475569; border-radius: 12px;
+      padding: 9px 15px; font-weight: 700; font-size: 13.5px; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: all 0.16s;
+    }
+    .ai-tab-btn.active {
+      background: var(--primary-gradient, linear-gradient(135deg,#4f46e5,#7c3aed));
+      color: #fff; border-color: transparent; box-shadow: 0 6px 14px rgba(79,70,229,0.28);
+    }
+    .cat-pill {
+      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 999px;
+      padding: 6px 14px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
+    }
+    .cat-pill.active { background: var(--primary-color, #4f46e5); color: #fff; border-color: transparent; }
+    .att-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px;
+      background: #eef2ff; border: 1px solid #c7d2fe; font-size: 12px; font-weight: 600; color: #3730a3;
+    }
+    .att-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
+    .chat-box { display: flex; flex-direction: column; gap: 14px; }
+    .chat-msg { border-radius: 14px; padding: 14px 16px; border: 1px solid #e2e8f0; }
+    .chat-msg.user { background: #eef2ff; border-color: #c7d2fe; align-self: flex-end; max-width: 92%; }
+    .chat-msg.ai { background: #fff; border-left: 4px solid var(--primary-color, #4f46e5); }
+    .md-body { font-size: 14px; line-height: 1.62; word-break: break-word; }
+    .md-body h1, .md-body h2, .md-body h3, .md-body h4 { font-size: 15.5px; font-weight: 800; margin: 12px 0 6px; color: var(--primary-color, #4f46e5); }
+    .md-body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+    .md-body th, .md-body td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+    .md-body th { background: #f8fafc; font-weight: 700; }
+    .md-body pre { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; }
+    .md-body code { background: rgba(79,70,229,0.1); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+    .md-body pre code { background: transparent; padding: 0; }
+    .tier-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+    .pan-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 13px; padding: 14px; transition: 0.15s; height: 100%; }
+    .pan-card:hover { border-color: var(--primary-color, #4f46e5); box-shadow: 0 6px 16px rgba(15,23,42,0.06); }
+    .rail-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .rail-table th, .rail-table td { border: 1px solid #e2e8f0; padding: 5px 7px; }
+    .rail-table th { background: #f8fafc; font-weight: 700; color: #475569; }
+    .pan-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; cursor: zoom-in; }
+    .doc-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #ai_toastWrap { position: fixed; top: 16px; right: 16px; z-index: 2300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .ai-toast { pointer-events: auto; padding: 10px 14px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 13.5px; box-shadow: 0 10px 24px rgba(15,23,42,0.22); }
+    html.dark-mode .ai-card, html.dark-mode .pan-card, html.dark-mode .doc-item, html.dark-mode .chat-msg.ai {
+      background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important;
+    }
+    html.dark-mode .chat-msg.user { background: #1e3a5f !important; border-color: #3b82f6 !important; color: #f8fafc !important; }
+    html.dark-mode .ai-tab-btn:not(.active), html.dark-mode .cat-pill:not(.active) { background: #1e293b !important; color: #cbd5e1 !important; border-color: #475569 !important; }
+    html.dark-mode .rail-table th, html.dark-mode .md-body th { background: #0f172a !important; color: #94a3b8 !important; border-color: #334155 !important; }
+    html.dark-mode .rail-table td, html.dark-mode .md-body td { border-color: #334155 !important; }
+    @media (max-width: 768px) {
+      .ai-page { padding: 10px 10px 90px; }
+      .ai-card { padding: 12px; }
+      input, select, textarea { font-size: 16px !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="ai_toastWrap"></div>
+
+<div class="ai-page">
+  <!-- HEADER -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="fa-solid fa-microchip text-primary me-2"></i>Trợ Lý AI Sửa Chữa Phần Cứng</h4>
+      <div class="small text-muted">Chẩn đoán 4 tầng tri thức cho <strong>VGA • Laptop • Mainboard PC</strong> • Tra SMD Marking • Sổ tay Pan bệnh • RAG Việt–Trung</div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-2" id="ai_statusBadge">
+        <i class="fa-solid fa-robot me-1"></i>Đang nạp cấu hình...
+      </span>
+      <button type="button" class="btn btn-sm btn-light border fw-bold" onclick="taiToanBoDuLieuAI()">
+        <i class="fa-solid fa-rotate me-1"></i>Đồng bộ
+      </button>
+    </div>
+  </div>
+
+  <!-- CẢNH BÁO THIẾU GEMINI API KEY -->
+  <div id="ai_noKeyAlert" class="alert alert-warning d-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" style="border-radius:12px;">
+    <div class="small fw-semibold">
+      <i class="fa-solid fa-key me-1"></i>Bạn chưa nhập <strong>Gemini API Key</strong>. Vào <em>Cài Đặt Hệ Thống → Cấu Hình Trợ Lý AI</em> để dán API Key miễn phí từ Google AI Studio nhé!
+    </div>
+    <button type="button" class="btn btn-sm btn-warning fw-bold text-dark" onclick="if(window.chuyenTrang) window.chuyenTrang('CaiDat')">
+      <i class="fa-solid fa-gear me-1"></i>Mở Cài Đặt ngay
+    </button>
+  </div>
+
+  <!-- THANH 4 TAB CHÍNH -->
+  <div class="ai-tab-bar mb-3" id="aiTabBar">
+    <button type="button" class="ai-tab-btn active" data-tab="diagnose" onclick="chuyenTabAI('diagnose', this)">
+      <i class="fa-solid fa-stethoscope"></i> Chẩn đoán &amp; Đo đạc AI
+    </button>
+    <button type="button" class="ai-tab-btn" data-tab="smd" onclick="chuyenTabAI('smd', this)">
+      <i class="fa-solid fa-magnifying-glass"></i> Tra SMD &amp; IC (Kho IC)
+    </button>
+    <button type="button" class="ai-tab-btn" data-tab="panbenh" onclick="chuyenTabAI('panbenh', this)">
+      <i class="fa-solid fa-book-medical"></i> Sổ tay Pan bệnh &amp; Tổng trở <span class="badge bg-secondary rounded-pill" id="cnt_panbenh">0</span>
+    </button>
+    <button type="button" class="ai-tab-btn" data-tab="library" onclick="chuyenTabAI('library', this)">
+      <i class="fa-solid fa-folder-open"></i> Thư viện Việt–Trung (RAG) <span class="badge bg-secondary rounded-pill" id="cnt_docs">0</span>
+    </button>
+  </div>
+
+  <!-- ==================== TAB 1: CHẨN ĐOÁN & ĐO ĐẠC AI ==================== -->
+  <div id="pane_diagnose">
+    <div id="ai_ticketBanner" class="alert alert-primary d-none justify-content-between align-items-center flex-wrap gap-2 py-2 px-3 mb-3" style="border-radius:12px;">
+      <div class="small fw-bold" id="ai_ticketBannerText"></div>
+      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" onclick="xoaLienKetPhieuSC()">Bỏ gắn phiếu</button>
+    </div>
+
+    <div class="row g-3">
+      <!-- Cột nhập dữ liệu đo đạc -->
+      <div class="col-12 col-lg-5">
+        <div class="ai-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="small fw-bold text-muted m-0">1. Chọn mảng phần cứng</label>
+            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-bold" onclick="lamMoiPhienChanDoan()">
+              <i class="fa-solid fa-plus me-1"></i>Ca sửa mới
+            </button>
+          </div>
+          <div class="d-flex gap-2 flex-wrap mb-3" id="ai_catPills">
+            <button type="button" class="cat-pill active" data-cat="VGA" onclick="chonMangPhanCung('VGA', this)"><i class="fa-solid fa-tv me-1"></i>VGA</button>
+            <button type="button" class="cat-pill" data-cat="Laptop" onclick="chonMangPhanCung('Laptop', this)"><i class="fa-solid fa-laptop me-1"></i>Laptop</button>
+            <button type="button" class="cat-pill" data-cat="Mainboard PC" onclick="chonMangPhanCung('Mainboard PC', this)"><i class="fa-solid fa-computer me-1"></i>Mainboard PC</button>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <label class="small fw-bold text-muted mb-1">Model / Mã Main / Mã VGA *</label>
+              <input type="text" class="form-control form-control-sm fw-bold" id="ai_model" placeholder="VD: RTX 3070 / LA-K091P / H510M-K" oninput="capNhatGoiYPanKhop()">
+            </div>
+            <div class="col-5">
+              <label class="small fw-bold text-muted mb-1">Dòng ăn (mA / A)</label>
+              <input type="text" class="form-control form-control-sm fw-bold text-danger" id="ai_dongAn" placeholder="VD: 0.02A / 0.45A">
+            </div>
+          </div>
+
+          <div id="ai_panMatchBox" class="d-none alert alert-success py-2 px-3 small mb-2" style="border-radius:10px;"></div>
+
+          <div class="mb-2">
+            <label class="small fw-bold text-muted mb-1">Triệu chứng &amp; Thông số đo đạc (Ω / Diode / V) *</label>
+            <textarea class="form-control form-control-sm" id="ai_trieuChung" rows="3" placeholder="VD: Kích không lên hình, có 5V và 1.8V nhưng mất PEX và Vcore, cuộn VRAM đo được 18 Ohm..."></textarea>
+            <div class="d-flex flex-wrap gap-1 mt-1" id="ai_quickRailChips"></div>
+          </div>
+
+          <div class="mb-2" id="ai_matsWrap">
+            <label class="small fw-bold text-muted mb-1"><i class="fa-solid fa-terminal me-1 text-primary"></i>Dán Log MATS / MODS / Mã POST (Tùy chọn)</label>
+            <textarea class="form-control form-control-sm font-monospace" id="ai_matsLog" rows="2" placeholder="Dán đoạn log báo lỗi channel A0/A1/B0/B1/C0... hoặc mã lỗi POST"></textarea>
+          </div>
+
+          <!-- Đính kèm ảnh chụp mạch & PDF Schematic -->
+          <div class="mb-3">
+            <label class="small fw-bold text-muted mb-1 d-block">Đính kèm Ảnh mạch cháy/chập hoặc PDF Schematic / Boardview</label>
+            <input type="file" class="d-none" id="ai_fileAttach" accept="image/*,.pdf" multiple onchange="xuLyChonFileChanDoan(this)">
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="document.getElementById('ai_fileAttach').click()">
+                <i class="fa-solid fa-camera me-1"></i>Chụp ảnh / Chọn PDF
+              </button>
+              <small class="text-muted align-self-center">Tự nén ảnh nhẹ, đọc thẳng PDF</small>
+            </div>
+            <div id="ai_attachList" class="d-flex flex-wrap gap-2 mt-2"></div>
+          </div>
+
+          <!-- Tùy chọn Model & 4 Tầng -->
+          <div class="p-2 px-3 rounded-3 border bg-light mb-3 small">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold">Chế độ AI:</span>
+              <select class="form-select form-select-sm w-auto fw-bold" id="ai_selectModel">
+                <option value="gemini-helium">⚡ Nhanh &amp; Chuẩn (gemini-helium)</option>
+                <option value="gemini-4-neon">🧠 Chuyên sâu mạch khó (gemini-4-neon)</option>
+              </select>
+            </div>
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" id="ai_chkUseRag" checked>
+              <label class="form-check-label fw-semibold" for="ai_chkUseRag">Ưu tiên Tầng 1 (Pan bệnh) &amp; Tầng 2 (Thư viện Việt–Trung)</label>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" id="ai_chkWebSearch">
+              <label class="form-check-label fw-semibold text-primary" for="ai_chkWebSearch">🌐 Tầng 4: Tìm thêm trên Internet (Google Search + nguồn)</label>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary w-100 fw-bold py-2 shadow-sm" id="btnChayChanDoan" onclick="chayChanDoanAI(false)">
+            <i class="fa-solid fa-wand-magic-sparkles me-2"></i>CHẨN ĐOÁN &amp; GỢI Ý THỨ TỰ ĐO
+          </button>
+        </div>
+      </div>
+
+      <!-- Cột kết quả & Hỏi tiếp nhiều lượt -->
+      <div class="col-12 col-lg-7">
+        <div class="ai-card d-flex flex-column" style="min-height:540px;">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-clipboard-check me-2"></i>Kết Quả Phân Tích &amp; Hướng Dẫn Đo</h6>
+            <span class="small text-muted" id="ai_turnHint">Chưa có phiên chẩn đoán</span>
+          </div>
+
+          <div id="ai_chatArea" class="chat-box flex-grow-1 mb-3" style="max-height:600px;overflow-y:auto;">
+            <div class="text-center text-muted py-5">
+              <i class="fa-solid fa-microchip fs-1 opacity-25 d-block mb-3"></i>
+              <div class="fw-bold mb-1">Sẵn sàng chẩn đoán VGA • Laptop • Mainboard PC</div>
+              <div class="small">Nhập model, triệu chứng, dòng ăn, ảnh mạch hoặc log MATS/MODS bên trái rồi bấm <strong>Chẩn đoán</strong>.<br>Hệ thống tự đối chiếu 4 tầng: <em>Sổ tay Pan → Thư viện Việt–Trung → AI → Internet</em>.</div>
+            </div>
+          </div>
+
+          <!-- Ô hỏi tiếp sau khi đo thực tế -->
+          <div id="ai_followUpBox" class="d-none border-top pt-3">
+            <div class="input-group">
+              <input type="text" class="form-control" id="ai_followUpInput" placeholder="Nhập kết quả bạn vừa đo được để AI thu hẹp tiếp... (VD: Đo chân EN U105 có 3.3V nhưng LX = 0V)" onkeydown="if(event.key==='Enter') chayChanDoanAI(true)">
+              <button type="button" class="btn btn-primary fw-bold px-3" id="btnGuiHoiTiep" onclick="chayChanDoanAI(true)">
+                <i class="fa-solid fa-paper-plane me-1"></i>Hỏi tiếp
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: TRA CỨU SMD MARKING & IC ==================== -->
+  <div id="pane_smd" style="display:none;">
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <div class="ai-card">
+          <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-magnifying-glass me-2"></i>Tra Mã SMD Marking &amp; IC Tương Đương</h6>
+          <div class="mb-2">
+            <label class="small fw-bold text-muted mb-1">Mã in trên lưng IC / SMD Marking *</label>
+            <input type="text" class="form-control fw-bold font-monospace text-uppercase" id="smd_code" placeholder="VD: AWV, 3D=, UP9512P, RT8816A, BQ24780S..." oninput="traNhanhKhoIC(this.value)">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="small fw-bold text-muted mb-1">Kiểu vỏ / Chân</label>
+              <input type="text" class="form-control form-control-sm" id="smd_pkg" placeholder="VD: SOT-23-5, QFN-24, SOP-8">
+            </div>
+            <div class="col-6">
+              <label class="small fw-bold text-muted mb-1">Nằm ở mạch / Máy nào</label>
+              <input type="text" class="form-control form-control-sm" id="smd_context" placeholder="VD: Nguồn 1.8V RTX 3060">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold text-muted mb-1 d-block">Hoặc chụp ảnh cận cảnh lưng con IC (Tùy chọn)</label>
+            <input type="file" class="d-none" id="smd_fileImg" accept="image/*" onchange="xuLyChonAnhSMD(this)">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="document.getElementById('smd_fileImg').click()">
+              <i class="fa-solid fa-camera me-1"></i>Chụp ảnh con IC
+            </button>
+            <div id="smd_imgPreview" class="mt-2"></div>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="smd_chkWeb" checked>
+            <label class="form-check-label small fw-semibold text-primary" for="smd_chkWeb">🌐 Bật Google Search tìm datasheet &amp; mã tương đương mới nhất</label>
+          </div>
+          <button type="button" class="btn btn-primary w-100 fw-bold py-2" id="btnTraSMD" onclick="chayTraCuuSMD()">
+            <i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, PINOUT &amp; TƯƠNG ĐƯƠNG
+          </button>
+
+          <hr class="my-3">
+          <div class="small fw-bold text-success mb-2"><i class="fa-solid fa-boxes-stacked me-1"></i>Khớp nhanh trong Kho IC &amp; Linh kiện của tiệm:</div>
+          <div id="smd_khoMatchList" class="small text-muted">Nhập mã IC ở trên để xem ngay tồn kho trong tiệm...</div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="ai-card" style="min-height:460px;">
+          <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fa-solid fa-microchip me-2"></i>Thông Tin Datasheet, Pinout &amp; Linh Kiện Thay Thế</h6>
+          <div id="smd_resultArea" class="md-body text-muted">
+            Nhập mã SMD Marking hoặc chụp ảnh con IC bên trái để AI giải mã, chỉ chân VIN / EN / FB / LX / PG và gợi ý IC tương đương (có đối chiếu Kho IC của tiệm).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: SỔ TAY PAN BỆNH & BẢNG TỔNG TRỞ ==================== -->
+  <div id="pane_panbenh" style="display:none;">
+    <div class="ai-card mb-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex gap-2 flex-wrap align-items-center flex-grow-1">
+          <input type="text" class="form-control form-control-sm" id="pan_search" style="max-width:340px;" placeholder="Tìm theo Mã main, Model, Mã IC, Triệu chứng..." oninput="veDanhSachPanBenh()">
+          <select class="form-select form-select-sm w-auto fw-bold" id="pan_filterLoai" onchange="veDanhSachPanBenh()">
+            <option value="all">Tất cả loại máy</option>
+            <option value="VGA">VGA</option>
+            <option value="Laptop">Laptop</option>
+            <option value="Mainboard PC">Mainboard PC</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm fw-bold px-3" onclick="moModalPanBenh()">
+          <i class="fa-solid fa-plus me-1"></i>Thêm Pan bệnh / Tổng trở
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3" id="pan_gridList">
+      <div class="col-12 text-center text-muted py-5">Đang tải Sổ tay Pan bệnh...</div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 4: THƯ VIỆN TÀI LIỆU KỸ THUẬT VIỆT - TRUNG (RAG) ==================== -->
+  <div id="pane_library" style="display:none;">
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <div class="ai-card">
+          <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Tải Tài Liệu Việt – Trung Lên Kho RAG</h6>
+          <p class="small text-muted mb-3">Hỗ trợ <strong>PDF, Word (.docx), Excel/CSV (.xlsx, .csv), TXT/MD</strong> và <strong>Ảnh chụp sơ đồ/bảng tổng trở</strong>. Khi bạn hỏi bằng tiếng Việt, AI tự tra đối chiếu cả tài liệu tiếng Trung và dịch chuẩn thuật ngữ thợ phần cứng!</p>
+
+          <div class="mb-2">
+            <label class="small fw-bold text-muted mb-1">Tên tài liệu (tự điền theo file)</label>
+            <input type="text" class="form-control form-control-sm fw-bold" id="doc_ten" placeholder="VD: Bảng tổng trở RTX 30 series (Tài liệu Trung)">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="small fw-bold text-muted mb-1">Phân loại</label>
+              <select class="form-select form-select-sm fw-semibold" id="doc_loaiMay">
+                <option value="Chung">Dùng chung</option>
+                <option value="VGA">VGA</option>
+                <option value="Laptop">Laptop</option>
+                <option value="Mainboard PC">Mainboard PC</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="small fw-bold text-muted mb-1">Ngôn ngữ tài liệu</label>
+              <select class="form-select form-select-sm fw-semibold" id="doc_ngonNgu">
+                <option value="Tiếng Việt">Tiếng Việt</option>
+                <option value="Tiếng Trung (中文)">Tiếng Trung (中文)</option>
+                <option value="Song ngữ Việt - Trung">Song ngữ Việt – Trung</option>
+                <option value="Tiếng Anh">Tiếng Anh</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="small fw-bold text-muted mb-1">Chọn file (PDF, DOCX, XLSX, CSV, TXT, Ảnh) *</label>
+            <input type="file" class="form-control form-control-sm" id="doc_fileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,image/*" onchange="tuDienTenFileDoc(this)">
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold text-muted mb-1">Ghi chú thêm</label>
+            <input type="text" class="form-control form-control-sm" id="doc_ghiChu" placeholder="VD: Sơ đồ nguồn, mã chân IC, pan bệnh thường gặp...">
+          </div>
+
+          <button type="button" class="btn btn-primary w-100 fw-bold py-2" id="btnUploadDocRAG" onclick="taiLenTaiLieuRAG()">
+            <i class="fa-solid fa-brain me-1"></i>NẠP VÀO THƯ VIỆN AI (RAG)
+          </button>
+          <div id="doc_uploadStatus" class="mt-2 small fw-semibold"></div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="ai-card">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+            <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-books me-2"></i>Tài Liệu Đã Nạp Cho AI</h6>
+            <input type="text" class="form-control form-control-sm" id="doc_search" style="max-width:220px;" placeholder="Lọc tài liệu..." oninput="veDanhSachTaiLieu()">
+          </div>
+          <div id="doc_listWrap" class="d-flex flex-column gap-2">
+            <div class="text-center text-muted py-5 small">Chưa có tài liệu nào trong Thư viện RAG.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM / SỬA PAN BỆNH & BẢNG TỔNG TRỞ -->
+<div class="modal fade" id="modalPanBenh" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+      <div class="modal-header text-white border-0" style="background:var(--primary-gradient,linear-gradient(135deg,#4f46e5,#7c3aed));">
+        <h5 class="modal-title fw-bold m-0" id="modalPanTitle"><i class="fa-solid fa-book-medical me-2"></i>Lưu Pan Bệnh &amp; Bảng Tổng Trở Chuẩn</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+        <input type="hidden" id="pan_maPan">
+        <div class="row g-2 mb-3">
+          <div class="col-md-3">
+            <label class="small fw-bold text-muted mb-1">Loại máy *</label>
+            <select class="form-select form-select-sm fw-bold" id="pan_loaiMay">
+              <option value="VGA">VGA</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Mainboard PC">Mainboard PC</option>
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="small fw-bold text-muted mb-1">Model / Mã Main / Mã VGA *</label>
+            <input type="text" class="form-control form-control-sm fw-bold" id="pan_modelMain" placeholder="VD: RTX 3070 MSI Ventus / LA-K091P">
+          </div>
+          <div class="col-md-4">
+            <label class="small fw-bold text-muted mb-1">Mã IC / Chip liên quan</label>
+            <input type="text" class="form-control form-control-sm font-monospace" id="pan_maIC" placeholder="VD: UP9512P, GS9216, IT8227E">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="small fw-bold text-muted mb-1">Triệu chứng / Hiện tượng *</label>
+          <textarea class="form-control form-control-sm" id="pan_trieuChung" rows="2" placeholder="VD: Kích nguồn dòng treo 0.35A, mất nguồn 1.8V, không xuất hình..."></textarea>
+        </div>
+
+        <!-- BẢNG TỔNG TRỞ CHUẨN -->
+        <div class="p-3 bg-white rounded-3 border mb-3">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <label class="small fw-bold text-primary m-0"><i class="fa-solid fa-wave-square me-1"></i>Bảng Tổng Trở Chuẩn (Ω / Diode mode) từng cuộn dây</label>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold" onclick="napMauTongTroTheoLoai()">Nạp mẫu theo Loại máy</button>
+              <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold" onclick="themDongTongTro()">+ Thêm dòng</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="rail-table">
+              <thead>
+                <tr>
+                  <th style="width:28%;">Đường nguồn / Cuộn dây</th>
+                  <th style="width:22%;">Tổng trở chuẩn</th>
+                  <th style="width:18%;">Thang đo</th>
+                  <th style="width:26%;">Ghi chú điểm đo</th>
+                  <th style="width:6%;"></th>
+                </tr>
+              </thead>
+              <tbody id="pan_railBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-5">
+            <label class="small fw-bold text-muted mb-1">Linh kiện hỏng</label>
+            <input type="text" class="form-control form-control-sm" id="pan_linhKienHong" placeholder="VD: Chập tụ lọc đường 1.8V / Chết IC UP9512">
+          </div>
+          <div class="col-md-7">
+            <label class="small fw-bold text-muted mb-1">Ghi chú kỹ thuật</label>
+            <input type="text" class="form-control form-control-sm" id="pan_ghiChu" placeholder="Không lưu thông tin khách hàng ở đây...">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="small fw-bold text-muted mb-1">Cách xử lý / Bước sửa thành công *</label>
+          <textarea class="form-control form-control-sm" id="pan_cachXuLy" rows="3" placeholder="Ghi rõ cách đo khoanh vùng, linh kiện thay thế, vị trí câu dây..."></textarea>
+        </div>
+
+        <div>
+          <label class="small fw-bold text-muted mb-1 d-block">Ảnh vị trí câu dây / chụp mạch</label>
+          <input type="file" class="d-none" id="pan_fileAnh" accept="image/*" multiple onchange="uploadAnhPanBenh(this)">
+          <input type="hidden" id="pan_hinhAnh">
+          <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnUpAnhPan" onclick="document.getElementById('pan_fileAnh').click()">
+            <i class="fa-solid fa-camera me-1"></i>Chụp / Tải ảnh mạch
+          </button>
+          <div id="pan_anhWrap" class="d-flex flex-wrap gap-2 mt-2"></div>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-0">
+        <button type="button" class="btn btn-light border fw-semibold" data-bs-dismiss="modal">Đóng</button>
+        <button type="button" class="btn btn-primary fw-bold px-4" id="btnLuuPanBenh" onclick="thucHienLuuPanBenh()">
+          <i class="fa-solid fa-floppy-disk me-1"></i>Lưu vào Sổ tay
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XEM ẢNH PHÓNG TO -->
+<div class="modal fade" id="modalZoomAnhAI" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 py-2">
+        <span class="text-white small fw-bold">Ảnh kỹ thuật</span>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-2">
+        <img id="zoomAnhAI_img" src="" style="max-width:100%;max-height:80vh;border-radius:8px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const stateAI = {
+    settings: {},
+    category: 'VGA',
+    panBenh: [],
+    docs: [],
+    khoIC: [],
+    khoLK: [],
+    attachments: [],
+    smdImage: null,
+    interactionId: '',
+    linkedMaSC: '',
+    lastAiMarkdown: '',
+    busy: false
+  };
+
+  const RAIL_PRESETS = {
+    'VGA': [
+      { rail: '12V PCIe Slot', val: '', mode: 'Diode (V)', note: 'Chân 12V khe PCIe' },
+      { rail: '12V 8-pin Ext', val: '', mode: 'Diode (V)', note: 'Đầu cấp nguồn phụ' },
+      { rail: '5V Rail', val: '', mode: 'Diode (V)', note: 'Cuộn 5V' },
+      { rail: '1.8V Rail', val: '', mode: 'Ω', note: 'Nguồn 1.8V GPU/BIOS' },
+      { rail: 'PEX_VDD (0.95V)', val: '', mode: 'Ω', note: 'Nguồn giao tiếp PCIe' },
+      { rail: 'Vcore (NVVDD)', val: '', mode: 'Ω', note: 'Cuộn pha nguồn GPU' },
+      { rail: 'VRAM (FBVDDQ)', val: '', mode: 'Ω', note: 'Cuộn nguồn bộ nhớ VRAM' }
+    ],
+    'Laptop': [
+      { rail: '19V VIN (B+)', val: '', mode: 'Diode (V)', note: 'Sau trở gánh dòng đầu vào' },
+      { rail: '3V_ALW', val: '', mode: 'Diode (V)', note: 'Cuộn 3.3V chờ' },
+      { rail: '5V_ALW', val: '', mode: 'Diode (V)', note: 'Cuộn 5V chờ' },
+      { rail: '1.8V / 1.05V PCH', val: '', mode: 'Ω', note: 'Nguồn phụ / PCH' },
+      { rail: 'RAM VDDQ', val: '', mode: 'Ω', note: 'Cuộn nguồn RAM' },
+      { rail: 'Vcore CPU', val: '', mode: 'Ω', note: 'Pha nguồn CPU' },
+      { rail: 'VCCGT / VGA', val: '', mode: 'Ω', note: 'Nguồn đồ họa' }
+    ],
+    'Mainboard PC': [
+      { rail: 'ATX 12V (8-pin CPU)', val: '', mode: 'Diode (V)', note: 'Đầu 12V cấp VRM CPU' },
+      { rail: 'ATX 5VSB', val: '', mode: 'Diode (V)', note: 'Nguồn 5V chờ tím' },
+      { rail: 'ATX 3.3V / 5V', val: '', mode: 'Diode (V)', note: 'Đầu 24-pin' },
+      { rail: 'VRM CPU (Vcore)', val: '', mode: 'Ω', note: 'Cuộn pha CPU' },
+      { rail: 'PCH 1.05V', val: '', mode: 'Ω', note: 'Nguồn Chipset' },
+      { rail: 'DRAM VDDQ', val: '', mode: 'Ω', note: 'Nguồn khe RAM' }
+    ]
+  };
+
+  const QUICK_CHIPS = {
+    'VGA': ['Mất 1.8V', 'Mất PEX', 'Mất Vcore', 'Mất VRAM', 'Chạm 12V', 'Lỗi MATS A0/B0'],
+    'Laptop': ['Chạm 19V', 'Mất 3V/5V ALW', 'Kích tắt', 'Có dòng không hình', 'Không sạc pin', 'Lỗi BIOS/EC'],
+    'Mainboard PC': ['Không kích nguồn', 'Kích nháy tắt', 'Mất Vcore CPU', 'Đèn DRAM sáng', 'Đèn CPU sáng', 'Đèn VGA sáng']
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function boDau(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+  }
+  function toastAI(msg, type = 'success') {
+    const wrap = document.getElementById('ai_toastWrap');
+    const el = document.createElement('div');
+    const bg = type === 'error' ? '#dc2626' : (type === 'warning' ? '#d97706' : (type === 'info' ? '#2563eb' : '#059669'));
+    el.className = 'ai-toast';
+    el.style.background = bg;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+  function renderMd(mdText) {
+    try {
+      if (window.marked && typeof window.marked.parse === 'function') {
+        return window.marked.parse(String(mdText || ''));
+      }
+    } catch (_e) {}
+    return esc(mdText || '').replace(/\n/g, '<br>');
+  }
+
+  function nenAnhFileThanhBase64(file, maxEdge = 1400, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxEdge || h > maxEdge) {
+            const ratio = Math.min(maxEdge / w, maxEdge / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function docFileDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  function chuyenTabAI(tab, btnEl) {
+    ['diagnose', 'smd', 'panbenh', 'library'].forEach(t => {
+      document.getElementById('pane_' + t).style.display = (t === tab) ? 'block' : 'none';
+    });
+    document.querySelectorAll('#aiTabBar .ai-tab-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+    });
+  }
+
+  function chonMangPhanCung(cat, btnEl) {
+    stateAI.category = cat;
+    document.querySelectorAll('#ai_catPills .cat-pill').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-cat') === cat);
+    });
+    const chips = QUICK_CHIPS[cat] || [];
+    document.getElementById('ai_quickRailChips').innerHTML = chips.map(c =>
+      `<button type="button" class="btn btn-sm btn-light border py-0 px-2" style="font-size:11.5px;" onclick="themChipTrieuChung('${esc(c)}')">+ ${esc(c)}</button>`
+    ).join('');
+    capNhatGoiYPanKhop();
+  }
+
+  function themChipTrieuChung(txt) {
+    const el = document.getElementById('ai_trieuChung');
+    el.value = el.value.trim() ? (el.value.trim() + ', ' + txt) : txt;
+    el.focus();
+  }
+
+  // ==================== TẢI DỮ LIỆU & PREFILL TỪ PHIẾU SỬA CHỮA ====================
+  function taiToanBoDuLieuAI() {
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success && res.data) {
+        stateAI.settings = res.data;
+        const hasKey = Boolean(res.data.geminiApiKey && String(res.data.geminiApiKey).trim());
+        document.getElementById('ai_noKeyAlert').classList.toggle('d-none', hasKey);
+        const modelSel = document.getElementById('ai_selectModel');
+        if (modelSel && res.data.geminiModel) modelSel.value = res.data.geminiModel;
+        document.getElementById('ai_statusBadge').innerHTML = hasKey
+          ? `<i class="fa-solid fa-circle-check text-success me-1"></i>Gemini sẵn sàng (${esc(res.data.geminiModel || 'gemini-helium')})`
+          : `<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>Chưa có Gemini API Key`;
+      }
+    }).layThongTinCaiDat();
+
+    google.script.run.withSuccessHandler(res => {
+      stateAI.panBenh = (res && res.success && Array.isArray(res.items)) ? res.items : [];
+      document.getElementById('cnt_panbenh').textContent = stateAI.panBenh.length;
+      veDanhSachPanBenh();
+      capNhatGoiYPanKhop();
+    }).layDanhSachPanBenh();
+
+    google.script.run.withSuccessHandler(res => {
+      stateAI.docs = (res && res.success && Array.isArray(res.items)) ? res.items : [];
+      document.getElementById('cnt_docs').textContent = stateAI.docs.length;
+      veDanhSachTaiLieu();
+    }).layDanhSachTaiLieuAI();
+
+    google.script.run.withSuccessHandler(res => {
+      stateAI.khoIC = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+    }).layDanhSachIC();
+
+    google.script.run.withSuccessHandler(res => {
+      stateAI.khoLK = (res && res.success && Array.isArray(res.dsSP)) ? res.dsSP : [];
+    }).layTatCaDuLieuKho();
+  }
+
+  function kiemTraDuLieuTruyenTuSuaChua() {
+    // 1. Mở từ nút "Chẩn đoán bằng AI" trên phiếu sửa
+    const rawDiag = localStorage.getItem('ai_prefill_diagnose');
+    if (rawDiag) {
+      localStorage.removeItem('ai_prefill_diagnose');
+      try {
+        const d = JSON.parse(rawDiag);
+        chuyenTabAI('diagnose');
+        const tb = String(d.thietBi || '');
+        const low = tb.toLowerCase();
+        const autoCat = (low.includes('vga') || low.includes('rtx') || low.includes('gtx') || low.includes('rx ') || low.includes('card'))
+          ? 'VGA'
+          : ((low.includes('main') || low.includes('pc') || low.includes('h510') || low.includes('b450') || low.includes('b550') || low.includes('z690')) ? 'Mainboard PC' : 'Laptop');
+        chonMangPhanCung(autoCat);
+        document.getElementById('ai_model').value = tb + (d.sn ? (' | SN: ' + d.sn) : '');
+        document.getElementById('ai_trieuChung').value = d.loi || '';
+        stateAI.linkedMaSC = d.maSC || '';
+        if (stateAI.linkedMaSC) {
+          const b = document.getElementById('ai_ticketBanner');
+          document.getElementById('ai_ticketBannerText').innerHTML = `<i class="fa-solid fa-link me-1"></i>Đang chẩn đoán phiếu <strong>${esc(stateAI.linkedMaSC)}</strong> — ${esc(tb)} (có thể lưu ngược kết luận AI vào Ghi chú nội bộ phiếu!)`;
+          b.classList.remove('d-none');
+          b.classList.add('d-flex');
+        }
+        toastAI('Đã nạp sẵn thông tin từ phiếu ' + (d.maSC || ''), 'info');
+      } catch (_e) {}
+    }
+
+    // 2. Mở từ nút "Lưu nhanh vào Sổ tay Pan bệnh" sau khi sửa xong (đã lọc sạch thông tin khách hàng!)
+    const rawPan = localStorage.getItem('ai_prefill_panbenh');
+    if (rawPan) {
+      localStorage.removeItem('ai_prefill_panbenh');
+      try {
+        const p = JSON.parse(rawPan);
+        chuyenTabAI('panbenh');
+        moModalPanBenh(null, p);
+        toastAI('Đã trích xuất dữ liệu kỹ thuật (đã ẩn toàn bộ thông tin khách hàng)!', 'success');
+      } catch (_e) {}
+    }
+  }
+
+  function xoaLienKetPhieuSC() {
+    stateAI.linkedMaSC = '';
+    const b = document.getElementById('ai_ticketBanner');
+    b.classList.add('d-none');
+    b.classList.remove('d-flex');
+  }
+
+  // ==================== TẦNG 1: KHỚP SỔ TAY PAN BỆNH & TỔNG TRỞ ====================
+  function timPanBenhKhop(queryText) {
+    const tokens = boDau(queryText).split(/[\s,|/+-]+/).filter(t => t.length >= 2);
+    if (!tokens.length || !stateAI.panBenh.length) return [];
+    const scored = stateAI.panBenh.map(p => {
+      const hay = boDau([p.loaiMay, p.modelMain, p.maIC, p.trieuChung, p.linhKienHong, p.cachXuLy].join(' '));
+      let score = 0;
+      if (boDau(p.loaiMay) === boDau(stateAI.category)) score += 2;
+      for (const tk of tokens) {
+        if (boDau(p.modelMain).includes(tk) || boDau(p.maIC).includes(tk)) score += 5;
+        else if (hay.includes(tk)) score += 1;
+      }
+      return { item: p, score };
+    }).filter(x => x.score >= 4).sort((a, b) => b.score - a.score);
+    return scored.slice(0, 4).map(x => x.item);
+  }
+
+  function capNhatGoiYPanKhop() {
+    const q = (document.getElementById('ai_model').value + ' ' + document.getElementById('ai_trieuChung').value).trim();
+    const box = document.getElementById('ai_panMatchBox');
+    const matched = timPanBenhKhop(q);
+    if (!matched.length) { box.classList.add('d-none'); return; }
+    box.innerHTML = `<i class="fa-solid fa-book-medical me-1"></i><strong>Khớp Tầng 1 (${matched.length} pan trong Sổ tay):</strong> ` +
+      matched.map(p => `<span class="badge bg-success me-1">${esc(p.maPan)}: ${esc(p.modelMain)}</span>`).join('');
+    box.classList.remove('d-none');
+  }
+
+  function formatPanBenhChoPrompt(list) {
+    if (!list.length) return '';
+    return list.map(p => {
+      let railsTxt = '';
+      try {
+        const arr = JSON.parse(p.bangTongTro || '[]');
+        if (Array.isArray(arr) && arr.length) {
+          railsTxt = '\n  Bảng tổng trở chuẩn: ' + arr.filter(r => r.rail && r.val).map(r => `${r.rail}=${r.val} (${r.mode || ''})`).join('; ');
+        }
+      } catch (_e) {}
+      return `- [${p.maPan}] (${p.loaiMay}) Model/Main: ${p.modelMain} | IC: ${p.maIC}\n  Triệu chứng: ${p.trieuChung}${railsTxt}\n  Linh kiện hỏng: ${p.linhKienHong}\n  Cách xử lý thành công: ${p.cachXuLy}`;
+    }).join('\n\n');
+  }
+
+  // ==================== ĐÍNH KÈM ẢNH / PDF & CHẨN ĐOÁN 4 TẦNG ====================
+  async function xuLyChonFileChanDoan(input) {
+    const files = Array.from(input.files || []);
+    for (const f of files) {
+      try {
+        if (f.type.startsWith('image/')) {
+          const dataUrl = await nenAnhFileThanhBase64(f, 1500, 0.84);
+          stateAI.attachments.push({ type: 'image', mimeType: 'image/jpeg', data: dataUrl, name: f.name });
+        } else if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+          if (f.size > 15 * 1024 * 1024) {
+            toastAI('PDF > 15MB nên nạp vào Tab 4 (Thư viện RAG) để tra cứu nhanh hơn!', 'warning');
+            continue;
+          }
+          const dataUrl = await docFileDataUrl(f);
+          stateAI.attachments.push({ type: 'document', mimeType: 'application/pdf', data: dataUrl, name: f.name });
+        }
+      } catch (_e) {
+        toastAI('Không đọc được file: ' + f.name, 'error');
+      }
+    }
+    input.value = '';
+    veDanhSachDinhKem();
+  }
+
+  function veDanhSachDinhKem() {
+    const box = document.getElementById('ai_attachList');
+    box.innerHTML = stateAI.attachments.map((a, idx) => `
+      <span class="att-chip">
+        ${a.type === 'image' ? `<img src="${a.data}">` : '<i class="fa-solid fa-file-pdf text-danger fs-5"></i>'}
+        <span class="text-truncate" style="max-width:130px;">${esc(a.name)}</span>
+        <i class="fa-solid fa-xmark text-danger" style="cursor:pointer;" onclick="xoaDinhKem(${idx})"></i>
+      </span>
+    `).join('');
+  }
+  function xoaDinhKem(idx) { stateAI.attachments.splice(idx, 1); veDanhSachDinhKem(); }
+
+  function lamMoiPhienChanDoan() {
+    stateAI.interactionId = '';
+    stateAI.attachments = [];
+    stateAI.lastAiMarkdown = '';
+    veDanhSachDinhKem();
+    document.getElementById('ai_followUpBox').classList.add('d-none');
+    document.getElementById('ai_turnHint').textContent = 'Phiên chẩn đoán mới';
+    document.getElementById('ai_chatArea').innerHTML = `<div class="text-center text-muted py-5"><i class="fa-solid fa-microchip fs-1 opacity-25 d-block mb-2"></i><div class="small">Đã làm mới phiên chẩn đoán. Nhập thông số máy mới bên trái!</div></div>`;
+  }
+
+  async function chayChanDoanAI(isFollowUp) {
+    if (stateAI.busy) return;
+    const modelInput = document.getElementById('ai_model').value.trim();
+    const dongAn = document.getElementById('ai_dongAn').value.trim();
+    const trieuChung = document.getElementById('ai_trieuChung').value.trim();
+    const matsLog = document.getElementById('ai_matsLog').value.trim();
+    const followTxt = document.getElementById('ai_followUpInput').value.trim();
+
+    if (!isFollowUp && !modelInput && !trieuChung && !matsLog && !stateAI.attachments.length) {
+      toastAI('Vui lòng nhập Model, Triệu chứng, Log hoặc đính kèm ảnh!', 'warning');
+      return;
+    }
+    if (isFollowUp && !followTxt) return;
+
+    const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
+    if (!apiKey) {
+      toastAI('Chưa nhập Gemini API Key trong Cài Đặt Hệ Thống!', 'error');
+      document.getElementById('ai_noKeyAlert').classList.remove('d-none');
+      return;
+    }
+
+    const useRag = document.getElementById('ai_chkUseRag').checked;
+    const enableWeb = document.getElementById('ai_chkWebSearch').checked;
+    const selectedModel = document.getElementById('ai_selectModel').value || 'gemini-helium';
+
+    let promptText = '';
+    let panContext = '';
+    if (!isFollowUp) {
+      stateAI.interactionId = '';
+      const matchedPan = useRag ? timPanBenhKhop(`${modelInput} ${trieuChung} ${matsLog}`) : [];
+      panContext = formatPanBenhChoPrompt(matchedPan);
+      promptText = [
+        `Mảng sửa chữa: ${stateAI.category}`,
+        modelInput ? `Model / Mã Main / VGA: ${modelInput}` : '',
+        dongAn ? `Dòng ăn máy cấp nguồn: ${dongAn}` : '',
+        trieuChung ? `Triệu chứng & giá trị đo hiện tại:\n${trieuChung}` : '',
+        matsLog ? `Log MATS/MODS / Mã POST:\n\`\`\`\n${matsLog}\n\`\`\`` : '',
+        stateAI.attachments.length ? `Đã đính kèm ${stateAI.attachments.length} file ảnh mạch / PDF schematic để phân tích trực tiếp.` : ''
+      ].filter(Boolean).join('\n');
+    } else {
+      promptText = `Kết quả đo mới từ kỹ thuật viên (hãy cập nhật khoanh vùng & bước đo tiếp theo):\n${followTxt}`;
+      document.getElementById('ai_followUpInput').value = '';
+    }
+
+    const chatBox = document.getElementById('ai_chatArea');
+    if (!isFollowUp) chatBox.innerHTML = '';
+
+    const userMsg = document.createElement('div');
+    userMsg.className = 'chat-msg user small';
+    userMsg.innerHTML = `<div class="fw-bold text-primary mb-1"><i class="fa-solid fa-wrench me-1"></i>${isFollowUp ? 'Kết quả đo tiếp theo' : ('Ca sửa ' + esc(stateAI.category) + (modelInput ? (' • ' + esc(modelInput)) : ''))}</div><div style="white-space:pre-line;">${esc(isFollowUp ? followTxt : (trieuChung || matsLog || 'Phân tích ảnh/PDF đính kèm'))}</div>`;
+    chatBox.appendChild(userMsg);
+
+    const loadingEl = document.createElement('div');
+    loadingEl.className = 'chat-msg ai';
+    loadingEl.innerHTML = `<div class="d-flex align-items-center gap-2 text-primary fw-bold small"><span class="spinner-border spinner-border-sm"></span>Đang đối chiếu 4 tầng tri thức (Pan bệnh → Tài liệu Việt–Trung → Gemini AI${enableWeb ? ' → Google Search' : ''})...</div>`;
+    chatBox.appendChild(loadingEl);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    stateAI.busy = true;
+    document.getElementById('btnChayChanDoan').disabled = true;
+    document.getElementById('btnGuiHoiTiep').disabled = true;
+
+    try {
+      const res = await window.aiApi.diagnose({
+        apiKey,
+        model: selectedModel,
+        fileStoreName: useRag ? (stateAI.settings.geminiFileStore || '') : '',
+        category: stateAI.category,
+        promptText,
+        panBenhContext: panContext,
+        attachments: isFollowUp ? [] : stateAI.attachments,
+        enableWebSearch: enableWeb,
+        useRag: useRag && !isFollowUp,
+        previousInteractionId: isFollowUp ? stateAI.interactionId : ''
+      });
+
+      loadingEl.remove();
+      if (!res || !res.ok) {
+        const errBox = document.createElement('div');
+        errBox.className = 'alert alert-danger small mb-0';
+        errBox.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i><strong>Lỗi Gemini AI:</strong> ${esc((res && res.error) || 'Không nhận được phản hồi')}`;
+        chatBox.appendChild(errBox);
+        return;
+      }
+
+      stateAI.interactionId = res.interactionId || stateAI.interactionId;
+      stateAI.lastAiMarkdown = res.text || '';
+
+      const tiers = res.usedTiers || {};
+      const badges = [];
+      if (tiers.tier1) badges.push('<span class="tier-badge bg-success-subtle text-success border border-success-subtle">① Sổ tay Pan</span>');
+      if (tiers.tier2) badges.push('<span class="tier-badge bg-info-subtle text-info-emphasis border border-info-subtle">② Tài liệu Việt–Trung</span>');
+      badges.push(`<span class="tier-badge bg-primary-subtle text-primary border border-primary-subtle">③ ${esc(res.model || selectedModel)}</span>`);
+      if (tiers.tier4) badges.push('<span class="tier-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">④ Google Search</span>');
+
+      let citeHtml = '';
+      if (res.fileCitations && res.fileCitations.length) {
+        citeHtml += `<div class="mt-2 p-2 rounded bg-light border small"><strong><i class="fa-solid fa-file-lines text-info me-1"></i>Trích dẫn Thư viện nội bộ:</strong><ul class="mb-0 ps-3 mt-1">` +
+          res.fileCitations.map(c => `<li><strong>${esc(c.fileName)}</strong>${c.source ? (' — ' + esc(String(c.source).slice(0, 140))) : ''}</li>`).join('') + `</ul></div>`;
+      }
+      if (res.webCitations && res.webCitations.length) {
+        citeHtml += `<div class="mt-2 p-2 rounded bg-light border small"><strong><i class="fa-solid fa-globe text-primary me-1"></i>Nguồn Internet (Google Search):</strong><ul class="mb-0 ps-3 mt-1">` +
+          res.webCitations.map(w => `<li><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title || w.url)}</a></li>`).join('') + `</ul></div>`;
+      }
+
+      const aiMsg = document.createElement('div');
+      aiMsg.className = 'chat-msg ai';
+      aiMsg.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2 pb-2 border-bottom">
+          <div class="d-flex flex-wrap gap-1">${badges.join('')}</div>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-light border py-0 px-2 fw-semibold btn-copy-ai" style="font-size:11.5px;"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+            ${stateAI.linkedMaSC ? `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold btn-save-sc" style="font-size:11.5px;"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu vào ${esc(stateAI.linkedMaSC)}</button>` : ''}
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold btn-to-pan" style="font-size:11.5px;"><i class="fa-solid fa-book-medical me-1"></i>Lưu Pan</button>
+          </div>
+        </div>
+        <div class="md-body">${renderMd(res.text)}</div>
+        ${citeHtml}
+      `;
+      aiMsg.querySelector('.btn-copy-ai').addEventListener('click', () => {
+        navigator.clipboard.writeText(res.text || '').then(() => toastAI('Đã copy kết quả chẩn đoán!', 'success'));
+      });
+      const btnSaveSC = aiMsg.querySelector('.btn-save-sc');
+      if (btnSaveSC) {
+        btnSaveSC.addEventListener('click', () => luuKetLuanAIVaoPhieuSC(stateAI.linkedMaSC, res.text));
+      }
+      aiMsg.querySelector('.btn-to-pan').addEventListener('click', () => {
+        moModalPanBenh(null, {
+          loaiMay: stateAI.category,
+          modelMain: modelInput,
+          trieuChung: trieuChung,
+          cachXuLy: (res.text || '').slice(0, 1200)
+        });
+      });
+
+      chatBox.appendChild(aiMsg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      document.getElementById('ai_followUpBox').classList.remove('d-none');
+      document.getElementById('ai_turnHint').textContent = 'Đang theo dõi phiên • Có thể nhập kết quả đo tiếp';
+    } catch (err) {
+      loadingEl.remove();
+      toastAI('Lỗi chẩn đoán: ' + (err.message || err), 'error');
+    } finally {
+      stateAI.busy = false;
+      document.getElementById('btnChayChanDoan').disabled = false;
+      document.getElementById('btnGuiHoiTiep').disabled = false;
+    }
+  }
+
+  function luuKetLuanAIVaoPhieuSC(maSC, mdText) {
+    if (!maSC) return;
+    const tomTat = String(mdText || '').replace(/[#*`]/g, '').slice(0, 900);
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) toastAI(res.message || 'Đã lưu vào phiếu!', 'success');
+        else toastAI((res && res.error) || 'Không lưu được!', 'error');
+      })
+      .capNhatGhiChuNoiBoSC(maSC, tomTat);
+  }
+
+  // ==================== TAB 2: TRA CỨU SMD MARKING & ĐỐI CHIẾU KHO IC ====================
+  function layThongTinICRow(r) {
+    if (!r) return { ma: '', ten: '', maLung: '', loai: '', ton: 0 };
+    if (Array.isArray(r)) {
+      return { ma: r[0] || '', ten: r[1] || r[2] || '', maLung: r[2] || '', loai: r[3] || '', ton: Number(r[6]) || 0 };
+    }
+    return {
+      ma: r.maIC || '',
+      ten: r.tenIC || r.maTrenLung || '',
+      maLung: r.maTrenLung || '',
+      loai: r.phanLoai || '',
+      ton: Number(r.soLuong) || 0
+    };
+  }
+
+  function traNhanhKhoIC(keyword) {
+    const box = document.getElementById('smd_khoMatchList');
+    const q = boDau(keyword);
+    if (!q || q.length < 2) {
+      box.innerHTML = 'Nhập mã IC ở trên để xem ngay tồn kho trong tiệm...';
+      return [];
+    }
+    const found = [];
+    stateAI.khoIC.forEach(raw => {
+      const ic = layThongTinICRow(raw);
+      const hay = boDau([ic.ma, ic.ten, ic.maLung, ic.loai].join(' '));
+      if (hay.includes(q)) found.push({ nguon: 'Kho IC', ma: ic.ma, ten: ic.ten, maLung: ic.maLung, ton: ic.ton });
+    });
+    stateAI.khoLK.forEach(r => {
+      const hay = boDau([r[0], r[1], r[3]].join(' '));
+      if (hay.includes(q)) found.push({ nguon: 'Kho LK', ma: r[0], ten: r[1], maLung: r[3] || '', ton: Number(r[7]) || 0 });
+    });
+    if (!found.length) {
+      box.innerHTML = '<span class="text-muted fst-italic">Chưa thấy mã trùng khớp trực tiếp trong Kho IC / Kho LK.</span>';
+      return [];
+    }
+    box.innerHTML = found.slice(0, 8).map(x => `
+      <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+        <div><span class="badge bg-light text-primary border me-1">${esc(x.nguon)}</span><strong>${esc(x.ten)}</strong> ${x.maLung ? `<code class="ms-1">${esc(x.maLung)}</code>` : ''}</div>
+        <span class="badge ${x.ton > 0 ? 'bg-success' : 'bg-danger'}">Tồn: ${x.ton}</span>
+      </div>
+    `).join('');
+    return found;
+  }
+
+  async function xuLyChonAnhSMD(input) {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const dataUrl = await nenAnhFileThanhBase64(f, 1200, 0.85);
+    stateAI.smdImage = { type: 'image', mimeType: 'image/jpeg', data: dataUrl, name: f.name };
+    document.getElementById('smd_imgPreview').innerHTML = `<span class="att-chip"><img src="${dataUrl}"><span>${esc(f.name)}</span><i class="fa-solid fa-xmark text-danger" style="cursor:pointer;" onclick="stateAI.smdImage=null;document.getElementById('smd_imgPreview').innerHTML='';"></i></span>`;
+    input.value = '';
+  }
+
+  async function chayTraCuuSMD() {
+    const code = document.getElementById('smd_code').value.trim();
+    const pkg = document.getElementById('smd_pkg').value.trim();
+    const ctx = document.getElementById('smd_context').value.trim();
+    const enableWeb = document.getElementById('smd_chkWeb').checked;
+    if (!code && !stateAI.smdImage) { toastAI('Nhập mã SMD Marking hoặc chụp ảnh con IC!', 'warning'); return; }
+
+    const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
+    if (!apiKey) { toastAI('Chưa nhập Gemini API Key trong Cài Đặt!', 'error'); return; }
+
+    const out = document.getElementById('smd_resultArea');
+    const btn = document.getElementById('btnTraSMD');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang giải mã IC...';
+    out.innerHTML = '<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2"></span>Đang tra cứu SMD Marking, Pinout &amp; đối chiếu Kho IC của tiệm...</div>';
+
+    // Lấy danh sách tên/mã lưng IC hiện còn tồn > 0 trong kho để AI đối chiếu trực tiếp
+    const tonKhoIC = stateAI.khoIC
+      .map(layThongTinICRow)
+      .filter(ic => ic.ton > 0)
+      .slice(0, 80)
+      .map(ic => `${ic.ten}${ic.maLung ? (' (' + ic.maLung + ')') : ''} [Tồn: ${ic.ton}]`)
+      .join(', ');
+
+    const promptText = [
+      `Tra cứu mã SMD Marking / IC: ${code || '(xem trên ảnh đính kèm)'}`,
+      pkg ? `Kiểu vỏ: ${pkg}` : '',
+      ctx ? `Vị trí trên mạch: ${ctx}` : '',
+      'Hãy trả lời rõ ràng: (1) Mã linh kiện đầy đủ & hãng sản xuất, (2) Chức năng & thông số điện áp/dòng chính, (3) Các chân Pinout quan trọng cần đo (VIN, EN, FB, LX/SW, PGOOD, GND...), (4) Danh sách IC thay thế tương đương (chỉ rõ mã nào có sẵn trong Kho IC của tiệm nếu trùng khớp!).'
+    ].filter(Boolean).join('\n');
+
+    try {
+      const res = await window.aiApi.diagnose({
+        apiKey,
+        model: stateAI.settings.geminiModel || 'gemini-helium',
+        fileStoreName: stateAI.settings.geminiFileStore || '',
+        category: 'SMD',
+        promptText,
+        khoICContext: tonKhoIC ? ('Các IC đang còn tồn trong Kho IC của tiệm: ' + tonKhoIC) : '',
+        attachments: stateAI.smdImage ? [stateAI.smdImage] : [],
+        enableWebSearch: enableWeb,
+        useRag: true
+      });
+      if (!res || !res.ok) throw new Error((res && res.error) || 'Không tra được mã IC');
+
+      let webHtml = '';
+      if (res.webCitations && res.webCitations.length) {
+        webHtml = `<div class="mt-3 p-2 rounded bg-light border small"><strong><i class="fa-solid fa-globe text-primary me-1"></i>Nguồn Datasheet / Internet:</strong><ul class="mb-0 ps-3 mt-1">` +
+          res.webCitations.map(w => `<li><a href="${esc(w.url)}" target="_blank">${esc(w.title || w.url)}</a></li>`).join('') + `</ul></div>`;
+      }
+      out.innerHTML = renderMd(res.text) + webHtml;
+    } catch (err) {
+      out.innerHTML = `<div class="alert alert-danger">${esc(err.message || err)}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i>TRA MÃ IC, PINOUT &amp; TƯƠNG ĐƯƠNG';
+    }
+  }
+
+  // ==================== TAB 3: SỔ TAY PAN BỆNH & BẢNG TỔNG TRỞ ====================
+  function veDanhSachPanBenh() {
+    const q = boDau(document.getElementById('pan_search').value);
+    const loai = document.getElementById('pan_filterLoai').value;
+    const grid = document.getElementById('pan_gridList');
+
+    const list = stateAI.panBenh.filter(p => {
+      if (loai !== 'all' && p.loaiMay !== loai) return false;
+      if (q) {
+        const hay = boDau([p.maPan, p.loaiMay, p.modelMain, p.maIC, p.trieuChung, p.linhKienHong, p.cachXuLy, p.bangTongTro].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="col-12 text-center text-muted py-5"><i class="fa-solid fa-book-medical fs-1 opacity-25 d-block mb-2"></i>Chưa có pan bệnh nào khớp. Bấm <strong>+ Thêm Pan bệnh</strong> hoặc bấm lưu từ phiếu Sửa Chữa đã xong!</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(p => {
+      let railsHtml = '';
+      try {
+        const arr = JSON.parse(p.bangTongTro || '[]').filter(r => r.rail && r.val);
+        if (arr.length) {
+          railsHtml = `<div class="mt-2"><table class="rail-table"><thead><tr><th>Đường nguồn</th><th>Tổng trở</th><th>Thang</th></tr></thead><tbody>` +
+            arr.slice(0, 6).map(r => `<tr><td class="fw-semibold">${esc(r.rail)}</td><td class="fw-bold text-primary">${esc(r.val)}</td><td class="text-muted">${esc(r.mode || '')}</td></tr>`).join('') +
+            `</tbody></table></div>`;
+        }
+      } catch (_e) {}
+
+      const imgs = String(p.hinhAnh || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+      const imgHtml = imgs.length
+        ? `<div class="d-flex flex-wrap gap-1 mt-2">${imgs.map(u => `<img src="${esc(u)}" class="pan-thumb" onclick="zoomAnhAI('${esc(u)}')">`).join('')}</div>`
+        : '';
+
+      return `
+        <div class="col-12 col-md-6">
+          <div class="pan-card d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <span class="badge bg-primary me-1">${esc(p.loaiMay)}</span>
+                <span class="badge bg-light text-secondary border">${esc(p.maPan)}</span>
+              </div>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="moModalPanBenh('${esc(p.maPan)}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="xuLyXoaPanBenh('${esc(p.maPan)}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+            <div class="fw-bold fs-6 text-primary mt-1">${esc(p.modelMain || '---')}</div>
+            ${p.maIC ? `<div class="small text-muted mb-1">IC/Chip: <code class="fw-bold">${esc(p.maIC)}</code></div>` : ''}
+            <div class="small mt-1"><strong class="text-danger">Triệu chứng:</strong> ${esc(p.trieuChung)}</div>
+            ${p.linhKienHong ? `<div class="small mt-1"><strong>LK hỏng:</strong> <span class="text-warning-emphasis fw-semibold">${esc(p.linhKienHong)}</span></div>` : ''}
+            <div class="small mt-1"><strong class="text-success">Cách xử lý:</strong> <span style="white-space:pre-line;">${esc(p.cachXuLy)}</span></div>
+            ${railsHtml}
+            ${imgHtml}
+            <div class="mt-auto pt-2 text-muted" style="font-size:11px;"><i class="fa-regular fa-clock me-1"></i>${esc(p.ngayCapNhat)}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function themDongTongTro(row) {
+    const r = row || { rail: '', val: '', mode: 'Diode (V)', note: '' };
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="form-control form-control-sm r-rail" value="${esc(r.rail)}" placeholder="VD: 1.8V / Vcore"></td>
+      <td><input type="text" class="form-control form-control-sm fw-bold r-val" value="${esc(r.val)}" placeholder="VD: 0.38V / 18Ω"></td>
+      <td>
+        <select class="form-select form-select-sm r-mode">
+          <option value="Diode (V)" ${r.mode === 'Diode (V)' ? 'selected' : ''}>Diode (V)</option>
+          <option value="Ω" ${r.mode === 'Ω' ? 'selected' : ''}>Ohm (Ω)</option>
+          <option value="kΩ" ${r.mode === 'kΩ' ? 'selected' : ''}>kΩ</option>
+        </select>
+      </td>
+      <td><input type="text" class="form-control form-control-sm r-note" value="${esc(r.note)}" placeholder="Điểm đo..."></td>
+      <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="this.closest('tr').remove()"><i class="fa-solid fa-xmark"></i></button></td>
+    `;
+    document.getElementById('pan_railBody').appendChild(tr);
+  }
+
+  function napMauTongTroTheoLoai() {
+    const loai = document.getElementById('pan_loaiMay').value;
+    document.getElementById('pan_railBody').innerHTML = '';
+    (RAIL_PRESETS[loai] || RAIL_PRESETS['Laptop']).forEach(r => themDongTongTro(r));
+  }
+
+  function layBangTongTroTuForm() {
+    const rows = [];
+    document.querySelectorAll('#pan_railBody tr').forEach(tr => {
+      const rail = tr.querySelector('.r-rail').value.trim();
+      const val = tr.querySelector('.r-val').value.trim();
+      const mode = tr.querySelector('.r-mode').value;
+      const note = tr.querySelector('.r-note').value.trim();
+      if (rail || val) rows.push({ rail, val, mode, note });
+    });
+    return rows;
+  }
+
+  function veAnhPanForm() {
+    const urls = String(document.getElementById('pan_hinhAnh').value || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    document.getElementById('pan_anhWrap').innerHTML = urls.map((u, idx) => `
+      <div class="position-relative">
+        <img src="${esc(u)}" class="pan-thumb" onclick="zoomAnhAI('${esc(u)}')">
+        <button type="button" class="btn btn-danger btn-sm p-0 position-absolute top-0 end-0" style="width:18px;height:18px;font-size:10px;line-height:1;" onclick="xoaAnhPan(${idx})">&times;</button>
+      </div>
+    `).join('');
+  }
+  function xoaAnhPan(idx) {
+    const urls = String(document.getElementById('pan_hinhAnh').value || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    urls.splice(idx, 1);
+    document.getElementById('pan_hinhAnh').value = urls.join(' ');
+    veAnhPanForm();
+  }
+
+  async function uploadAnhPanBenh(input) {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    const btn = document.getElementById('btnUpAnhPan');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải ảnh...';
+    const urls = [];
+    for (const f of files) {
+      try {
+        const b64 = await nenAnhFileThanhBase64(f, 1400, 0.84);
+        const res = await window.uploadAnhCloud(b64, f.name, 'image/jpeg');
+        if (res && res.ok && res.url) urls.push(res.url);
+      } catch (_e) {}
+    }
+    if (urls.length) {
+      const cur = document.getElementById('pan_hinhAnh').value.trim();
+      document.getElementById('pan_hinhAnh').value = cur ? (cur + ' ' + urls.join(' ')) : urls.join(' ');
+      veAnhPanForm();
+      toastAI(`Đã tải ${urls.length} ảnh câu dây/mạch!`, 'success');
+    } else {
+      toastAI('Không tải được ảnh. Kiểm tra cấu hình Cloud trong Cài Đặt!', 'error');
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-camera me-1"></i>Chụp / Tải ảnh mạch';
+    input.value = '';
+  }
+
+  function moModalPanBenh(maPanEdit, prefill) {
+    document.getElementById('pan_railBody').innerHTML = '';
+    const item = maPanEdit ? stateAI.panBenh.find(x => x.maPan === maPanEdit) : null;
+    const src = item || prefill || {};
+    document.getElementById('pan_maPan').value = item ? item.maPan : '';
+    document.getElementById('modalPanTitle').innerHTML = item
+      ? `<i class="fa-solid fa-pen me-2"></i>Sửa Pan Bệnh ${esc(item.maPan)}`
+      : '<i class="fa-solid fa-book-medical me-2"></i>Lưu Pan Bệnh &amp; Bảng Tổng Trở Chuẩn';
+
+    document.getElementById('pan_loaiMay').value = src.loaiMay || 'Laptop';
+    document.getElementById('pan_modelMain').value = src.modelMain || '';
+    document.getElementById('pan_maIC').value = src.maIC || '';
+    document.getElementById('pan_trieuChung').value = src.trieuChung || '';
+    document.getElementById('pan_linhKienHong').value = src.linhKienHong || '';
+    document.getElementById('pan_cachXuLy').value = src.cachXuLy || '';
+    document.getElementById('pan_ghiChu').value = src.ghiChu || '';
+    document.getElementById('pan_hinhAnh').value = src.hinhAnh || '';
+    veAnhPanForm();
+
+    let rails = [];
+    try { rails = src.bangTongTro ? (Array.isArray(src.bangTongTro) ? src.bangTongTro : JSON.parse(src.bangTongTro)) : []; } catch (_e) {}
+    if (rails.length) rails.forEach(r => themDongTongTro(r));
+    else napMauTongTroTheoLoai();
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPanBenh')).show();
+  }
+
+  function thucHienLuuPanBenh() {
+    const modelMain = document.getElementById('pan_modelMain').value.trim();
+    const trieuChung = document.getElementById('pan_trieuChung').value.trim();
+    if (!modelMain || !trieuChung) { toastAI('Vui lòng nhập Model/Mã main và Triệu chứng!', 'warning'); return; }
+
+    const btn = document.getElementById('btnLuuPanBenh');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu...';
+
+    const payload = {
+      maPan: document.getElementById('pan_maPan').value,
+      loaiMay: document.getElementById('pan_loaiMay').value,
+      modelMain,
+      maIC: document.getElementById('pan_maIC').value.trim(),
+      trieuChung,
+      bangTongTro: JSON.stringify(layBangTongTroTuForm()),
+      linhKienHong: document.getElementById('pan_linhKienHong').value.trim(),
+      cachXuLy: document.getElementById('pan_cachXuLy').value.trim(),
+      hinhAnh: document.getElementById('pan_hinhAnh').value.trim(),
+      ghiChu: document.getElementById('pan_ghiChu').value.trim()
+    };
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i>Lưu vào Sổ tay';
+        if (res && res.success) {
+          bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPanBenh')).hide();
+          toastAI(res.message || 'Đã lưu Sổ tay Pan bệnh!', 'success');
+          taiToanBoDuLieuAI();
+        } else {
+          toastAI((res && res.error) || 'Lỗi lưu pan bệnh!', 'error');
+        }
+      })
+      .luuPanBenh(payload);
+  }
+
+  function xuLyXoaPanBenh(maPan) {
+    if (!confirm('Xóa pan bệnh ' + maPan + ' khỏi Sổ tay?')) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { toastAI('Đã xóa pan bệnh!', 'success'); taiToanBoDuLieuAI(); }
+      else toastAI((res && res.error) || 'Không xóa được!', 'error');
+    }).xoaPanBenh(maPan);
+  }
+
+  // ==================== TAB 4: THƯ VIỆN TÀI LIỆU VIỆT - TRUNG (RAG) ====================
+  function tuDienTenFileDoc(input) {
+    const f = input.files && input.files[0];
+    if (f && !document.getElementById('doc_ten').value.trim()) {
+      document.getElementById('doc_ten').value = f.name.replace(/\.[^.]+$/, '');
+    }
+  }
+
+  async function taiLenTaiLieuRAG() {
+    const fileInput = document.getElementById('doc_fileInput');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) { toastAI('Vui lòng chọn file tài liệu cần nạp!', 'warning'); return; }
+
+    const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
+    if (!apiKey) { toastAI('Chưa nhập Gemini API Key trong Cài Đặt!', 'error'); return; }
+
+    const tenTaiLieu = document.getElementById('doc_ten').value.trim() || file.name;
+    const loaiMay = document.getElementById('doc_loaiMay').value;
+    const ngonNgu = document.getElementById('doc_ngonNgu').value;
+    const ghiChu = document.getElementById('doc_ghiChu').value.trim();
+
+    const btn = document.getElementById('btnUploadDocRAG');
+    const st = document.getElementById('doc_uploadStatus');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý &amp; nạp RAG...';
+
+    try {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      let uploadPayload = { apiKey, storeName: stateAI.settings.geminiFileStore || '', fileName: tenTaiLieu, loaiMay, ngonNgu };
+      let linkGoc = '';
+
+      if (file.type.startsWith('image/')) {
+        st.innerHTML = '<span class="text-primary">Bước 1/3: Nén &amp; lưu ảnh gốc lên Cloud...</span>';
+        const b64Img = await nenAnhFileThanhBase64(file, 1600, 0.85);
+        const upCloud = await window.uploadAnhCloud(b64Img, file.name, 'image/jpeg');
+        if (upCloud && upCloud.ok && upCloud.url) linkGoc = upCloud.url;
+
+        st.innerHTML = '<span class="text-primary">Bước 2/3: Gemini đang đọc OCR &amp; dịch thuật ngữ Việt–Trung từ ảnh...</span>';
+        const ocr = await window.aiApi.ocrImage({ apiKey, base64Data: b64Img, mimeType: 'image/jpeg', fileName: tenTaiLieu, loaiMay, ngonNgu });
+        if (!ocr || !ocr.ok || !ocr.markdown) throw new Error((ocr && ocr.error) || 'Không trích xuất được nội dung từ ảnh!');
+        uploadPayload.fileName = tenTaiLieu + '.md';
+        uploadPayload.mimeType = 'text/markdown';
+        uploadPayload.textContent = `# ${tenTaiLieu}\nLoại máy: ${loaiMay} | Ngôn ngữ gốc: ${ngonNgu}\n${linkGoc ? ('Ảnh gốc: ' + linkGoc + '\n') : ''}\n${ocr.markdown}`;
+      } else if (ext === 'xlsx' || ext === 'xls') {
+        st.innerHTML = '<span class="text-primary">Bước 1/2: Chuyển bảng Excel thành dữ liệu chuẩn RAG...</span>';
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        const parts = wb.SheetNames.map(name => `## Sheet: ${name}\n` + XLSX.utils.sheet_to_csv(wb.Sheets[name]));
+        uploadPayload.fileName = tenTaiLieu + '.txt';
+        uploadPayload.mimeType = 'text/plain';
+        uploadPayload.textContent = `# ${tenTaiLieu} (${loaiMay} - ${ngonNgu})\n\n` + parts.join('\n\n');
+      } else if (ext === 'docx') {
+        st.innerHTML = '<span class="text-primary">Bước 1/2: Đọc nội dung file Word (.docx)...</span>';
+        const buf = await file.arrayBuffer();
+        const resDocx = await mammoth.extractRawText({ arrayBuffer: buf });
+        uploadPayload.fileName = tenTaiLieu + '.txt';
+        uploadPayload.mimeType = 'text/plain';
+        uploadPayload.textContent = `# ${tenTaiLieu} (${loaiMay} - ${ngonNgu})\n\n` + (resDocx.value || '');
+      } else {
+        st.innerHTML = '<span class="text-primary">Đang tải file lên Gemini File Search Store...</span>';
+        const dataUrl = await docFileDataUrl(file);
+        uploadPayload.fileName = file.name;
+        uploadPayload.mimeType = file.type || (ext === 'pdf' ? 'application/pdf' : (ext === 'csv' ? 'text/csv' : 'text/plain'));
+        uploadPayload.base64Data = dataUrl;
+      }
+
+      st.innerHTML = '<span class="text-primary">Đang tách đoạn &amp; index đa ngôn ngữ Việt–Trung vào Gemini File Search (chờ 10–30 giây)...</span>';
+      const upRes = await window.aiApi.uploadDoc(uploadPayload);
+      if (!upRes || !upRes.ok) throw new Error((upRes && upRes.error) || 'Không nạp được tài liệu vào File Search!');
+
+      // Nếu Store vừa được tự động tạo mới -> lưu ngược vào CaiDat để dùng chung giữa Desktop & Mobile!
+      if (upRes.storeName && upRes.storeName !== stateAI.settings.geminiFileStore) {
+        stateAI.settings.geminiFileStore = upRes.storeName;
+        google.script.run.luuThongTinCaiDat(stateAI.settings);
+        if (typeof window.notifySettingsUpdated === 'function') window.notifySettingsUpdated(stateAI.settings);
+      }
+
+      // Lưu danh mục vào Google Sheet ThuVienTaiLieuAI
+      google.script.run.withSuccessHandler(() => {
+        st.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Đã nạp <strong>${esc(tenTaiLieu)}</strong> vào Thư viện AI thành công!</div>`;
+        fileInput.value = '';
+        document.getElementById('doc_ten').value = '';
+        document.getElementById('doc_ghiChu').value = '';
+        taiToanBoDuLieuAI();
+      }).luuTaiLieuAI({
+        tenTaiLieu,
+        loaiMay,
+        ngonNgu,
+        dinhDang: ext.toUpperCase(),
+        geminiDocName: upRes.documentName || '',
+        linkGoc,
+        ghiChu
+      });
+    } catch (err) {
+      st.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${esc(err.message || err)}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-brain me-1"></i>NẠP VÀO THƯ VIỆN AI (RAG)';
+    }
+  }
+
+  function veDanhSachTaiLieu() {
+    const q = boDau(document.getElementById('doc_search').value);
+    const wrap = document.getElementById('doc_listWrap');
+    const list = stateAI.docs.filter(d => !q || boDau([d.tenTaiLieu, d.loaiMay, d.ngonNgu, d.dinhDang, d.ghiChu].join(' ')).includes(q));
+    if (!list.length) {
+      wrap.innerHTML = `<div class="text-center text-muted py-5 small"><i class="fa-solid fa-folder-open fs-2 opacity-25 d-block mb-2"></i>Chưa có tài liệu nào. Hãy tải PDF, Word, Excel, TXT hoặc ảnh sơ đồ tiếng Việt/Trung ở khung bên trái!</div>`;
+      return;
+    }
+    wrap.innerHTML = list.map(d => `
+      <div class="doc-item">
+        <div style="min-width:0;flex:1;">
+          <div class="fw-bold text-dark">${esc(d.tenTaiLieu)}</div>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            <span class="badge bg-primary-subtle text-primary border">${esc(d.loaiMay)}</span>
+            <span class="badge bg-info-subtle text-info-emphasis border">${esc(d.ngonNgu)}</span>
+            <span class="badge bg-light text-secondary border">${esc(d.dinhDang || 'FILE')}</span>
+            <small class="text-muted ms-1">${esc(d.ngayTai)}</small>
+          </div>
+          ${d.ghiChu ? `<div class="small text-muted mt-1">${esc(d.ghiChu)}</div>` : ''}
+        </div>
+        <div class="d-flex gap-1 align-items-center">
+          ${d.linkGoc ? `<button type="button" class="btn btn-sm btn-outline-info" onclick="zoomAnhAI('${esc(d.linkGoc)}')" title="Xem ảnh gốc"><i class="fa-solid fa-image"></i></button>` : ''}
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="xuLyXoaTaiLieu('${esc(d.maTL)}','${esc(d.geminiDocName)}')" title="Xóa tài liệu"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function xuLyXoaTaiLieu(maTL, geminiDocName) {
+    if (!confirm('Xóa tài liệu này khỏi Thư viện AI?')) return;
+    if (geminiDocName && stateAI.settings.geminiApiKey) {
+      await window.aiApi.deleteDoc(stateAI.settings.geminiApiKey, geminiDocName);
+    }
+    google.script.run.withSuccessHandler(() => {
+      toastAI('Đã xóa tài liệu khỏi Thư viện AI!', 'success');
+      taiToanBoDuLieuAI();
+    }).xoaTaiLieuAI(maTL);
+  }
+
+  function zoomAnhAI(url) {
+    document.getElementById('zoomAnhAI_img').src = url;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalZoomAnhAI')).show();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    chonMangPhanCung('VGA');
+    taiToanBoDuLieuAI();
+    kiemTraDuLieuTruyenTuSuaChua();
+  });
+</script>
+</body>
+</html>

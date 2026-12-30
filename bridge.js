@@ -151,6 +151,42 @@
     return `https://img.vietqr.io/image/${encodeURIComponent(maNH)}-${encodeURIComponent(stk)}-compact2.png` + (qs.length ? ('?' + qs.join('&')) : '');
   };
 
+  // ==================== CẦU NỐI GEMINI AI & FILE SEARCH RAG ====================
+  window.aiApi = {
+    getSettings: () => {
+      try {
+        if (window.parent && typeof window.parent.getDesktopStoreSettings === 'function') {
+          return window.parent.getDesktopStoreSettings() || {};
+        }
+      } catch (_e) {}
+      return {};
+    },
+    test: (apiKey, model) => {
+      const api = getDesktopApi();
+      return api && api.aiTest ? api.aiTest(apiKey, model) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    },
+    ensureStore: (apiKey, storeName) => {
+      const api = getDesktopApi();
+      return api && api.aiEnsureStore ? api.aiEnsureStore(apiKey, storeName) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    },
+    uploadDoc: (payload) => {
+      const api = getDesktopApi();
+      return api && api.aiUploadDoc ? api.aiUploadDoc(payload) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    },
+    deleteDoc: (apiKey, documentName) => {
+      const api = getDesktopApi();
+      return api && api.aiDeleteDoc ? api.aiDeleteDoc(apiKey, documentName) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    },
+    ocrImage: (payload) => {
+      const api = getDesktopApi();
+      return api && api.aiOcrImage ? api.aiOcrImage(payload) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    },
+    diagnose: (payload) => {
+      const api = getDesktopApi();
+      return api && api.aiDiagnose ? api.aiDiagnose(payload) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+    }
+  };
+
   // ==================== UPLOAD ẢNH ĐA CLOUD (IMGBB / CLOUDINARY / GOOGLE DRIVE) ====================
   window.uploadAnhCloud = async function (base64OrDataUrl, fileName, mimeType, overrideCloudConfig) {
     const api = getDesktopApi();

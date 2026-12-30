@@ -12,6 +12,7 @@
   <title>Hệ Thống Quản Lý Máy Tính</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="gemini-engine.js"></script>
   <script src="web-api.js"></script>
   <script src="bridge.js"></script>
   <style>
@@ -842,6 +843,9 @@
       <div class="menu-item" id="menu-sua-chua" data-section="service" data-page="SuaChua" onclick="chuyenTrang('SuaChua', this)">
         <i class="fa-solid fa-screwdriver-wrench"></i> Quản Lý Sửa Chữa
       </div>
+      <div class="menu-item" id="menu-tro-ly-ai" data-section="service" data-page="TroLyAI" onclick="chuyenTrang('TroLyAI', this)">
+        <i class="fa-solid fa-robot"></i> Trợ Lý AI Phần Cứng
+      </div>
       <div class="menu-item" id="menu-bao-hanh" data-section="service" data-page="BaoHanh" onclick="chuyenTrang('BaoHanh', this)">
         <i class="fa-solid fa-shield-halved"></i> Quản Lý Bảo Hành
       </div>
@@ -871,7 +875,7 @@
       <div class="mt-auto pt-3">
         <div class="license-pill" id="sidebarUpdatePill" onclick="kiemTraCapNhatApp(false)" title="Kiểm tra phiên bản mới">
           <i class="fa-solid fa-cloud-arrow-down text-primary"></i>
-          <span class="text-truncate" id="sidebarVersionText">Phiên bản v2.5.0</span>
+          <span class="text-truncate" id="sidebarVersionText">Phiên bản v3.0.0</span>
           <span class="badge bg-success rounded-pill ms-auto d-none" id="sidebarUpdateNewBadge">Mới!</span>
         </div>
         <div class="license-pill" id="sidebarLicenseBadge" onclick="moModalCauHinh('license')" title="Xem thông tin bản quyền & nhượng quyền">
@@ -1799,7 +1803,7 @@
         let visible = !hiddenMenus.has(page);
 
         if (user.vaiTro === 'Kỹ thuật') {
-          visible = visible && (page === 'Dashboard' || page === 'SuaChua' || page === 'QuanLyIC');
+          visible = visible && (page === 'Dashboard' || page === 'SuaChua' || page === 'QuanLyIC' || page === 'TroLyAI');
         } else if (user.vaiTro === 'Kế toán') {
           if (page === 'NhanVien' || page === 'CaiDat') visible = false;
         }
@@ -1866,6 +1870,7 @@
       NhapHang: 'Nhập Hàng',
       LichSuKho: 'Lịch Sử Xuất Kho',
       SuaChua: 'Quản Lý Sửa Chữa',
+      TroLyAI: 'Trợ Lý AI Phần Cứng',
       BaoHanh: 'Quản Lý Bảo Hành',
       CongNoSG: 'Công Nợ SG',
       TraCuu: 'Tra Cứu Tiến Độ',
@@ -1879,7 +1884,7 @@
       if (!currentUser) return;
       dongMenuMobile();
 
-      if (currentUser.vaiTro === 'Kỹ thuật' && pageName !== 'Dashboard' && pageName !== 'SuaChua' && pageName !== 'QuanLyIC') {
+      if (currentUser.vaiTro === 'Kỹ thuật' && pageName !== 'Dashboard' && pageName !== 'SuaChua' && pageName !== 'QuanLyIC' && pageName !== 'TroLyAI') {
         pageName = 'Dashboard';
       }
 
