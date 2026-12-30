@@ -138,8 +138,48 @@
     return { ok: true, model: useModel, reply: res.text || 'Kết nối thành công!' };
   }
 
+  function buildMultipartRelated(metadataObj, fileBytes, mimeType) {
+    const boundary = 'qlmt_rag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    const metaJson = JSON.stringify(metadataObj || {});
+    const part1 = encodeUtf8ToBytes(
+      `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${metaJson}\r\n` +
+      `--${boundary}\r\n` +
+      `Content-Type: ${mimeType || 'application/octet-stream'}\r\n\r\n`
+    );
+    const part3 = encodeUtf8ToBytes(`\r\n--${boundary}--\r\n`);
+    const total = new Uint8Array(part1.byteLength + fileBytes.byteLength + part3.byteLength);
+    total.set(part1, 0);
+    total.set(fileBytes, part1.byteLength);
+    total.set(part3, part1.byteLength + fileBytes.byteLength);
+    return {
+      contentType: `multipart/related; boundary=${boundary}`,
+      body: total
+    };
+  }
+
+  function normalizeRagMime(mimeType, fileName) {
+    const m = String(mimeType || '').toLowerCase().trim();
+    const ext = String(fileName || '').toLowerCase().split('.').pop();
+    if (m === 'application/pdf' || ext === 'pdf') return 'application/pdf';
+    if (m === 'text/csv' || ext === 'csv') return 'text/csv';
+    if (m === 'text/plain' || m === 'text/markdown' || ext === 'txt' || ext === 'md') return 'text/plain';
+    if (m === 'application/json' || ext === 'json') return 'application/json';
+    if (m === 'text/html' || ext === 'html' || ext === 'htm') return 'text/html';
+    if (m === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || ext === 'docx') {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    return 'text/plain';
+  }
+
+  function sanitizeDisplayName(name) {
+    const cleaned = String(name || 'tailieu').replace(/[\r\n\t"]/g, ' ').trim();
+    return cleaned.slice(0, 90) || ('tailieu_' + Date.now());
+  }
+
   // 2. Tạo hoặc xác nhận File Search Store (RAG Việt - Trung)
-  async function ensureFileSearchStore(apiKey, existingStoreName) {
+  async function ensureFileSearchStore(apiKey, existingStoreName, customDisplayName) {
     const cleanKey = String(apiKey || '').trim();
     if (!cleanKey) throw new Error('Chưa có Gemini API Key!');
     const existing = String(existingStoreName || '').trim();
@@ -155,110 +195,165 @@
       }
     }
 
-    const created = await apiFetchJson(`${API_BASE}/fileSearchStores`, {
+    const displayName = sanitizeDisplayName(customDisplayName || 'ThuVien_SuaChua_PhanCung_AI');
+    let created = null;
+    try {
+      created = await apiFetchJson(`${API_BASE}/fileSearchStores`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': cleanKey
+        },
+        body: JSON.stringify({
+          displayName,
+          embeddingModel: 'models/gemini-embedding-2'
+        })
+      }, 30000);
+    } catch (_firstErr) {
+      // Fallback: dùng embedding model mặc định của File Search nếu tài khoản không chấp nhận tham số embeddingModel
+      created = await apiFetchJson(`${API_BASE}/fileSearchStores`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': cleanKey
+        },
+        body: JSON.stringify({ displayName })
+      }, 30000);
+    }
+    if (!created || !created.name) throw new Error('Không tạo được Gemini File Search Store!');
+    return { ok: true, storeName: created.name, created: true };
+  }
+
+  async function pollOperationDone(apiKey, op, maxWaitMs = 95000) {
+    let cur = op;
+    const startPoll = Date.now();
+    while (cur && !cur.done && Date.now() - startPoll < maxWaitMs) {
+      await new Promise(r => setTimeout(r, 2500));
+      if (!cur.name) break;
+      cur = await apiFetchJson(`${API_BASE}/${cur.name}`, {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey }
+      }, 25000);
+    }
+    if (cur && cur.error) {
+      throw new Error(cur.error.message || JSON.stringify(cur.error));
+    }
+    return cur;
+  }
+
+  async function uploadDirectToStoreMultipart(cleanKey, activeStore, displayName, bytes, safeMime) {
+    const mp = buildMultipartRelated({ displayName }, bytes, safeMime);
+    const op = await apiFetchJson(`${UPLOAD_BASE}/${activeStore}:uploadToFileSearchStore?uploadType=multipart`, {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': cleanKey,
+        'Content-Type': mp.contentType
+      },
+      body: mp.body
+    }, 90000);
+    return await pollOperationDone(cleanKey, op, 95000);
+  }
+
+  async function uploadTwoStepFilesThenImport(cleanKey, activeStore, displayName, bytes, safeMime) {
+    // Bước A: Upload file bằng multipart/related lên Files API (không cần header Content-Length / x-goog-upload-url)
+    const mp = buildMultipartRelated({ file: { displayName } }, bytes, safeMime);
+    const upJson = await apiFetchJson(`${UPLOAD_BASE}/files?uploadType=multipart`, {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': cleanKey,
+        'Content-Type': mp.contentType
+      },
+      body: mp.body
+    }, 90000);
+
+    const fileObj = (upJson && upJson.file) || upJson;
+    if (!fileObj || !fileObj.name) {
+      throw new Error('Gemini Files API không trả về mã file.');
+    }
+
+    // Bước B: Chờ file chuyển sang trạng thái ACTIVE trước khi import (tránh lỗi 500 Internal error!)
+    let state = String(fileObj.state || 'ACTIVE').toUpperCase();
+    const waitStart = Date.now();
+    while (state === 'PROCESSING' && Date.now() - waitStart < 45000) {
+      await new Promise(r => setTimeout(r, 2000));
+      const check = await apiFetchJson(`${API_BASE}/${fileObj.name}`, {
+        method: 'GET',
+        headers: { 'x-goog-api-key': cleanKey }
+      }, 20000);
+      state = String((check && check.state) || 'ACTIVE').toUpperCase();
+      if (state === 'FAILED') throw new Error('Gemini không xử lý được định dạng file này (FAILED).');
+    }
+
+    // Bước C: Import sạch vào File Search Store
+    const op = await apiFetchJson(`${API_BASE}/${activeStore}:importFile`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': cleanKey
       },
-      body: JSON.stringify({
-        displayName: 'ThuVien_SuaChua_PhanCung_AI',
-        embeddingModel: 'models/gemini-embedding-2'
-      })
-    }, 30000);
-    if (!created || !created.name) throw new Error('Không tạo được Gemini File Search Store!');
-    return { ok: true, storeName: created.name, created: true };
+      body: JSON.stringify({ fileName: fileObj.name })
+    }, 45000);
+
+    return await pollOperationDone(cleanKey, op, 95000);
   }
 
   // 3. Upload & Import tài liệu (PDF, TXT, CSV, DOCX, Markdown) vào File Search Store
   async function uploadDocumentToStore(apiKey, storeName, payload) {
     const cleanKey = String(apiKey || '').trim();
     if (!cleanKey) throw new Error('Chưa có Gemini API Key!');
+    if (cleanKey.startsWith('AQ.')) {
+      throw new Error('API Key dạng "AQ..." hiện bị lỗi 500 với tính năng Kho tài liệu File Search của Google. Hãy tạo API Key chuẩn bắt đầu bằng "AIza..." tại aistudio.google.com/apikey!');
+    }
+
     const storeRes = await ensureFileSearchStore(cleanKey, storeName);
     const activeStore = storeRes.storeName;
 
-    const fileName = String((payload && payload.fileName) || ('tailieu_' + Date.now() + '.txt'));
-    const mimeType = String((payload && payload.mimeType) || 'text/plain');
+    const rawFileName = String((payload && payload.fileName) || ('tailieu_' + Date.now() + '.txt'));
+    const displayName = sanitizeDisplayName(rawFileName);
+    const safeMime = normalizeRagMime(payload && payload.mimeType, rawFileName);
+
     let bytes;
     if (payload && typeof payload.textContent === 'string') {
+      if (!payload.textContent.trim()) throw new Error('Nội dung tài liệu trống (không trích xuất được chữ)!');
       bytes = encodeUtf8ToBytes(payload.textContent);
     } else if (payload && payload.base64Data) {
       bytes = decodeBase64ToBytes(payload.base64Data);
     } else {
       throw new Error('Nội dung tài liệu trống!');
     }
+    if (!bytes || !bytes.byteLength) throw new Error('File rỗng (0 byte)!');
 
-    // Bước A: Khởi tạo phiên Resumable Upload lên Gemini Files API
-    const startResp = await fetch(`${UPLOAD_BASE}/files`, {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': cleanKey,
-        'X-Goog-Upload-Protocol': 'resumable',
-        'X-Goog-Upload-Command': 'start',
-        'X-Goog-Upload-Header-Content-Length': String(bytes.byteLength),
-        'X-Goog-Upload-Header-Content-Type': mimeType,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ file: { display_name: fileName } })
-    });
-    if (!startResp.ok) {
-      const errTxt = await startResp.text();
-      throw new Error(`Lỗi khởi tạo upload (${startResp.status}): ${errTxt.slice(0, 180)}`);
-    }
-    const uploadUrl = startResp.headers.get('x-goog-upload-url') || startResp.headers.get('X-Goog-Upload-URL');
-    if (!uploadUrl) throw new Error('Gemini không trả về địa chỉ upload (x-goog-upload-url).');
+    let finalOp = null;
+    let lastErr = null;
 
-    // Bước B: Đẩy toàn bộ byte file
-    const upResp = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Length': String(bytes.byteLength),
-        'X-Goog-Upload-Offset': '0',
-        'X-Goog-Upload-Command': 'upload, finalize'
-      },
-      body: bytes
-    });
-    const upText = await upResp.text();
-    let upJson = null;
-    try { upJson = JSON.parse(upText); } catch (_e) {}
-    if (!upResp.ok || !upJson || !upJson.file || !upJson.file.name) {
-      throw new Error('Lỗi tải file lên Gemini Files API: ' + upText.slice(0, 180));
+    // Thử cách 1 (Chuẩn & nhanh nhất, hoạt động mượt cả trên Mobile Browser & Desktop): uploadToFileSearchStore multipart
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        finalOp = await uploadDirectToStoreMultipart(cleanKey, activeStore, displayName, bytes, safeMime);
+        lastErr = null;
+        break;
+      } catch (e1) {
+        lastErr = e1;
+        if (attempt === 1) await new Promise(r => setTimeout(r, 1500));
+      }
     }
 
-    // Bước C: Import vào File Search Store kèm metadata
-    const customMetadata = [];
-    if (payload && payload.loaiMay) customMetadata.push({ key: 'loai_may', string_value: String(payload.loaiMay) });
-    if (payload && payload.ngonNgu) customMetadata.push({ key: 'ngon_ngu', string_value: String(payload.ngonNgu) });
-
-    let op = await apiFetchJson(`${API_BASE}/${activeStore}:importFile`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': cleanKey
-      },
-      body: JSON.stringify({
-        fileName: upJson.file.name,
-        customMetadata: customMetadata.length ? customMetadata : undefined
-      })
-    }, 45000);
-
-    // Chờ Google tách đoạn & index xong (tối đa ~90 giây)
-    const startPoll = Date.now();
-    while (op && !op.done && Date.now() - startPoll < 90000) {
-      await new Promise(r => setTimeout(r, 2500));
-      if (!op.name) break;
-      op = await apiFetchJson(`${API_BASE}/${op.name}`, {
-        method: 'GET',
-        headers: { 'x-goog-api-key': cleanKey }
-      }, 20000);
+    // Nếu cách 1 lỗi -> tự động dự phòng cách 2: Files API -> chờ ACTIVE -> importFile
+    if (!finalOp) {
+      try {
+        finalOp = await uploadTwoStepFilesThenImport(cleanKey, activeStore, displayName, bytes, safeMime);
+        lastErr = null;
+      } catch (e2) {
+        const msg = (e2 && e2.message) || (lastErr && lastErr.message) || 'Internal error encountered.';
+        if (/internal error/i.test(msg)) {
+          throw new Error('Google File Search báo lỗi hệ thống (500 Internal error). Gợi ý: (1) Nếu là file PDF scan/ảnh nặng hoặc bị khóa mật khẩu, hãy thử chụp ảnh trang cần tra hoặc đổi sang TXT/DOCX; (2) Đảm bảo API Key bắt đầu bằng AIza...; (3) Thử lại sau vài giây.');
+        }
+        throw new Error('Lỗi nạp tài liệu vào Kho AI: ' + msg);
+      }
     }
 
-    if (op && op.error) {
-      throw new Error('Lỗi index tài liệu vào File Search: ' + (op.error.message || JSON.stringify(op.error)));
-    }
-
-    const docName = (op && op.response && (op.response.documentName || op.response.name)) || (op && op.name) || '';
-    return { ok: true, storeName: activeStore, documentName: docName, fileName };
+    const docName = (finalOp && finalOp.response && (finalOp.response.documentName || finalOp.response.name)) || (finalOp && finalOp.name) || '';
+    return { ok: true, storeName: activeStore, documentName: docName, fileName: displayName };
   }
 
   // 4. Xóa tài liệu khỏi File Search Store

@@ -1,8 +1,8 @@
 {
-  "version": "3.0.1",
+  "version": "3.0.2",
   "releaseDate": "2026-12-30",
-  "notes": "v3.0.1: Mở sẵn khung Trò chuyện & Hỏi đáp tự do trực tiếp với Trợ lý AI (nhắn hỏi ngay không cần điền form, đính kèm ảnh/PDF ngay trong khung chat, nút gợi ý câu hỏi nhanh & nhớ ngữ cảnh nhiều lượt).",
+  "notes": "v3.0.2: Sửa triệt để lỗi Internal error encountered khi nạp tài liệu vào Kho RAG (chuyển sang uploadToFileSearchStore multipart/related + dự phòng chờ file ACTIVE + bỏ metadata lỗi Unicode) và tối ưu lại giao diện Trợ lý AI trên Mobile kiểu app chat chuyên dụng (khung chat lên đầu màn hình, form thông số thu gọn 1 chạm).",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.1.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.2.exe",
   "mandatory": false
 }

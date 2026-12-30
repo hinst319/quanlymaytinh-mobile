@@ -65,10 +65,54 @@
     html.dark-mode .ai-tab-btn:not(.active), html.dark-mode .cat-pill:not(.active) { background: #1e293b !important; color: #cbd5e1 !important; border-color: #475569 !important; }
     html.dark-mode .rail-table th, html.dark-mode .md-body th { background: #0f172a !important; color: #94a3b8 !important; border-color: #334155 !important; }
     html.dark-mode .rail-table td, html.dark-mode .md-body td { border-color: #334155 !important; }
-    @media (max-width: 768px) {
-      .ai-page { padding: 10px 10px 90px; }
-      .ai-card { padding: 12px; }
+
+    /* TỐI ƯU MOBILE KIỂU APP CHAT CHUYÊN DỤNG */
+    .ai-mobile-strip { display: none; }
+    .ai-chat-card { min-height: 580px; }
+    .ai-chat-scroll { max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .ai-quick-prompts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+    @media (max-width: 991px) {
+      .ai-page { padding: 8px 8px calc(20px + env(safe-area-inset-bottom)); }
+      .ai-header-sub { display: none !important; }
+      .ai-header-title { font-size: 1.05rem !important; }
+      .ai-card { padding: 11px 12px; border-radius: 14px; }
+      .ai-tab-bar { gap: 6px; margin-bottom: 10px !important; }
+      .ai-tab-btn { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
+      .ai-tab-btn .tab-long { display: none; }
+      .ai-mobile-strip {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        flex-wrap: wrap; padding: 6px 0 8px; border-bottom: 1px dashed #e2e8f0; margin-bottom: 10px;
+      }
+      .ai-mobile-strip .cat-pill { padding: 4px 10px; font-size: 12px; }
+      .ai-form-col.mobile-collapsed { display: none !important; }
+      .ai-chat-card {
+        min-height: calc(100dvh - 185px);
+        max-height: calc(100dvh - 148px);
+        padding: 10px 11px;
+      }
+      .ai-chat-scroll {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 220px;
+        padding-right: 2px;
+      }
+      .ai-quick-prompts {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .ai-quick-prompts::-webkit-scrollbar { display: none; }
+      .ai-quick-prompts button { white-space: nowrap; flex-shrink: 0; font-size: 12px; }
+      .chat-msg { padding: 10px 12px; border-radius: 12px; }
+      .chat-msg.user { max-width: 95%; }
+      .md-body { font-size: 13.5px; }
       input, select, textarea { font-size: 16px !important; }
+    }
+    @media (min-width: 992px) {
+      .ai-tab-btn .tab-short { display: none; }
     }
   </style>
 </head>
@@ -77,57 +121,57 @@
 
 <div class="ai-page">
   <!-- HEADER -->
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 mb-lg-3">
     <div>
-      <h4 class="fw-bold mb-1"><i class="fa-solid fa-microchip text-primary me-2"></i>Trợ Lý AI Sửa Chữa Phần Cứng</h4>
-      <div class="small text-muted">Chẩn đoán 4 tầng tri thức cho <strong>VGA • Laptop • Mainboard PC</strong> • Tra SMD Marking • Sổ tay Pan bệnh • RAG Việt–Trung</div>
+      <h4 class="fw-bold mb-0 mb-lg-1 ai-header-title"><i class="fa-solid fa-microchip text-primary me-2"></i>Trợ Lý AI Phần Cứng</h4>
+      <div class="small text-muted ai-header-sub">Chẩn đoán 4 tầng tri thức cho <strong>VGA • Laptop • Mainboard PC</strong> • Tra SMD Marking • Sổ tay Pan bệnh • RAG Việt–Trung</div>
     </div>
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-2" id="ai_statusBadge">
-        <i class="fa-solid fa-robot me-1"></i>Đang nạp cấu hình...
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" id="ai_statusBadge" style="font-size:11.5px;">
+        <i class="fa-solid fa-robot me-1"></i>Đang nạp...
       </span>
-      <button type="button" class="btn btn-sm btn-light border fw-bold" onclick="taiToanBoDuLieuAI()">
-        <i class="fa-solid fa-rotate me-1"></i>Đồng bộ
+      <button type="button" class="btn btn-sm btn-light border fw-bold" onclick="taiToanBoDuLieuAI()" title="Đồng bộ dữ liệu">
+        <i class="fa-solid fa-rotate"></i><span class="d-none d-md-inline ms-1">Đồng bộ</span>
       </button>
     </div>
   </div>
 
   <!-- CẢNH BÁO THIẾU GEMINI API KEY -->
-  <div id="ai_noKeyAlert" class="alert alert-warning d-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" style="border-radius:12px;">
+  <div id="ai_noKeyAlert" class="alert alert-warning d-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 mb-lg-3 py-2" style="border-radius:12px;">
     <div class="small fw-semibold">
-      <i class="fa-solid fa-key me-1"></i>Bạn chưa nhập <strong>Gemini API Key</strong>. Vào <em>Cài Đặt Hệ Thống → Cấu Hình Trợ Lý AI</em> để dán API Key miễn phí từ Google AI Studio nhé!
+      <i class="fa-solid fa-key me-1"></i>Chưa nhập <strong>Gemini API Key</strong>. Vào <em>Cài Đặt → Trợ Lý AI</em> để dán Key nhé!
     </div>
     <button type="button" class="btn btn-sm btn-warning fw-bold text-dark" onclick="if(window.chuyenTrang) window.chuyenTrang('CaiDat')">
-      <i class="fa-solid fa-gear me-1"></i>Mở Cài Đặt ngay
+      <i class="fa-solid fa-gear me-1"></i>Cài Đặt
     </button>
   </div>
 
   <!-- THANH 4 TAB CHÍNH -->
   <div class="ai-tab-bar mb-3" id="aiTabBar">
     <button type="button" class="ai-tab-btn active" data-tab="diagnose" onclick="chuyenTabAI('diagnose', this)">
-      <i class="fa-solid fa-comments"></i> Trò chuyện &amp; Chẩn đoán AI
+      <i class="fa-solid fa-comments"></i><span class="tab-long">Trò chuyện &amp; Chẩn đoán AI</span><span class="tab-short">Chat AI</span>
     </button>
     <button type="button" class="ai-tab-btn" data-tab="smd" onclick="chuyenTabAI('smd', this)">
-      <i class="fa-solid fa-magnifying-glass"></i> Tra SMD &amp; IC (Kho IC)
+      <i class="fa-solid fa-magnifying-glass"></i><span class="tab-long">Tra SMD &amp; IC (Kho IC)</span><span class="tab-short">Tra IC</span>
     </button>
     <button type="button" class="ai-tab-btn" data-tab="panbenh" onclick="chuyenTabAI('panbenh', this)">
-      <i class="fa-solid fa-book-medical"></i> Sổ tay Pan bệnh &amp; Tổng trở <span class="badge bg-secondary rounded-pill" id="cnt_panbenh">0</span>
+      <i class="fa-solid fa-book-medical"></i><span class="tab-long">Sổ tay Pan bệnh &amp; Tổng trở</span><span class="tab-short">Sổ Pan</span> <span class="badge bg-secondary rounded-pill" id="cnt_panbenh">0</span>
     </button>
     <button type="button" class="ai-tab-btn" data-tab="library" onclick="chuyenTabAI('library', this)">
-      <i class="fa-solid fa-folder-open"></i> Thư viện Việt–Trung (RAG) <span class="badge bg-secondary rounded-pill" id="cnt_docs">0</span>
+      <i class="fa-solid fa-folder-open"></i><span class="tab-long">Thư viện Việt–Trung (RAG)</span><span class="tab-short">Tài liệu</span> <span class="badge bg-secondary rounded-pill" id="cnt_docs">0</span>
     </button>
   </div>
 
-  <!-- ==================== TAB 1: CHẨN ĐOÁN & ĐO ĐẠC AI ==================== -->
+  <!-- ==================== TAB 1: TRÒ CHUYỆN & CHẨN ĐOÁN AI ==================== -->
   <div id="pane_diagnose">
-    <div id="ai_ticketBanner" class="alert alert-primary d-none justify-content-between align-items-center flex-wrap gap-2 py-2 px-3 mb-3" style="border-radius:12px;">
+    <div id="ai_ticketBanner" class="alert alert-primary d-none justify-content-between align-items-center flex-wrap gap-2 py-2 px-3 mb-2" style="border-radius:12px;">
       <div class="small fw-bold" id="ai_ticketBannerText"></div>
-      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" onclick="xoaLienKetPhieuSC()">Bỏ gắn phiếu</button>
+      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" onclick="xoaLienKetPhieuSC()">Bỏ gắn</button>
     </div>
 
     <div class="row g-3">
-      <!-- Cột nhập dữ liệu đo đạc -->
-      <div class="col-12 col-lg-5">
+      <!-- Cột nhập dữ liệu đo đạc (Trên Mobile: thu gọn mặc định, bấm nút để mở; trên PC: hiện song song bên trái) -->
+      <div class="col-12 col-lg-5 order-2 order-lg-1 ai-form-col mobile-collapsed" id="ai_formCol">
         <div class="ai-card">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <label class="small fw-bold text-muted m-0">1. Chọn mảng phần cứng</label>
@@ -203,29 +247,47 @@
         </div>
       </div>
 
-      <!-- Cột Trò chuyện & Hỏi đáp trực tiếp với Trợ lý AI -->
-      <div class="col-12 col-lg-7">
-        <div class="ai-card d-flex flex-column" style="min-height:580px;">
-          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+      <!-- Cột Trò chuyện & Hỏi đáp trực tiếp với Trợ lý AI (Ưu tiên hiện ĐẦU TIÊN trên Mobile!) -->
+      <div class="col-12 col-lg-7 order-1 order-lg-2">
+        <div class="ai-card ai-chat-card d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2 flex-wrap gap-2">
             <div>
-              <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-comments me-2"></i>Trò Chuyện &amp; Hỏi Trợ Lý AI</h6>
-              <div class="text-muted" style="font-size:11.5px;" id="ai_turnHint">Hỏi trực tiếp ở ô bên dưới hoặc điền form đo đạc bên trái</div>
+              <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-comments me-1"></i>Trò Chuyện Trợ Lý AI</h6>
+              <div class="text-muted d-none d-md-block" style="font-size:11.5px;" id="ai_turnHint">Hỏi trực tiếp ở ô bên dưới hoặc điền form đo đạc bên trái</div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold py-1 px-2" onclick="lamMoiPhienChanDoan()" title="Bắt đầu cuộc trò chuyện mới">
-              <i class="fa-solid fa-rotate-left me-1"></i>Chat mới
-            </button>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary fw-semibold py-1 px-2 d-lg-none" id="btnToggleFormMobile" onclick="toggleFormChanDoanMobile()">
+                <i class="fa-solid fa-sliders me-1"></i>Nhập thông số
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold py-1 px-2" onclick="lamMoiPhienChanDoan()" title="Bắt đầu cuộc trò chuyện mới">
+                <i class="fa-solid fa-rotate-left"></i><span class="d-none d-sm-inline ms-1">Chat mới</span>
+              </button>
+            </div>
           </div>
 
-          <div id="ai_chatArea" class="chat-box flex-grow-1 mb-3" style="max-height:560px;overflow-y:auto;">
-            <div id="ai_welcomePlaceholder" class="text-center text-muted py-4">
+          <!-- Thanh chọn nhanh mảng & Web Search trên Mobile -->
+          <div class="ai-mobile-strip">
+            <div class="d-flex gap-1" id="ai_mobileCatPills">
+              <button type="button" class="cat-pill active" data-cat="VGA" onclick="chonMangPhanCung('VGA', this)">VGA</button>
+              <button type="button" class="cat-pill" data-cat="Laptop" onclick="chonMangPhanCung('Laptop', this)">Laptop</button>
+              <button type="button" class="cat-pill" data-cat="Mainboard PC" onclick="chonMangPhanCung('Mainboard PC', this)">Main PC</button>
+            </div>
+            <label class="form-check form-switch m-0 small fw-semibold text-primary d-flex align-items-center gap-1">
+              <input class="form-check-input m-0" type="checkbox" id="ai_chkWebSearchMob" onchange="document.getElementById('ai_chkWebSearch').checked=this.checked;">
+              <span>🌐 Web</span>
+            </label>
+          </div>
+
+          <div id="ai_chatArea" class="chat-box ai-chat-scroll flex-grow-1 mb-2">
+            <div id="ai_welcomePlaceholder" class="text-center text-muted py-3 py-lg-4">
               <i class="fa-solid fa-robot fs-1 text-primary opacity-50 d-block mb-2"></i>
-              <div class="fw-bold text-dark mb-1">Hỏi Trợ lý AI bất cứ câu hỏi sửa chữa nào!</div>
-              <div class="small mb-3">Bạn có thể nhắn hỏi tự do ngay bên dưới, chụp ảnh mạch / gửi PDF, hoặc điền form thông số bên trái.<br>AI luôn ưu tiên tra <em>① Sổ tay Pan → ② Thư viện Việt–Trung → ③ AI → ④ Internet</em>.</div>
-              <div class="d-flex flex-wrap justify-content-center gap-2 px-2">
-                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('RTX 3060 có 5V và 1.8V nhưng mất PEX và Vcore, cần đo những điểm nào theo thứ tự?')">⚡ RTX 3060 mất PEX &amp; Vcore</button>
-                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Laptop kích nguồn dòng treo 0.05A rồi đứng im, thứ tự đo kiểm các khối nguồn ra sao?')">💻 Laptop dòng treo 0.05A</button>
-                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Mainboard PC không kích được nguồn, hướng dẫn đo các chân tín hiệu trên SIO và mạch kích nguồn.')">🖥️ Main PC không kích nguồn</button>
-                <button type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold" onclick="hoiNhanhMau('Tóm tắt các thông tin quan trọng đang có trong Thư viện tài liệu kỹ thuật nội bộ của tôi.')">📚 Hỏi kho tài liệu nội bộ</button>
+              <div class="fw-bold text-dark mb-1">Hỏi Trợ lý AI sửa chữa phần cứng!</div>
+              <div class="small mb-3">Nhắn hỏi trực tiếp, chụp ảnh mạch / gửi PDF bên dưới.<br>Ưu tiên tra <em>① Pan bệnh → ② Tài liệu Việt–Trung → ③ AI → ④ Web</em>.</div>
+              <div class="ai-quick-prompts px-1">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('RTX 3060 có 5V và 1.8V nhưng mất PEX và Vcore, cần đo những điểm nào theo thứ tự?')">⚡ RTX 3060 mất PEX/Vcore</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Laptop kích nguồn dòng treo 0.05A rồi đứng im, thứ tự đo kiểm các khối nguồn ra sao?')">💻 Laptop treo 0.05A</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Mainboard PC không kích được nguồn, hướng dẫn đo các chân tín hiệu trên SIO và mạch kích nguồn.')">🖥️ Main PC không kích</button>
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold" onclick="hoiNhanhMau('Tóm tắt các thông tin quan trọng đang có trong Thư viện tài liệu kỹ thuật nội bộ của tôi.')">📚 Tra thư viện nội bộ</button>
               </div>
             </div>
           </div>
@@ -234,14 +296,14 @@
           <div id="ai_chatAttachPreview" class="d-flex flex-wrap gap-2 mb-2"></div>
 
           <!-- Ô NHẮN TIN TRÒ CHUYỆN LUÔN HIỂN THỊ -->
-          <div id="ai_followUpBox" class="border-top pt-3">
+          <div id="ai_followUpBox" class="border-top pt-2">
             <div class="input-group">
               <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('ai_fileAttach').click()" title="Đính kèm ảnh mạch / PDF Schematic">
                 <i class="fa-solid fa-paperclip"></i>
               </button>
-              <input type="text" class="form-control" id="ai_followUpInput" placeholder="Nhắn hỏi trợ lý AI hoặc nhập kết quả vừa đo... (Nhấn Enter để gửi)" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); chayChanDoanAI(true); }">
+              <input type="text" class="form-control" id="ai_followUpInput" placeholder="Hỏi trợ lý AI hoặc nhập giá trị vừa đo..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); chayChanDoanAI(true); }">
               <button type="button" class="btn btn-primary fw-bold px-3" id="btnGuiHoiTiep" onclick="chayChanDoanAI(true)">
-                <i class="fa-solid fa-paper-plane me-1"></i>Gửi
+                <i class="fa-solid fa-paper-plane"></i><span class="d-none d-sm-inline ms-1">Gửi</span>
               </button>
             </div>
           </div>
@@ -622,7 +684,7 @@
 
   function chonMangPhanCung(cat, btnEl) {
     stateAI.category = cat;
-    document.querySelectorAll('#ai_catPills .cat-pill').forEach(b => {
+    document.querySelectorAll('#ai_catPills .cat-pill, #ai_mobileCatPills .cat-pill').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-cat') === cat);
     });
     const chips = QUICK_CHIPS[cat] || [];
@@ -630,6 +692,20 @@
       `<button type="button" class="btn btn-sm btn-light border py-0 px-2" style="font-size:11.5px;" onclick="themChipTrieuChung('${esc(c)}')">+ ${esc(c)}</button>`
     ).join('');
     capNhatGoiYPanKhop();
+  }
+
+  function toggleFormChanDoanMobile(forceShow) {
+    const col = document.getElementById('ai_formCol');
+    const btn = document.getElementById('btnToggleFormMobile');
+    if (!col) return;
+    const willShow = typeof forceShow === 'boolean' ? forceShow : col.classList.contains('mobile-collapsed');
+    col.classList.toggle('mobile-collapsed', !willShow);
+    if (btn) {
+      btn.innerHTML = willShow
+        ? '<i class="fa-solid fa-chevron-up me-1"></i>Ẩn form'
+        : '<i class="fa-solid fa-sliders me-1"></i>Nhập thông số';
+    }
+    if (willShow) setTimeout(() => col.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }
 
   function themChipTrieuChung(txt) {
@@ -698,6 +774,7 @@
           b.classList.remove('d-none');
           b.classList.add('d-flex');
         }
+        if (window.innerWidth < 992) toggleFormChanDoanMobile(true);
         toastAI('Đã nạp sẵn thông tin từ phiếu ' + (d.maSC || ''), 'info');
       } catch (_e) {}
     }
@@ -894,7 +971,13 @@
     const chatBox = document.getElementById('ai_chatArea');
     const welcome = document.getElementById('ai_welcomePlaceholder');
     if (welcome) welcome.remove();
-    if (!fromChatBar) chatBox.innerHTML = '';
+    if (!fromChatBar) {
+      chatBox.innerHTML = '';
+      if (window.innerWidth < 992) {
+        toggleFormChanDoanMobile(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
 
     const attTagHtml = sendAttachments.length
       ? `<div class="mt-1 small text-primary"><i class="fa-solid fa-paperclip me-1"></i>Đính kèm ${sendAttachments.length} tệp: ${sendAttachments.map(a => esc(a.name)).join(', ')}</div>`
@@ -1374,6 +1457,9 @@
 
     try {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext === 'doc') {
+        throw new Error('Định dạng Word cũ (.doc) không đọc trực tiếp được. Hãy lưu file sang .docx hoặc .pdf rồi nạp lại nhé!');
+      }
       let uploadPayload = { apiKey, storeName: stateAI.settings.geminiFileStore || '', fileName: tenTaiLieu, loaiMay, ngonNgu };
       let linkGoc = '';
 
@@ -1386,8 +1472,8 @@
         st.innerHTML = '<span class="text-primary">Bước 2/3: Gemini đang đọc OCR &amp; dịch thuật ngữ Việt–Trung từ ảnh...</span>';
         const ocr = await window.aiApi.ocrImage({ apiKey, base64Data: b64Img, mimeType: 'image/jpeg', fileName: tenTaiLieu, loaiMay, ngonNgu });
         if (!ocr || !ocr.ok || !ocr.markdown) throw new Error((ocr && ocr.error) || 'Không trích xuất được nội dung từ ảnh!');
-        uploadPayload.fileName = tenTaiLieu + '.md';
-        uploadPayload.mimeType = 'text/markdown';
+        uploadPayload.fileName = tenTaiLieu + '.txt';
+        uploadPayload.mimeType = 'text/plain';
         uploadPayload.textContent = `# ${tenTaiLieu}\nLoại máy: ${loaiMay} | Ngôn ngữ gốc: ${ngonNgu}\n${linkGoc ? ('Ảnh gốc: ' + linkGoc + '\n') : ''}\n${ocr.markdown}`;
       } else if (ext === 'xlsx' || ext === 'xls') {
         st.innerHTML = '<span class="text-primary">Bước 1/2: Chuyển bảng Excel thành dữ liệu chuẩn RAG...</span>';
@@ -1401,14 +1487,24 @@
         st.innerHTML = '<span class="text-primary">Bước 1/2: Đọc nội dung file Word (.docx)...</span>';
         const buf = await file.arrayBuffer();
         const resDocx = await mammoth.extractRawText({ arrayBuffer: buf });
+        if (!resDocx || !String(resDocx.value || '').trim()) {
+          throw new Error('File Word (.docx) này không có chữ (hoặc chỉ chứa ảnh). Hãy xuất ra PDF hoặc tải ảnh trực tiếp!');
+        }
         uploadPayload.fileName = tenTaiLieu + '.txt';
         uploadPayload.mimeType = 'text/plain';
         uploadPayload.textContent = `# ${tenTaiLieu} (${loaiMay} - ${ngonNgu})\n\n` + (resDocx.value || '');
+      } else if (ext === 'txt' || ext === 'md' || ext === 'csv') {
+        st.innerHTML = '<span class="text-primary">Đang đọc &amp; chuẩn hóa file văn bản/CSV...</span>';
+        const txt = await file.text();
+        if (!txt.trim()) throw new Error('File văn bản rỗng!');
+        uploadPayload.fileName = tenTaiLieu + (ext === 'csv' ? '.csv' : '.txt');
+        uploadPayload.mimeType = ext === 'csv' ? 'text/csv' : 'text/plain';
+        uploadPayload.textContent = `# ${tenTaiLieu} (${loaiMay} - ${ngonNgu})\n\n` + txt;
       } else {
-        st.innerHTML = '<span class="text-primary">Đang tải file lên Gemini File Search Store...</span>';
+        st.innerHTML = '<span class="text-primary">Đang tải file PDF lên Gemini File Search Store...</span>';
         const dataUrl = await docFileDataUrl(file);
         uploadPayload.fileName = file.name;
-        uploadPayload.mimeType = file.type || (ext === 'pdf' ? 'application/pdf' : (ext === 'csv' ? 'text/csv' : 'text/plain'));
+        uploadPayload.mimeType = ext === 'pdf' ? 'application/pdf' : (file.type || 'text/plain');
         uploadPayload.base64Data = dataUrl;
       }
 
