@@ -869,6 +869,11 @@
       </div>
 
       <div class="mt-auto pt-3">
+        <div class="license-pill" id="sidebarUpdatePill" onclick="kiemTraCapNhatApp(false)" title="Kiểm tra phiên bản mới">
+          <i class="fa-solid fa-cloud-arrow-down text-primary"></i>
+          <span class="text-truncate" id="sidebarVersionText">Phiên bản v2.5.0</span>
+          <span class="badge bg-success rounded-pill ms-auto d-none" id="sidebarUpdateNewBadge">Mới!</span>
+        </div>
         <div class="license-pill" id="sidebarLicenseBadge" onclick="moModalCauHinh('license')" title="Xem thông tin bản quyền & nhượng quyền">
           <i class="fa-solid fa-crown text-warning"></i>
           <span class="text-truncate" id="sidebarLicenseText">Chế độ Chủ sở hữu</span>
@@ -1031,6 +1036,55 @@
     </div>
   </div>
 
+  <!-- MODAL THÔNG BÁO CẬP NHẬT PHIÊN BẢN MỚI -->
+  <div class="modal fade" id="modalCapNhatApp" tabindex="-1" aria-hidden="true" style="z-index:2240;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+        <div class="modal-header border-0 text-white" style="background:var(--primary-gradient);border-radius:16px 16px 0 0;">
+          <h5 class="modal-title fw-bold m-0"><i class="fa-solid fa-rocket me-2"></i>Cập Nhật Phần Mềm Mới</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 border mb-3">
+            <div>
+              <div class="small text-muted fw-semibold">Đang dùng</div>
+              <div class="fw-bold text-secondary" id="upd_curVer">v2.5.0</div>
+            </div>
+            <i class="fa-solid fa-arrow-right text-primary fs-5"></i>
+            <div class="text-end">
+              <div class="small text-success fw-semibold">Phiên bản mới nhất</div>
+              <div class="fw-bold text-success fs-5" id="upd_newVer">v2.6.0</div>
+            </div>
+          </div>
+          <div class="small text-muted mb-1 fw-bold" id="upd_dateLabel"></div>
+          <div class="p-3 bg-white rounded-3 border small mb-3" id="upd_notes" style="white-space:pre-line;line-height:1.5;"></div>
+
+          <div id="upd_progressWrap" class="d-none mb-2">
+            <div class="d-flex justify-content-between small fw-bold text-primary mb-1">
+              <span id="upd_progressStatus">Đang tải bộ cài...</span>
+              <span id="upd_progressPct">0%</span>
+            </div>
+            <div class="progress" style="height:10px;border-radius:99px;">
+              <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" id="upd_progressBar" style="width:0%"></div>
+            </div>
+          </div>
+          <div id="upd_msgBox" class="small fw-semibold"></div>
+        </div>
+        <div class="modal-footer bg-light border-0 d-flex justify-content-between flex-wrap gap-2" style="border-radius:0 0 16px 16px;">
+          <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" id="btnMoTrangTai" onclick="moTrangTaiCapNhat()">
+            <i class="fa-solid fa-up-right-from-square me-1"></i>Trang tải
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light border fw-semibold" data-bs-dismiss="modal">Để sau</button>
+            <button type="button" class="btn btn-primary fw-bold px-3" id="btnTaiVaCaiDat" onclick="thucHienTaiVaCaiDat()">
+              <i class="fa-solid fa-download me-1"></i>Tải &amp; Cài Đặt Ngay
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CẤU HÌNH KẾT NỐI GOOGLE SHEET & BẢN QUYỀN NHƯỢNG QUYỀN -->
   <div class="modal fade" id="modalCauHinhGas" tabindex="-1" aria-hidden="true" style="z-index:2150;">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -1138,7 +1192,120 @@
     let anhTimer = null;
     let bankTimer = null;
     let seenNotifIds = null;
+    let latestUpdateInfo = null;
     const notifCenterState = { items: [], overdue: [], bankPending: 0, filter: 'all' };
+
+    // ==================== KIỂM TRA & CẬP NHẬT PHIÊN BẢN TỰ ĐỘNG ====================
+    async function kiemTraCapNhatApp(silent) {
+      if (!window.desktopApi || typeof window.desktopApi.checkForUpdates !== 'function') return;
+      const pillTxt = document.getElementById('sidebarVersionText');
+      if (!silent && pillTxt) pillTxt.textContent = 'Đang kiểm tra...';
+
+      const res = await window.desktopApi.checkForUpdates();
+      const curVer = (res && res.currentVersion) ? res.currentVersion : '2.5.0';
+      if (pillTxt) pillTxt.textContent = 'Phiên bản v' + curVer;
+
+      if (!res || !res.ok) {
+        if (!silent) {
+          hienToastThongBaoRealtime({
+            id: 'upd-err-' + Date.now(),
+            loai: 'hethong',
+            tieuDe: 'Không kiểm tra được cập nhật',
+            noiDung: (res && res.error) ? res.error : 'Vui lòng kiểm tra kết nối mạng!',
+            thoiGian: 'Vừa xong',
+            trangDich: ''
+          });
+        }
+        return;
+      }
+
+      latestUpdateInfo = res;
+      const newBadge = document.getElementById('sidebarUpdateNewBadge');
+      if (newBadge) newBadge.classList.toggle('d-none', !res.hasUpdate);
+
+      if (res.hasUpdate) {
+        document.getElementById('upd_curVer').textContent = 'v' + res.currentVersion;
+        document.getElementById('upd_newVer').textContent = 'v' + res.latestVersion;
+        document.getElementById('upd_dateLabel').textContent = res.releaseDate ? ('Ngày phát hành: ' + res.releaseDate) : 'Bản phát hành mới';
+        document.getElementById('upd_notes').textContent = res.notes || 'Bản cập nhật sửa lỗi và nâng cấp hiệu năng mới nhất.';
+        document.getElementById('upd_progressWrap').classList.add('d-none');
+        document.getElementById('upd_msgBox').innerHTML = '';
+
+        const btnInstall = document.getElementById('btnTaiVaCaiDat');
+        const btnOpenWeb = document.getElementById('btnMoTrangTai');
+        btnInstall.disabled = false;
+        if (res.isMobile) {
+          btnInstall.innerHTML = '<i class="fa-solid fa-rotate me-1"></i>Cập Nhật Mobile Ngay';
+          if (btnOpenWeb) btnOpenWeb.style.display = 'none';
+        } else {
+          btnInstall.innerHTML = '<i class="fa-solid fa-download me-1"></i>Tải &amp; Cài Đặt Ngay';
+          if (btnOpenWeb) btnOpenWeb.style.display = '';
+        }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCapNhatApp')).show();
+        if (silent && window.desktopApi && typeof window.desktopApi.showNativeNotification === 'function') {
+          window.desktopApi.showNativeNotification({
+            title: `🚀 Đã có phiên bản mới v${res.latestVersion}!`,
+            body: res.notes || 'Mở App để tải và cài đặt bản cập nhật mới nhất.',
+            silent: false
+          });
+        }
+      } else if (!silent) {
+        hienToastThongBaoRealtime({
+          id: 'upd-ok-' + Date.now(),
+          loai: 'bank',
+          tieuDe: `✅ Bạn đang dùng bản mới nhất (v${curVer})`,
+          noiDung: 'Không có bản cập nhật nào mới hơn trên hệ thống.',
+          thoiGian: 'Vừa xong',
+          trangDich: ''
+        });
+      }
+    }
+
+    function moTrangTaiCapNhat() {
+      const url = (latestUpdateInfo && latestUpdateInfo.downloadUrl) || 'https://github.com/hinst319/quanlymaytinh-mobile/releases/latest';
+      if (window.desktopApi && typeof window.desktopApi.openExternal === 'function') {
+        window.desktopApi.openExternal(url);
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+    }
+
+    async function thucHienTaiVaCaiDat() {
+      if (!latestUpdateInfo || !window.desktopApi) return;
+      const btn = document.getElementById('btnTaiVaCaiDat');
+      const progWrap = document.getElementById('upd_progressWrap');
+      const msgBox = document.getElementById('upd_msgBox');
+      btn.disabled = true;
+
+      if (latestUpdateInfo.isMobile) {
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang làm mới...';
+        await window.desktopApi.downloadAndInstallUpdate(latestUpdateInfo);
+        return;
+      }
+
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải...';
+      progWrap.classList.remove('d-none');
+      msgBox.innerHTML = '<span class="text-muted">Đang tải file bộ cài mới vào thư mục Downloads...</span>';
+
+      const res = await window.desktopApi.downloadAndInstallUpdate({
+        directExeUrl: latestUpdateInfo.directExeUrl,
+        downloadUrl: latestUpdateInfo.downloadUrl,
+        version: latestUpdateInfo.latestVersion
+      });
+      if (res && res.openedBrowser) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Tải &amp; Cài Đặt Ngay';
+        progWrap.classList.add('d-none');
+        msgBox.innerHTML = '<div class="alert alert-info py-2 mb-0">Đã mở trang tải bộ cài trên trình duyệt của bạn!</div>';
+      } else if (res && res.launched) {
+        msgBox.innerHTML = '<div class="alert alert-success py-2 mb-0">✅ Đã tải xong! Đang tự động mở trình cài đặt bản mới...</div>';
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Thử tải lại';
+        msgBox.innerHTML = '<div class="alert alert-warning py-2 mb-0">Đã tải xong file cài vào thư mục Downloads. Bạn mở file để cài đặt nhé!</div>';
+      }
+    }
 
     const tbState = { tab: 'unread', chuaDoc: [], daDoc: [], busy: false };
 
@@ -2249,10 +2416,28 @@
       if (window.desktopApi) {
         window.desktopApi.onReloadPage(() => { if (currentUser) taiLaiTrangHienTai(); });
         window.desktopApi.onOpenSettings(() => moModalCauHinh('sheet'));
+        if (typeof window.desktopApi.onCheckUpdateMenu === 'function') {
+          window.desktopApi.onCheckUpdateMenu(() => kiemTraCapNhatApp(false));
+        }
+        if (typeof window.desktopApi.onUpdateProgress === 'function') {
+          window.desktopApi.onUpdateProgress(p => {
+            const bar = document.getElementById('upd_progressBar');
+            const pct = document.getElementById('upd_progressPct');
+            const st = document.getElementById('upd_progressStatus');
+            if (bar) bar.style.width = (p.percent || 0) + '%';
+            if (pct) pct.textContent = (p.percent || 0) + '%';
+            if (st) st.textContent = `Đang tải (${p.loadedMB || 0} MB / ${p.totalMB || '?'} MB)...`;
+          });
+        }
         if (typeof window.desktopApi.onNotificationClick === 'function') {
           window.desktopApi.onNotificationClick(data => {
             if (currentUser && data) moDichThongBao(data.page, data.refCode, data.id);
           });
+        }
+        if (typeof window.desktopApi.getVersion === 'function') {
+          const v = await window.desktopApi.getVersion();
+          const vEl = document.getElementById('sidebarVersionText');
+          if (vEl && v) vEl.textContent = 'Phiên bản v' + v;
         }
         currentConfig = await window.desktopApi.getConfig();
         currentMachineInfo = await window.desktopApi.getMachineInfo();
@@ -2296,6 +2481,9 @@
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+
+      // Tự động kiểm tra bản cập nhật mới sau 3.5 giây
+      setTimeout(() => kiemTraCapNhatApp(true), 3500);
     });
   </script>
 </body>

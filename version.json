@@ -1,0 +1,8 @@
+{
+  "version": "2.5.0",
+  "releaseDate": "2026-12-30",
+  "notes": "v2.5.0: Thêm hệ thống thông báo & tải cập nhật tự động cho Windows (.exe) và Mobile PWA; hoàn thiện quét S/N nhận diện bảo hành 0₫ và đồng bộ 2 chiều.",
+  "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-2.5.0.exe",
+  "mandatory": false
+}

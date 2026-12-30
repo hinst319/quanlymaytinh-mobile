@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qlmt-mobile-v2.4.0';
+const CACHE_NAME = 'qlmt-mobile-v2.5.0';
 const CORE_ASSETS = ['./', './index.html', './web-api.js', './bridge.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +20,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.endsWith('/version.json')) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {

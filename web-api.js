@@ -350,7 +350,51 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return true;
     },
-    getVersion: async () => '2.4.0-mobile',
+    getVersion: async () => '2.5.0',
+    checkForUpdates: async () => {
+      const currentVersion = '2.5.0';
+      try {
+        const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const latestVersion = String(data.version || currentVersion).trim();
+        const a = latestVersion.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const b = currentVersion.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        let cmp = 0;
+        for (let i = 0; i < 3; i++) {
+          if ((a[i] || 0) > (b[i] || 0)) { cmp = 1; break; }
+          if ((a[i] || 0) < (b[i] || 0)) { cmp = -1; break; }
+        }
+        return {
+          ok: true,
+          isMobile: true,
+          currentVersion,
+          latestVersion,
+          hasUpdate: cmp > 0,
+          releaseDate: data.releaseDate || '',
+          notes: data.notes || '',
+          downloadUrl: data.downloadUrl || ''
+        };
+      } catch (err) {
+        return { ok: false, isMobile: true, currentVersion, error: err.message || String(err) };
+      }
+    },
+    downloadAndInstallUpdate: async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        }
+      } catch (_e) {}
+      location.reload();
+      return { ok: true, reloaded: true };
+    },
+    onUpdateProgress: () => {},
+    onCheckUpdateMenu: () => {},
     onReloadPage: () => {},
     onOpenSettings: () => {}
   };
