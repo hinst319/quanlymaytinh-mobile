@@ -635,9 +635,11 @@
       { id: 'gemini-4-neon', label: '🧠 Chuyên sâu Pro (Cần Paid API)' }
     ],
     groq: [
-      { id: 'llama-3.3-70b-versatile', label: '⚡ Llama 3.3 70B (Free nhanh)' },
+      { id: 'openai/gpt-oss-120b', label: '⚡ GPT-OSS 120B (Mạnh, Free)' },
       { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: '📷 Llama 4 Scout (Đọc ảnh, Free)' },
-      { id: 'qwen/qwen3-32b', label: '🇨🇳 Qwen 3 32B (Giỏi tiếng Trung)' }
+      { id: 'qwen/qwen3-32b', label: '🇨🇳 Qwen 3 32B (Giỏi tiếng Trung)' },
+      { id: 'llama-3.3-70b-versatile', label: '⚡ Llama 3.3 70B' },
+      { id: 'llama-3.1-8b-instant', label: '🚀 Llama 3.1 8B Instant' }
     ],
     openrouter: [
       { id: 'openrouter/free', label: '🆓 Auto Free Router (openrouter/free — Luôn sống!)' },
@@ -665,7 +667,7 @@
     const s = stateAI.settings || {};
     const c = stateAI.providersCfg || {};
     if (prov === 'gemini') return s.geminiModel || 'gemini-helium';
-    if (prov === 'groq') return c.groqModel || 'llama-3.3-70b-versatile';
+    if (prov === 'groq') return c.groqModel || 'openai/gpt-oss-120b';
     if (prov === 'openrouter') return c.openrouterModel || 'openrouter/free';
     if (prov === 'deepseek') return c.deepseekModel || 'deepseek-chat';
     return 'gemini-helium';

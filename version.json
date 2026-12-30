@@ -1,8 +1,8 @@
 {
-  "version": "3.1.1",
+  "version": "3.1.2",
   "releaseDate": "2026-12-30",
-  "notes": "v3.1.1: Chuyển mặc định OpenRouter sang router chính thức openrouter/free (tự chọn model miễn phí đang sống, tự fallback khi model cũ ngừng free) và thêm nút Tải danh sách model Free trực tiếp từ OpenRouter.",
+  "notes": "v3.1.2: Tự động dò và chọn model đang bật trên tài khoản Groq của bạn khi model cũ báo không có quyền truy cập, thêm nút Tải danh sách model Groq trực tiếp trong Cài đặt.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.1.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.2.exe",
   "mandatory": false
 }

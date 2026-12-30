@@ -127,6 +127,32 @@
     };
   }
 
+  async function discoverGroqChatModels(apiKey) {
+    const cleanKey = String(apiKey || '').trim();
+    if (!cleanKey) return [];
+    const json = await apiFetchJson('https://api.groq.com/openai/v1/models', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + cleanKey }
+    }, 20000);
+    const rows = (json && Array.isArray(json.data)) ? json.data : [];
+    const chatModels = rows
+      .filter(m => m && m.id && m.active !== false && !/whisper|tts|playai|guard|safeguard|embed|prompt-guard|orpheus/i.test(m.id))
+      .map(m => m.id);
+    const rank = (id) => {
+      const s = id.toLowerCase();
+      if (s.includes('gpt-oss-120b')) return 1;
+      if (s.includes('llama-4-maverick')) return 2;
+      if (s.includes('llama-4-scout')) return 3;
+      if (s.includes('qwen3-32b') || s.includes('qwen')) return 4;
+      if (s.includes('kimi')) return 5;
+      if (s.includes('llama-3.3-70b')) return 6;
+      if (s.includes('gpt-oss-20b')) return 7;
+      if (s.includes('llama-3.1-8b')) return 8;
+      return 20;
+    };
+    return chatModels.sort((a, b) => rank(a) - rank(b));
+  }
+
   // 1. Test kết nối cho bất kỳ AI Provider nào (Gemini / Groq / OpenRouter / DeepSeek)
   async function testProvider(provider, apiKey, model) {
     const prov = String(provider || 'gemini').toLowerCase().trim();
@@ -151,6 +177,28 @@
       });
       return { ok: true, provider: prov, model: res.model, reply: res.text || 'Kết nối thành công!' };
     } catch (err) {
+      // Nếu model Groq không được cấp quyền / đã ngừng -> tự truy vấn danh sách model sống trên chính API Key Groq đó!
+      if (prov === 'groq' && /does not exist|do not have access|decommissioned|model_not_found|404/i.test(String(err && err.message))) {
+        const liveGroq = await discoverGroqChatModels(apiKey);
+        const alt = liveGroq.find(id => id !== reqModel);
+        if (alt) {
+          const resG = await callOpenAICompatible({
+            provider: 'groq',
+            apiKey,
+            model: alt,
+            systemInstruction: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt.',
+            messages: [{ role: 'user', content: `Xác nhận đã kết nối Groq (${alt}) thành công!` }],
+            timeoutMs: 30000
+          });
+          return {
+            ok: true,
+            provider: 'groq',
+            model: alt,
+            suggestedModel: alt,
+            reply: `(Đã tự chọn model đang bật trên tài khoản Groq của bạn: ${alt}!) ${resG.text || 'Kết nối thành công!'}`
+          };
+        }
+      }
       // Nếu model OpenRouter cũ không còn miễn phí -> tự thử ngay router chính thức openrouter/free
       if (prov === 'openrouter' && reqModel !== 'openrouter/free' && /unavailable for free|no endpoints|not a valid model|404|402/i.test(String(err && err.message))) {
         const res2 = await callOpenAICompatible({
@@ -759,11 +807,25 @@
               timeoutMs: 110000
             });
           } catch (orErr) {
-            if (prov === 'openrouter' && modelMap[prov] !== 'openrouter/free' && /unavailable for free|no endpoints|not a valid model|404|402|429/i.test(String(orErr && orErr.message))) {
+            const errStr = String(orErr && orErr.message);
+            if (prov === 'openrouter' && modelMap[prov] !== 'openrouter/free' && /unavailable for free|no endpoints|not a valid model|404|402|429/i.test(errStr)) {
               res = await callOpenAICompatible({
                 provider: 'openrouter',
                 apiKey: provKey,
                 model: 'openrouter/free',
+                systemInstruction: sysInstruction,
+                messages: histMsgs,
+                attachments,
+                timeoutMs: 110000
+              });
+            } else if (prov === 'groq' && /does not exist|do not have access|decommissioned|model_not_found|404/i.test(errStr)) {
+              const liveGroq = await discoverGroqChatModels(provKey);
+              const alt = liveGroq.find(id => id !== modelMap[prov]);
+              if (!alt) throw orErr;
+              res = await callOpenAICompatible({
+                provider: 'groq',
+                apiKey: provKey,
+                model: alt,
                 systemInstruction: sysInstruction,
                 messages: histMsgs,
                 attachments,

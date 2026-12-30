@@ -460,11 +460,19 @@
                 <div class="small text-muted mt-1">Tạo miễn phí tại <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> • Xem hạn mức tại <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener">Groq Limits</a></div>
               </div>
               <div class="mb-3">
-                <label class="form-label">Model Groq</label>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label m-0">Model Groq</label>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold" id="btnTaiModelGroq" onclick="taiDanhSachModelGroq()">
+                    <i class="fa-solid fa-rotate me-1"></i>Tải DS Model Groq của bạn
+                  </button>
+                </div>
                 <select class="form-select fw-semibold" id="cd_groqModel">
-                  <option value="llama-3.3-70b-versatile">⚡ Llama 3.3 70B (Mạnh, Free rất thoáng)</option>
+                  <option value="openai/gpt-oss-120b">⚡ OpenAI GPT-OSS 120B (Rất mạnh, Free)</option>
                   <option value="meta-llama/llama-4-scout-17b-16e-instruct">📷 Llama 4 Scout (Đọc được ảnh mạch, Free)</option>
                   <option value="qwen/qwen3-32b">🇨🇳 Qwen 3 32B (Giỏi tiếng Trung &amp; kỹ thuật)</option>
+                  <option value="llama-3.3-70b-versatile">⚡ Llama 3.3 70B Versatile</option>
+                  <option value="openai/gpt-oss-20b">🚀 OpenAI GPT-OSS 20B (Siêu nhanh)</option>
+                  <option value="llama-3.1-8b-instant">🚀 Llama 3.1 8B Instant (Siêu nhanh)</option>
                 </select>
               </div>
               <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="chayTestProviderAI('groq', this)">
@@ -709,7 +717,12 @@
         document.getElementById('cd_aiActiveProvider').value = aiCfg.activeProvider || 'gemini';
         document.getElementById('cd_aiAutoFailover').checked = aiCfg.autoFailover !== false;
         document.getElementById('cd_groqApiKey').value = aiCfg.groqApiKey || '';
-        document.getElementById('cd_groqModel').value = aiCfg.groqModel || 'llama-3.3-70b-versatile';
+        const groqSel = document.getElementById('cd_groqModel');
+        const savedGroqM = aiCfg.groqModel || 'openai/gpt-oss-120b';
+        if (groqSel && !Array.from(groqSel.options).some(o => o.value === savedGroqM)) {
+          groqSel.insertAdjacentHTML('afterbegin', `<option value="${savedGroqM}">⭐ ${savedGroqM}</option>`);
+        }
+        if (groqSel) groqSel.value = savedGroqM;
         document.getElementById('cd_openrouterApiKey').value = aiCfg.openrouterApiKey || '';
         document.getElementById('cd_openrouterModel').value = aiCfg.openrouterModel || 'openrouter/free';
         document.getElementById('cd_deepseekApiKey').value = aiCfg.deepseekApiKey || '';
@@ -768,6 +781,15 @@
         if (provider === 'openrouter' && res.suggestedModel) {
           document.getElementById('cd_openrouterModel').value = res.suggestedModel;
         }
+        if (provider === 'groq' && res.suggestedModel) {
+          const gSel = document.getElementById('cd_groqModel');
+          if (gSel) {
+            if (!Array.from(gSel.options).some(o => o.value === res.suggestedModel)) {
+              gSel.insertAdjacentHTML('afterbegin', `<option value="${res.suggestedModel}">⭐ ${res.suggestedModel}</option>`);
+            }
+            gSel.value = res.suggestedModel;
+          }
+        }
         out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Kết nối <strong>${labelMap[provider]}</strong> (${res.model || model}) thành công! ${res.reply ? ('— ' + res.reply) : ''} Nhớ bấm <strong>LƯU CÀI ĐẶT</strong>!</div>`;
       } else {
         out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${(res && res.error) || 'API Key hoặc Model không hợp lệ!'}</div>`;
@@ -779,6 +801,35 @@
         btnEl.disabled = false;
         btnEl.innerHTML = oldHtml;
       }
+    }
+  }
+
+  async function taiDanhSachModelGroq() {
+    const key = document.getElementById('cd_groqApiKey').value.trim();
+    const btn = document.getElementById('btnTaiModelGroq');
+    const sel = document.getElementById('cd_groqModel');
+    const out = document.getElementById('cd_aiTestOut');
+    if (!key) {
+      out.innerHTML = '<div class="alert alert-warning py-2 mb-0">Dán Groq API Key (bắt đầu bằng <code>gsk_...</code>) trước khi tải danh sách model nhé!</div>';
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang tải...'; }
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { 'Authorization': 'Bearer ' + key }
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error((json && json.error && json.error.message) || ('HTTP ' + resp.status));
+      const list = (json && Array.isArray(json.data) ? json.data : [])
+        .filter(m => m && m.id && m.active !== false && !/whisper|tts|playai|guard|safeguard|embed|orpheus/i.test(m.id))
+        .map(m => m.id);
+      if (!list.length) throw new Error('Tài khoản Groq chưa bật model chat nào.');
+      sel.innerHTML = list.map(id => `<option value="${id}">⚡ ${id}</option>`).join('');
+      out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-check me-1"></i>Đã tải <strong>${list.length} model đang bật trên tài khoản Groq của bạn</strong>! Hãy chọn 1 model rồi bấm <strong>Test Kết Nối Groq</strong>.</div>`;
+    } catch (err) {
+      out.innerHTML = `<div class="alert alert-danger py-2 mb-0">Không tải được DS Model Groq: ${err.message || err}</div>`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate me-1"></i>Tải DS Model Groq của bạn'; }
     }
   }
 

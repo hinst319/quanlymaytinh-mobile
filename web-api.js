@@ -408,9 +408,9 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return true;
     },
-    getVersion: async () => '3.1.1',
+    getVersion: async () => '3.1.2',
     checkForUpdates: async () => {
-      const currentVersion = '3.1.1';
+      const currentVersion = '3.1.2';
       try {
         const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
