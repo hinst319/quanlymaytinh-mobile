@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NhaCungCap</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  .ncc-wrapper { padding: 20px; background-color: #f3f4f6; min-height: 100vh; font-family: 'Segoe UI', sans-serif; }
+  .ncc-card { 
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0; 
+    padding: 20px; transition: 0.3s; height: 100%; position: relative;
+  }
+  .ncc-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); border-color: #0d6efd; }
+  
+  /* Badge Công nợ nổi bật */
+  .debt-box { 
+    background-color: #fef2f2; border: 1px dashed #ef4444; color: #b91c1c; 
+    padding: 10px; border-radius: 8px; text-align: center; margin-top: 15px;
+  }
+  .debt-value { font-size: 20px; font-weight: 800; display: block; }
+  
+  .btn-add { background: #0d6efd; color: white; border-radius: 10px; font-weight: 600; padding: 10px 20px; border: none; }
+  .action-btn { cursor: pointer; color: #94a3b8; transition: 0.2s; }
+  .action-btn:hover { color: #0d6efd; }
+
+
+  /* TỐI ƯU MOBILE DÙNG CHUNG CHO CÁC PHÂN HỆ */
+    @media (max-width: 768px) {
+      .container-fluid,
+      .wrapper,
+      body {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        padding-bottom: 32px !important;
+      }
+
+      .row.g-3 > [class*="col-md-"],
+      .row.g-4 > [class*="col-md-"] {
+        width: 100%;
+      }
+
+      .table-responsive {
+        overflow-x: visible;
+      }
+
+      table.table,
+      table.table tbody {
+        display: block;
+        width: 100%;
+      }
+
+      table.table thead {
+        display: none;
+      }
+
+      table.table tr {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+
+      table.table td {
+        display: block;
+        padding: 3px 0 !important;
+        border: none !important;
+        text-align: left !important;
+      }
+
+      table.table td:last-child {
+        border-top: 1px dashed #e2e8f0 !important;
+        margin-top: 8px;
+        padding-top: 10px !important;
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .modal-dialog {
+        margin: 8px;
+      }
+    }
+</style>
+
+<div class="ncc-wrapper">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="fa-solid fa-truck-ramp-box text-primary me-2"></i>NHÀ CUNG CẤP</h4>
+      <span class="text-muted small">Quản lý danh sách đối tác và tiền nợ nhập hàng</span>
+    </div>
+    <button class="btn-add shadow" onclick="moModalNCC()"><i class="fa-solid fa-plus me-1"></i> Thêm Đối Tác</button>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-md-5">
+      <div class="input-group shadow-sm">
+        <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-search text-muted"></i></span>
+        <input type="text" id="timNCC" class="form-control border-start-0" placeholder="Tìm theo tên hoặc SĐT..." onkeyup="veDanhSach()">
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3" id="khungDanhSachNCC">
+    </div>
+</div>
+
+<div class="modal fade" id="modalNCC" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 15px;">
+      <div class="modal-header bg-dark text-white border-0">
+        <h6 class="modal-title fw-bold" id="titleModal">Thông Tin Nhà Cung Cấp</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form id="formNCC">
+          <input type="hidden" id="ncc_ma">
+          <div class="mb-3">
+            <label class="small fw-bold">Tên Nhà Cung Cấp / Kho *</label>
+            <input type="text" class="form-control" id="ncc_ten" required placeholder="VD: Kho Linh Kiện A">
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold">Số Điện Thoại *</label>
+            <input type="text" class="form-control" id="ncc_sdt" required placeholder="090xxxxxxx">
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold">Địa Chỉ</label>
+            <input type="text" class="form-control" id="ncc_diachi" placeholder="Địa chỉ kho hàng">
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold">Nhóm Hàng Cung Cấp</label>
+            <input type="text" class="form-control" id="ncc_nhom" placeholder="VD: Màn hình, Pin, Sạc...">
+          </div>
+          <div class="mb-3">
+            <label class="small fw-bold text-danger">Số Tiền Đang Nợ (đ)</label>
+            <input type="number" class="form-control fw-bold text-danger" id="ncc_no" value="0" title="Số nợ này sẽ được hệ thống tính tự động từ lịch sử thanh toán">
+          </div>
+          <div class="mb-1">
+            <label class="small fw-bold">Ghi Chú</label>
+            <textarea class="form-control" id="ncc_ghichu" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+        <button type="button" class="btn btn-primary px-4 fw-bold" onclick="luuNCC()">Lưu Thông Tin</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalDanhSachPhieu" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 15px;">
+      <div class="modal-header bg-primary text-white border-0">
+        <h5 class="modal-title fw-bold" id="titleModalPhieu">Lịch Sử Nhập Hàng</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
+        <div class="table-responsive">
+          <table class="table table-hover table-bordered align-middle text-center" style="font-size: 13px;">
+            <thead class="table-light">
+              <tr>
+                <th>Mã Phiếu</th>
+                <th>Ngày Nhập</th>
+                <th>Tên Linh Kiện</th>
+                <th>Mã LK</th>
+                <th>SL</th>
+                <th class="text-end">Giá Nhập</th>
+                <th class="text-end">Thành Tiền</th>
+                <th class="text-end">Còn Nợ</th>
+                <th>Phương Thức</th>
+              </tr>
+            </thead>
+            <tbody id="bangPhieuNhapNCC">
+              </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  let tatCaNCC = [];
+
+  function formatTien(so) { return new Intl.NumberFormat('vi-VN').format(so || 0) + " ₫"; }
+
+  document.addEventListener("DOMContentLoaded", taiDuLieu);
+
+  function taiDuLieu() {
+    google.script.run.withSuccessHandler(res => {
+      if(res.success) {
+        tatCaNCC = res.data;
+        veDanhSach();
+      }
+    }).layDanhSachNCC();
+  }
+
+  function veDanhSach() {
+    let tu = document.getElementById('timNCC').value.toLowerCase();
+    let html = "";
+    tatCaNCC.forEach(ncc => {
+      if(ncc[1].toLowerCase().includes(tu) || ncc[2].toString().includes(tu)) {
+        html += `
+          <div class="col-md-4">
+            <div class="ncc-card shadow-sm">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge bg-secondary-subtle text-secondary small">${ncc[0]}</span>
+                <i class="fa-solid fa-pen-to-square action-btn" onclick="moSuaNCC('${ncc[0]}')" title="Sửa thông tin"></i>
+              </div>
+              
+              <h5 class="fw-bold text-dark mb-1">${ncc[1]}</h5>
+              <div class="text-primary fw-bold mb-2"><i class="fa-solid fa-phone me-2"></i>${ncc[2]}</div>
+              <div class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-2"></i>${ncc[3] || '---'}</div>
+              <div class="small text-muted"><i class="fa-solid fa-tags me-2"></i>Hàng: ${ncc[4] || 'Chưa phân loại'}</div>
+
+              <div class="debt-box">
+                <span class="small fw-bold opacity-75">CÔNG NỢ HIỆN TẠI</span>
+                <span class="debt-value">${formatTien(ncc[5])}</span>
+              </div>
+              
+              <div class="mt-3 row g-2">
+                <div class="col-6">
+                  <a href="tel:${ncc[2]}" class="btn btn-sm btn-outline-success w-100 fw-bold py-2">
+                    <i class="fa-solid fa-phone me-1"></i> GỌI ĐIỆN
+                  </a>
+                </div>
+                <div class="col-6">
+                  <button class="btn btn-sm btn-outline-primary w-100 fw-bold py-2" onclick="xemPhieuNhap('${ncc[1]}')">
+                    <i class="fa-solid fa-file-invoice me-1"></i> XEM PHIẾU
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+    });
+    document.getElementById('khungDanhSachNCC').innerHTML = html || '<div class="text-center py-5 text-muted">Chưa có nhà cung cấp nào.</div>';
+  }
+
+  function moModalNCC() {
+    document.getElementById('formNCC').reset();
+    document.getElementById('ncc_ma').value = "";
+    document.getElementById('titleModal').innerText = "Thêm Nhà Cung Cấp Mới";
+    new bootstrap.Modal(document.getElementById('modalNCC')).show();
+  }
+
+  function moSuaNCC(ma) {
+    let ncc = tatCaNCC.find(x => x[0] == ma);
+    document.getElementById('ncc_ma').value = ncc[0];
+    document.getElementById('ncc_ten').value = ncc[1];
+    document.getElementById('ncc_sdt').value = ncc[2];
+    document.getElementById('ncc_diachi').value = ncc[3];
+    document.getElementById('ncc_nhom').value = ncc[4];
+    document.getElementById('ncc_no').value = ncc[5];
+    document.getElementById('ncc_ghichu').value = ncc[6];
+    document.getElementById('titleModal').innerText = "Sửa: " + ncc[1];
+    new bootstrap.Modal(document.getElementById('modalNCC')).show();
+  }
+
+  function luuNCC() {
+    let thongTin = {
+      maNCC: document.getElementById('ncc_ma').value,
+      tenNCC: document.getElementById('ncc_ten').value,
+      sdt: document.getElementById('ncc_sdt').value,
+      diaChi: document.getElementById('ncc_diachi').value,
+      nhomHang: document.getElementById('ncc_nhom').value,
+      congNo: document.getElementById('ncc_no').value,
+      ghiChu: document.getElementById('ncc_ghichu').value
+    };
+    if(!thongTin.tenNCC || !thongTin.sdt) return alert("Vui lòng nhập Tên và SĐT!");
+
+    google.script.run.withSuccessHandler(res => {
+      alert(res);
+      bootstrap.Modal.getInstance(document.getElementById('modalNCC')).hide();
+      taiDuLieu();
+    }).luuNhaCungCap(thongTin);
+  }
+
+  // --- KẾT NỐI SERVER ĐỂ BỐC PHIẾU NHẬP ĐÃ GỘP ---
+  function xemPhieuNhap(tenNCC) {
+    document.getElementById('titleModalPhieu').innerText = "Lịch Sử Nhập Hàng từ: " + tenNCC;
+    document.getElementById('bangPhieuNhapNCC').innerHTML = '<tr><td colspan="9" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> Đang bốc dữ liệu phiếu và gộp nhóm...</td></tr>';
+    
+    new bootstrap.Modal(document.getElementById('modalDanhSachPhieu')).show();
+
+    google.script.run.withSuccessHandler(res => {
+      if(res.success) {
+        veBangPhieuChiTiet(res.data);
+      } else {
+        document.getElementById('bangPhieuNhapNCC').innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">${res.message}</td></tr>`;
+      }
+    }).layPhieuNhapTheoNCC(tenNCC);
+  }
+
+  // --- HÀM XỬ LÝ ROWSPAN ĐỂ GỘP PHIẾU NHIỀU LINH KIỆN ---
+  function veBangPhieuChiTiet(dsPhieu) {
+    if(!dsPhieu || dsPhieu.length === 0) {
+      document.getElementById('bangPhieuNhapNCC').innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Nhà cung cấp này chưa có dữ liệu giao dịch nhập hàng nào.</td></tr>';
+      return;
+    }
+    
+    let html = "";
+    
+    dsPhieu.forEach(p => {
+      let soMonHang = p.dsLinhKien.length;
+      
+      p.dsLinhKien.forEach((lk, i) => {
+        if (i === 0) {
+          // Dòng đầu tiên của phiếu nhập -> Có gộp ô Mã phiếu, Ngày, Còn nợ, P.Thức
+          html += `<tr>
+            <td rowspan="${soMonHang}" class="fw-bold text-primary align-middle">${p.maPhieu}</td>
+            <td rowspan="${soMonHang}" class="align-middle">${p.ngayNhap}</td>
+            
+            <td class="text-start border-start"><b>${lk.tenLK}</b></td>
+            <td><small class="badge bg-light text-dark border">${lk.maLK}</small></td>
+            <td class="fw-bold">${lk.sl}</td>
+            <td class="text-end text-success">${formatTien(lk.giaNhap)}</td>
+            <td class="text-end fw-bold">${formatTien(lk.thanhTienMon)}</td>
+            
+            <td rowspan="${soMonHang}" class="text-end fw-bold align-middle border-start ${p.conNo > 0 ? 'text-danger' : 'text-muted'}">${formatTien(p.conNo)}</td>
+            <td rowspan="${soMonHang}" class="align-middle"><span class="badge bg-light text-dark border">${p.pThuc}</span></td>
+          </tr>`;
+        } else {
+          // Từ dòng thứ 2 trở đi -> Chỉ in các cột linh kiện đơn lẻ
+          html += `<tr>
+            <td class="text-start border-start"><b>${lk.tenLK}</b></td>
+            <td><small class="badge bg-light text-dark border">${lk.maLK}</small></td>
+            <td class="fw-bold">${lk.sl}</td>
+            <td class="text-end text-success">${formatTien(lk.giaNhap)}</td>
+            <td class="text-end fw-bold">${formatTien(lk.thanhTienMon)}</td>
+          </tr>`;
+        }
+      });
+    });
+    
+    document.getElementById('bangPhieuNhapNCC').innerHTML = html;
+  }
+</script>
+</body>
+</html>

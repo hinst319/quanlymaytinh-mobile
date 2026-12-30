@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaiDat</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  .cd-wrapper { padding: 26px 28px 60px; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; background-color: #f3f4f6; min-height: 100vh; }
+  .cd-card { background: #ffffff; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 22px; overflow: hidden; }
+  .cd-card-header { background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 14px 20px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+  .cd-card-header i { font-size: 17px; color: var(--primary-color, #4f46e5); }
+  .cd-card-body { padding: 22px; }
+
+  .form-label { font-weight: 600; color: #475569; font-size: 13.5px; margin-bottom: 6px; }
+  .form-control, .form-select { border-radius: 9px; padding: 9px 13px; border: 1px solid #cbd5e1; transition: all 0.2s; font-size: 14px; }
+  .form-control:focus, .form-select:focus { border-color: var(--primary-color, #4f46e5); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+
+  .btn-save-settings { padding: 12px 32px; font-weight: 700; border-radius: 10px; font-size: 15px; transition: 0.2s; }
+  .img-preview-box { border-radius: 10px; border: 2px dashed #cbd5e1; padding: 12px; background: #f8fafc; text-align: center; }
+  .img-preview { max-width: 115px; max-height: 115px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.06); object-fit: contain; }
+
+  /* Chọn màu thương hiệu */
+  .color-swatch {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1.5px #cbd5e1;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+  }
+  .color-swatch:hover { transform: scale(1.1); }
+  .color-swatch.active { box-shadow: 0 0 0 3px #1e293b; transform: scale(1.08); }
+
+  .menu-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+  }
+  .menu-toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    user-select: none;
+  }
+  html.dark-mode .menu-toggle-item {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+  }
+
+  .cloud-provider-box {
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 14px;
+  }
+  html.dark-mode .cloud-provider-box {
+    background: #0f172a;
+    border-color: #334155;
+  }
+</style>
+
+<div class="cd-wrapper">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h3 class="fw-bold mb-1"><i class="fa-solid fa-gear text-primary me-2"></i>Cài Đặt Hệ Thống</h3>
+      <span class="text-muted" style="font-size: 14px;">Quản lý thông tin cửa hàng, giao diện thương hiệu (White-label), thanh toán và API Cloud lưu ảnh</span>
+    </div>
+    <button class="btn btn-primary btn-save-settings shadow-sm" id="btnLuuCaiDatTop" onclick="thucHienLuuCaiDat()">
+      <i class="fa-solid fa-floppy-disk me-2"></i> LƯU TẤT CẢ CÀI ĐẶT
+    </button>
+  </div>
+
+  <div class="row">
+    <!-- CỘT TRÁI -->
+    <div class="col-lg-6">
+      <!-- 1. THÔNG TIN CỬA HÀNG -->
+      <div class="cd-card">
+        <div class="cd-card-header">
+          <i class="fa-solid fa-store"></i> Thông Tin Cửa Hàng &amp; Thương Hiệu
+        </div>
+        <div class="cd-card-body">
+          <div class="row mb-3 align-items-center">
+            <div class="col-md-4 text-center mb-3 mb-md-0">
+              <div class="img-preview-box">
+                <input type="file" class="d-none" id="cd_fileLogo" accept="image/*" onchange="uploadAnhCaiDat('logo')">
+                <input type="hidden" id="cd_logo" value="">
+                <div id="khungAnhLogo">
+                  <i class="fa-solid fa-image text-muted fs-1 mb-2"></i><br>
+                  <span class="text-muted small fst-italic">Logo cửa hàng</span>
+                </div>
+                <button class="btn btn-sm btn-outline-primary mt-2 fw-bold w-100" type="button" id="btnUploadLogo" onclick="document.getElementById('cd_fileLogo').click()">
+                  <i class="fa-solid fa-upload"></i> Tải Logo
+                </button>
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <div class="mb-3">
+                <label class="form-label">Tên Cửa Hàng / Thương Hiệu <span class="text-danger">*</span></label>
+                <input type="text" class="form-control fw-bold text-primary" id="cd_tenCuaHang" placeholder="VD: Trung Tâm Máy Tính Minh Quân">
+                <small class="text-muted" style="font-size:11.5px;">Tự hiển thị trên tiêu đề phần mềm, thanh menu, màn hình đăng nhập &amp; hóa đơn.</small>
+              </div>
+              <div>
+                <label class="form-label">Mã Số Thuế / CCCD</label>
+                <input type="text" class="form-control" id="cd_mst" placeholder="VD: 0101234567">
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Số Điện Thoại Hotline <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="cd_sdt" placeholder="VD: 0901234567">
+          </div>
+          <div class="mb-1">
+            <label class="form-label">Địa Chỉ Cửa Hàng</label>
+            <textarea class="form-control" id="cd_diaChi" rows="2" placeholder="VD: 123 Đường ABC, Phường X, Quận Y"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. GIAO DIỆN & TÙY BIẾN THƯƠNG HIỆU -->
+      <div class="cd-card">
+        <div class="cd-card-header">
+          <i class="fa-solid fa-palette"></i> Giao Diện &amp; Tùy Biến Thương Hiệu (White-label)
+        </div>
+        <div class="cd-card-body">
+          <div class="mb-4">
+            <label class="form-label d-block">Màu chủ đạo thương hiệu</label>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <span class="color-swatch" data-color="#4f46e5" style="background:#4f46e5;" title="Chàm (Mặc định)" onclick="chonMauNhanh('#4f46e5')"></span>
+              <span class="color-swatch" data-color="#0284c7" style="background:#0284c7;" title="Xanh dương công nghệ" onclick="chonMauNhanh('#0284c7')"></span>
+              <span class="color-swatch" data-color="#059669" style="background:#059669;" title="Xanh ngọc" onclick="chonMauNhanh('#059669')"></span>
+              <span class="color-swatch" data-color="#ea580c" style="background:#ea580c;" title="Cam năng động" onclick="chonMauNhanh('#ea580c')"></span>
+              <span class="color-swatch" data-color="#dc2626" style="background:#dc2626;" title="Đỏ nổi bật" onclick="chonMauNhanh('#dc2626')"></span>
+              <span class="color-swatch" data-color="#7c3aed" style="background:#7c3aed;" title="Tím hiện đại" onclick="chonMauNhanh('#7c3aed')"></span>
+              <div class="d-flex align-items-center gap-2 ms-2 ps-2 border-start">
+                <input type="color" id="cd_mauChuDao" value="#4f46e5" class="form-control form-control-color p-1" style="width:44px;height:36px;cursor:pointer;" oninput="xemTruocGiaoDien()">
+                <code id="cd_mauHexLabel" class="fw-bold">#4f46e5</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4 d-flex justify-content-between align-items-center p-3 rounded-3 border" style="background:rgba(148,163,184,0.08);">
+            <div>
+              <div class="fw-bold small"><i class="fa-solid fa-moon me-1 text-primary"></i>Chế độ nền tối (Dark Mode)</div>
+              <div class="text-muted" style="font-size:12px;">Bảo vệ mắt khi làm việc buổi tối, áp dụng cho toàn bộ 15 phân hệ.</div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="cd_cheDoToi" style="width:46px;height:24px;cursor:pointer;" onchange="xemTruocGiaoDien()">
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label mb-1">Bật / Tắt các phân hệ trên thanh Menu bên trái</label>
+            <div class="text-muted mb-2" style="font-size:12px;">Bỏ tích những mục cửa hàng không sử dụng để giao diện gọn gàng hơn (luôn giữ Bảng Điều Khiển và Cài Đặt).</div>
+            <div class="menu-toggle-grid" id="cd_menuGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CẤU HÌNH IN ẤN -->
+      <div class="cd-card">
+        <div class="cd-card-header">
+          <i class="fa-solid fa-file-contract text-warning"></i> Cấu Hình In Ấn &amp; Cam Kết
+        </div>
+        <div class="cd-card-body">
+          <div class="mb-3">
+            <label class="form-label">Cam kết dịch vụ (In trên phiếu nhận)</label>
+            <textarea class="form-control" id="cd_camKet" rows="4" placeholder="Mỗi dòng là một mục cam kết..."></textarea>
+            <small class="text-muted" style="font-size: 11.5px;">* Hệ thống sẽ tự động thêm dấu chấm đầu dòng khi in.</small>
+          </div>
+          <div class="mb-1">
+            <label class="form-label">Ghi chú chân trang (In dưới cùng)</label>
+            <input type="text" class="form-control" id="cd_ghiChu" placeholder="VD: Cảm ơn quý khách đã tin tưởng sử dụng dịch vụ!">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI -->
+    <div class="col-lg-6">
+      <!-- 4. CẤU HÌNH API CLOUD LƯU ẢNH -->
+      <div class="cd-card">
+        <div class="cd-card-header">
+          <i class="fa-solid fa-cloud-arrow-up text-info"></i> Cấu Hình API Cloud Lưu Ảnh (Logo, Sửa Chữa, Kho, Công Nợ)
+        </div>
+        <div class="cd-card-body">
+          <div class="mb-3">
+            <label class="form-label">Chọn dịch vụ lưu trữ ảnh của cửa hàng</label>
+            <select class="form-select fw-bold" id="cd_cloudProvider" onchange="doiGiaoDienCloud()">
+              <option value="imgbb">ImgBB (Đơn giản — dùng API Key miễn phí tại api.imgbb.com)</option>
+              <option value="cloudinary">Cloudinary (Chuyên nghiệp — miễn phí 25GB, ảnh siêu nhanh)</option>
+              <option value="gdrive">Google Drive của bạn (Miễn phí 15GB — không cần tạo API ngoài)</option>
+            </select>
+          </div>
+
+          <!-- Box ImgBB -->
+          <div class="cloud-provider-box mb-3" id="box_cloud_imgbb">
+            <label class="form-label">ImgBB API Key của cửa hàng</label>
+            <input type="text" class="form-control font-monospace" id="cd_imgbbKey" placeholder="Dán API Key từ https://api.imgbb.com/ (để trống dùng key mặc định)">
+            <div class="small text-muted mt-2">
+              <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+              Cách lấy: Truy cập <a href="https://api.imgbb.com/" target="_blank">api.imgbb.com</a> → Đăng nhập → bấm <strong>Get API Key</strong> rồi dán vào đây.
+            </div>
+          </div>
+
+          <!-- Box Cloudinary -->
+          <div class="cloud-provider-box mb-3 d-none" id="box_cloud_cloudinary">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label">Cloud Name *</label>
+                <input type="text" class="form-control font-monospace" id="cd_cloudinaryCloud" placeholder="VD: dxy123abc">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Upload Preset (Unsigned) *</label>
+                <input type="text" class="form-control font-monospace" id="cd_cloudinaryPreset" placeholder="VD: quanly_unsigned">
+              </div>
+            </div>
+            <div class="small text-muted mt-2">
+              <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+              Vào <a href="https://cloudinary.com/" target="_blank">cloudinary.com</a> → <em>Settings → Upload → Add upload preset</em> → chọn chế độ <strong>Unsigned</strong> rồi dán Cloud Name &amp; Preset vào đây.
+            </div>
+          </div>
+
+          <!-- Box Google Drive -->
+          <div class="cloud-provider-box mb-3 d-none" id="box_cloud_gdrive">
+            <label class="form-label">ID Thư mục Google Drive (Tùy chọn)</label>
+            <input type="text" class="form-control font-monospace" id="cd_gdriveFolderId" placeholder="Để trống = tự tạo thư mục 'Anh_QuanLyMayTinh' trên Drive của bạn">
+            <div class="small text-muted mt-2">
+              <i class="fa-solid fa-circle-info me-1 text-success"></i>
+              Ảnh sẽ tự động lưu trực tiếp vào Google Drive của tài khoản sở hữu Google Sheet này (chế độ công khai xem bằng link). Yêu cầu đã cập nhật <code>Ma_NangCap.gs</code> bản v2.0.
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary fw-bold" id="btnTestCloud" onclick="testUploadCloud()">
+              <i class="fa-solid fa-flask me-1"></i> Test Upload Ảnh Thử
+            </button>
+            <span class="small text-muted">Áp dụng cho tất cả các trang có tải ảnh</span>
+          </div>
+          <div id="cd_cloudTestOut" class="mt-2 small fw-semibold"></div>
+        </div>
+      </div>
+
+      <!-- 5. THANH TOÁN, VIETQR ĐỘNG & KẾT NỐI SEPAY (MB BANK) -->
+      <div class="cd-card">
+        <div class="cd-card-header" style="color: #10b981;">
+          <i class="fa-solid fa-building-columns" style="color: #10b981;"></i> Thông Tin Ngân Hàng &amp; Mã VietQR Động
+        </div>
+        <div class="cd-card-body">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Chọn Ngân Hàng (Chuẩn VietQR)</label>
+              <select class="form-select fw-bold" id="cd_maNganHang" onchange="chonNganHangVietQR()">
+                <option value="">-- Tự nhập / Khác --</option>
+                <option value="MB">MB Bank (Quân Đội)</option>
+                <option value="VCB">Vietcombank (VCB)</option>
+                <option value="TCB">Techcombank (TCB)</option>
+                <option value="ACB">ACB (Á Châu)</option>
+                <option value="BIDV">BIDV</option>
+                <option value="ICB">VietinBank</option>
+                <option value="VPB">VPBank</option>
+                <option value="TPB">TPBank</option>
+                <option value="STB">Sacombank</option>
+                <option value="VBA">Agribank</option>
+                <option value="OCB">OCB</option>
+                <option value="VIB">VIB</option>
+                <option value="HDB">HDBank</option>
+                <option value="MSB">MSB</option>
+                <option value="LPB">LPBank</option>
+                <option value="SHB">SHB</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Tên Ngân Hàng (hiển thị trên phiếu)</label>
+              <input type="text" class="form-control" id="cd_nganHang" placeholder="VD: MB Bank" oninput="capNhatXemTruocVietQR()">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Số Tài Khoản</label>
+              <input type="text" class="form-control text-primary fw-bold" id="cd_stk" placeholder="Nhập số tài khoản..." oninput="capNhatXemTruocVietQR()">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Tên Chủ Tài Khoản</label>
+              <input type="text" class="form-control text-uppercase" id="cd_chuTK" placeholder="VD: NGUYEN VAN A" oninput="capNhatXemTruocVietQR()">
+            </div>
+
+            <div class="col-md-6 mb-2">
+              <label class="form-label"><i class="fa-solid fa-qrcode text-primary me-1"></i> VietQR Động (Tự sinh theo từng đơn)</label>
+              <div class="img-preview-box text-center" id="khungVietQRDong">
+                <span class="text-muted small fst-italic">Chọn ngân hàng + nhập STK để tự sinh VietQR động</span>
+              </div>
+            </div>
+
+            <div class="col-md-6 mb-2">
+              <label class="form-label"><i class="fa-solid fa-image text-success me-1"></i> Ảnh QR Tĩnh (Dự phòng nếu không dùng VietQR)</label>
+              <div class="img-preview-box text-center">
+                <input type="file" class="d-none" id="cd_fileQR" accept="image/*" onchange="uploadAnhCaiDat('qr')">
+                <input type="hidden" id="cd_qrCode" value="">
+                <div id="khungAnhQR" class="mb-2">
+                  <span class="text-muted small fst-italic">Chưa có ảnh QR tĩnh</span>
+                </div>
+                <button class="btn btn-sm btn-outline-success fw-bold" type="button" id="btnUploadQR" onclick="document.getElementById('cd_fileQR').click()">
+                  <i class="fa-solid fa-cloud-arrow-up"></i> Tải QR Tĩnh
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. KẾT NỐI TỰ ĐỘNG MB BANK / SEPAY WEBHOOK -->
+      <div class="cd-card">
+        <div class="cd-card-header" style="color: #2563eb;">
+          <i class="fa-solid fa-bolt" style="color: #2563eb;"></i> Tự Động Thu Chi Ngân Hàng (MB Bank / SePay Webhook)
+        </div>
+        <div class="cd-card-body">
+          <div class="mb-3">
+            <label class="form-label">Chế độ nhận biến động số dư từ SePay</label>
+            <select class="form-select fw-bold" id="cd_sepayMode">
+              <option value="notify_only">Chỉ lưu Danh Sách Biến Động chờ duyệt &amp; Báo Ting-Ting (Khuyên dùng — bạn tự chọn dòng nào cộng/trừ Thu Chi)</option>
+              <option value="out_only">Tự ghi tiền CHI ra + Báo Ting-Ting tiền vào (tiền vào chờ duyệt)</option>
+              <option value="all">Tự động ghi TẤT CẢ (Tiền vào = Thu, Tiền ra = Chi) + Báo Ting-Ting</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Mã bảo mật Webhook Key (Tự đặt để bảo vệ link Webhook)</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace" id="cd_sepayWebhookKey" placeholder="VD: mb_secret_2026" oninput="capNhatLinkWebhookSePay()">
+              <button class="btn btn-outline-secondary fw-bold" type="button" onclick="taoKeyWebhookNgauNhien()">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Tạo mã
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Link Webhook dán vào <a href="https://my.sepay.vn" target="_blank">my.sepay.vn</a></label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small bg-light" id="cd_sepayWebhookUrl" readonly>
+              <button class="btn btn-primary fw-bold" type="button" onclick="copyLinkWebhookSePay()">
+                <i class="fa-regular fa-copy me-1"></i>Copy Link
+              </button>
+            </div>
+            <div class="small text-muted mt-2" style="line-height:1.5;">
+              <strong>Hướng dẫn nối MB Bank 1 phút:</strong> Vào <a href="https://my.sepay.vn" target="_blank">my.sepay.vn</a> → <em>Ngân hàng → Thêm MB Bank</em> → vào mục <em>WebHooks → Thêm Webhook</em> → dán Link ở trên vào ô <strong>Gọi đến URL</strong> (Kiểu chứng thực: <em>Không cần chứng thực</em>, Sự kiện: <em>Tất cả</em>) → Lưu!
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary fw-bold" id="btnTestSePay" onclick="chayTestSePay()">
+              <i class="fa-solid fa-bell me-1"></i> Test Ting-Ting &amp; Ghi ThuChi Thử
+            </button>
+            <span class="small text-muted">Nhớ bấm <strong>LƯU CÀI ĐẶT</strong> trước khi dán sang SePay</span>
+          </div>
+          <div id="cd_sepayTestOut" class="mt-2 small fw-semibold"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end mt-2 mb-4">
+    <button class="btn btn-primary btn-save-settings shadow" id="btnLuuCaiDat" onclick="thucHienLuuCaiDat()">
+      <i class="fa-solid fa-floppy-disk me-2"></i> LƯU CÀI ĐẶT
+    </button>
+  </div>
+</div>
+
+<div id="toastContainerCD" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055; margin-top: 15px; margin-right: 15px;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  const IMGBB_API_KEY_CD = '86759fdd84adf27e769a6db94ffaef33';
+
+  const DANH_SACH_MENU_TUY_CHON = [
+    { key: 'QuanLySanPham', label: 'Kho Linh Kiện' },
+    { key: 'QuanLyIC', label: 'Kho IC' },
+    { key: 'BanLe', label: 'Bán Lẻ' },
+    { key: 'NhaCungCap', label: 'Nhà Cung Cấp' },
+    { key: 'NhapHang', label: 'Nhập Hàng' },
+    { key: 'LichSuKho', label: 'Lịch Sử Xuất Kho' },
+    { key: 'SuaChua', label: 'Quản Lý Sửa Chữa' },
+    { key: 'BaoHanh', label: 'Quản Lý Bảo Hành' },
+    { key: 'CongNoSG', label: 'Công Nợ Linh Kiện SG' },
+    { key: 'TraCuu', label: 'Tra Cứu Tiến Độ' },
+    { key: 'KhachHang', label: 'Khách Hàng' },
+    { key: 'NhanVien', label: 'Nhân Viên' },
+    { key: 'ThuChi', label: 'Quản Lý Thu Chi' }
+  ];
+
+  function showToastCD(message, type = 'success') {
+    const container = document.getElementById('toastContainerCD');
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast border-0 shadow-sm mb-2';
+    toastEl.style.borderRadius = '8px';
+    let bgIcon = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-warning');
+    let icon = type === 'success' ? 'fa-check' : (type === 'error' ? 'fa-xmark' : 'fa-exclamation');
+    toastEl.innerHTML = `<div class="d-flex bg-white" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);"><div class="${bgIcon} text-white d-flex align-items-center justify-content-center" style="width: 44px; border-radius: 8px 0 0 8px;"><i class="fa-solid ${icon} fs-5"></i></div><div class="toast-body fw-bold text-dark px-3 py-2 d-flex align-items-center" style="font-size: 13.5px; flex-grow: 1;">${message}</div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" style="font-size: 10px;"></button></div>`;
+    container.appendChild(toastEl);
+    new bootstrap.Toast(toastEl, { delay: 3200 }).show();
+    toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+  }
+
+  function renderLuoiMenu(menuAnList) {
+    const hiddenSet = new Set(Array.isArray(menuAnList) ? menuAnList : []);
+    const grid = document.getElementById('cd_menuGrid');
+    grid.innerHTML = DANH_SACH_MENU_TUY_CHON.map(m => {
+      const checked = !hiddenSet.has(m.key) ? 'checked' : '';
+      return `
+        <label class="menu-toggle-item">
+          <input type="checkbox" class="form-check-input m-0 cd-menu-chk" value="${m.key}" ${checked}>
+          <span>${m.label}</span>
+        </label>`;
+    }).join('');
+  }
+
+  function layDanhSachMenuAn() {
+    const hidden = [];
+    document.querySelectorAll('.cd-menu-chk').forEach(chk => {
+      if (!chk.checked) hidden.push(chk.value);
+    });
+    return hidden;
+  }
+
+  function chonMauNhanh(hex) {
+    document.getElementById('cd_mauChuDao').value = hex;
+    xemTruocGiaoDien();
+  }
+
+  function capNhatSwatchActive(hex) {
+    const lower = String(hex || '#4f46e5').toLowerCase();
+    document.getElementById('cd_mauHexLabel').textContent = lower;
+    document.querySelectorAll('.color-swatch').forEach(el => {
+      const isMatch = (el.getAttribute('data-color') || '').toLowerCase() === lower;
+      el.classList.toggle('active', isMatch);
+      el.innerHTML = isMatch ? '<i class="fa-solid fa-check"></i>' : '';
+    });
+  }
+
+  function xemTruocGiaoDien() {
+    const mau = document.getElementById('cd_mauChuDao').value || '#4f46e5';
+    const toi = document.getElementById('cd_cheDoToi').checked;
+    capNhatSwatchActive(mau);
+    if (typeof window.applyDesktopTheme === 'function') {
+      window.applyDesktopTheme({ mauChuDao: mau, cheDoToi: toi });
+    }
+  }
+
+  function doiGiaoDienCloud() {
+    const p = document.getElementById('cd_cloudProvider').value || 'imgbb';
+    document.getElementById('box_cloud_imgbb').classList.toggle('d-none', p !== 'imgbb');
+    document.getElementById('box_cloud_cloudinary').classList.toggle('d-none', p !== 'cloudinary');
+    document.getElementById('box_cloud_gdrive').classList.toggle('d-none', p !== 'gdrive');
+    document.getElementById('cd_cloudTestOut').innerHTML = '';
+  }
+
+  function layCauHinhCloudTuForm() {
+    return {
+      cloudProvider: document.getElementById('cd_cloudProvider').value || 'imgbb',
+      imgbbKey: document.getElementById('cd_imgbbKey').value.trim(),
+      cloudinaryCloud: document.getElementById('cd_cloudinaryCloud').value.trim(),
+      cloudinaryPreset: document.getElementById('cd_cloudinaryPreset').value.trim(),
+      gdriveFolderId: document.getElementById('cd_gdriveFolderId').value.trim()
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    renderLuoiMenu([]);
+    capNhatSwatchActive('#4f46e5');
+    doiGiaoDienCloud();
+    taiThongTinCaiDat();
+  });
+
+  function taiThongTinCaiDat() {
+    google.script.run.withSuccessHandler(function(res) {
+      if (res && res.success && res.data) {
+        const d = res.data;
+        document.getElementById('cd_tenCuaHang').value = d.tenCuaHang || '';
+        document.getElementById('cd_mst').value = d.mst || '';
+        document.getElementById('cd_sdt').value = d.sdt || '';
+        document.getElementById('cd_diaChi').value = d.diaChi || '';
+        document.getElementById('cd_nganHang').value = d.nganHang || '';
+        document.getElementById('cd_stk').value = d.stk || '';
+        document.getElementById('cd_chuTK').value = d.chuTK || '';
+        document.getElementById('cd_ghiChu').value = d.ghiChu || '';
+        document.getElementById('cd_camKet').value = d.camKet || '';
+
+        document.getElementById('cd_qrCode').value = d.qrCode || '';
+        hienThiAnh('qr', d.qrCode || '');
+
+        document.getElementById('cd_logo').value = d.logo || '';
+        hienThiAnh('logo', d.logo || '');
+
+        // White-label & Theme
+        const mau = /^#[0-9a-fA-F]{3,6}$/.test(String(d.mauChuDao || '')) ? d.mauChuDao : '#4f46e5';
+        const cheDoToi = d.cheDoToi === true || String(d.cheDoToi).toLowerCase() === 'true';
+        document.getElementById('cd_mauChuDao').value = mau;
+        document.getElementById('cd_cheDoToi').checked = cheDoToi;
+        capNhatSwatchActive(mau);
+
+        let menuAnArr = [];
+        try {
+          menuAnArr = Array.isArray(d.menuAn) ? d.menuAn : (d.menuAn ? JSON.parse(d.menuAn) : []);
+        } catch (_e) { menuAnArr = []; }
+        renderLuoiMenu(menuAnArr);
+
+        // Cloud API
+        document.getElementById('cd_cloudProvider').value = d.cloudProvider || 'imgbb';
+        document.getElementById('cd_imgbbKey').value = d.imgbbKey || '';
+        document.getElementById('cd_cloudinaryCloud').value = d.cloudinaryCloud || '';
+        document.getElementById('cd_cloudinaryPreset').value = d.cloudinaryPreset || '';
+        document.getElementById('cd_gdriveFolderId').value = d.gdriveFolderId || '';
+        doiGiaoDienCloud();
+
+        // VietQR & SePay Webhook
+        const maNH = d.maNganHang || (typeof window.nhanDienMaNganHang === 'function' ? window.nhanDienMaNganHang(d.nganHang) : '');
+        document.getElementById('cd_maNganHang').value = maNH || '';
+        document.getElementById('cd_sepayWebhookKey').value = d.sepayWebhookKey || '';
+        document.getElementById('cd_sepayMode').value = d.sepayMode || 'notify_only';
+        capNhatXemTruocVietQR();
+        capNhatLinkWebhookSePay();
+      }
+    }).layThongTinCaiDat();
+  }
+
+  function chonNganHangVietQR() {
+    const sel = document.getElementById('cd_maNganHang');
+    const code = sel.value;
+    if (code) {
+      const label = sel.options[sel.selectedIndex].text.split('(')[0].trim();
+      document.getElementById('cd_nganHang').value = label;
+    }
+    capNhatXemTruocVietQR();
+  }
+
+  function capNhatXemTruocVietQR() {
+    const box = document.getElementById('khungVietQRDong');
+    if (!box || typeof window.taoLinkVietQR !== 'function') return;
+    const url = window.taoLinkVietQR(100000, 'TT DON HANG MAU', {
+      maNganHang: document.getElementById('cd_maNganHang').value,
+      nganHang: document.getElementById('cd_nganHang').value,
+      stk: document.getElementById('cd_stk').value.trim(),
+      chuTK: document.getElementById('cd_chuTK').value.trim().toUpperCase(),
+      qrCode: ''
+    });
+    if (url) {
+      box.innerHTML = `<img src="${url}" class="img-preview" alt="VietQR" style="max-height:135px;"><div class="small text-success fw-bold mt-1">Tự động điền tiền &amp; mã đơn</div>`;
+    } else {
+      box.innerHTML = `<span class="text-muted small fst-italic">Chọn ngân hàng + nhập STK để tự sinh VietQR động</span>`;
+    }
+  }
+
+  function capNhatLinkWebhookSePay() {
+    const base = (typeof window.scriptUrl === 'string' && window.scriptUrl) ? window.scriptUrl : '';
+    const key = document.getElementById('cd_sepayWebhookKey').value.trim();
+    const out = document.getElementById('cd_sepayWebhookUrl');
+    if (!base) {
+      out.value = 'Chưa có URL Google Sheet (kiểm tra Cài đặt Sheet)';
+      return;
+    }
+    out.value = base + '?source=sepay' + (key ? ('&key=' + encodeURIComponent(key)) : '');
+  }
+
+  function taoKeyWebhookNgauNhien() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = 'SEPAY_';
+    for (let i = 0; i < 12; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+    document.getElementById('cd_sepayWebhookKey').value = s;
+    capNhatLinkWebhookSePay();
+  }
+
+  function copyLinkWebhookSePay() {
+    const val = document.getElementById('cd_sepayWebhookUrl').value;
+    if (!val || !val.startsWith('http')) { showToastCD('Chưa có Link Webhook hợp lệ!', 'warning'); return; }
+    navigator.clipboard.writeText(val).then(() => showToastCD('Đã sao chép Link Webhook SePay!', 'success'));
+  }
+
+  function chayTestSePay() {
+    const btn = document.getElementById('btnTestSePay');
+    const out = document.getElementById('cd_sepayTestOut');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang gửi giao dịch mẫu...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-bell me-1"></i> Test Ting-Ting &amp; Ghi ThuChi Thử';
+        if (res && res.success) {
+          out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Đã ghi nhận giao dịch test <strong>+${new Intl.NumberFormat('vi-VN').format(res.soTien || 150000)} ₫</strong> (${res.maGD})! Hãy kiểm tra trang <strong>Quản Lý Thu Chi</strong> hoặc chờ chuông Ting-Ting nổ trong vài giây.</div>`;
+          try { if (window.parent && typeof window.parent.quetBienDongNganHang === 'function') window.parent.quetBienDongNganHang(); } catch (_e) {}
+        } else {
+          out.innerHTML = `<div class="alert alert-danger py-2 mb-0">${(res && res.error) || 'Chưa cập nhật Ma_NangCap.gs v2.1!'}</div>`;
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-bell me-1"></i> Test Ting-Ting &amp; Ghi ThuChi Thử';
+        out.innerHTML = `<div class="alert alert-danger py-2 mb-0">${err && err.message ? err.message : err}</div>`;
+      })
+      .testWebhookSePay('Thu', 150000, 'TEST CK TT SC0001 Khach test MB Bank');
+  }
+
+  function docFileThanhBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = err => reject(err);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadAnhCaiDat(loai) {
+    const fileInputId = loai === 'logo' ? 'cd_fileLogo' : 'cd_fileQR';
+    const btnUploadId = loai === 'logo' ? 'btnUploadLogo' : 'btnUploadQR';
+    const inputHiddenId = loai === 'logo' ? 'cd_logo' : 'cd_qrCode';
+
+    const fileInput = document.getElementById(fileInputId);
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const btnUpload = document.getElementById(btnUploadId);
+    const originalText = btnUpload.innerHTML;
+    btnUpload.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Đang tải...`;
+    btnUpload.disabled = true;
+
+    try {
+      const dataUrl = await docFileThanhBase64(file);
+      let urlKetQua = '';
+      if (typeof window.uploadAnhCloud === 'function') {
+        const res = await window.uploadAnhCloud(dataUrl, file.name, file.type || 'image/jpeg', layCauHinhCloudTuForm());
+        if (res && res.ok && res.url) urlKetQua = res.url;
+        else throw new Error((res && res.error) || 'Không tải được ảnh lên Cloud!');
+      } else {
+        const formData = new FormData();
+        formData.append('image', file);
+        const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY_CD}`, { method: 'POST', body: formData });
+        const json = await resp.json();
+        if (json && json.success && json.data && json.data.url) urlKetQua = json.data.url;
+        else throw new Error('Không tải được ảnh.');
+      }
+
+      document.getElementById(inputHiddenId).value = urlKetQua;
+      hienThiAnh(loai, urlKetQua);
+      showToastCD("Tải ảnh thành công!", "success");
+    } catch (err) {
+      showToastCD('Lỗi tải ảnh: ' + (err.message || err), 'error');
+    } finally {
+      btnUpload.innerHTML = originalText;
+      btnUpload.disabled = false;
+      fileInput.value = '';
+    }
+  }
+
+  async function testUploadCloud() {
+    const btn = document.getElementById('btnTestCloud');
+    const out = document.getElementById('cd_cloudTestOut');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang test upload...';
+    out.innerHTML = '<span class="text-muted">Đang gửi 1 ảnh mẫu nhỏ để kiểm tra cấu hình Cloud...</span>';
+
+    // Ảnh PNG 1x1 pixel siêu nhỏ để test nhanh
+    const samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    try {
+      if (typeof window.uploadAnhCloud !== 'function') {
+        throw new Error('Tính năng Test Cloud chỉ chạy trên ứng dụng Desktop.');
+      }
+      const res = await window.uploadAnhCloud(samplePng, 'test_cloud_' + Date.now() + '.png', 'image/png', layCauHinhCloudTuForm());
+      if (res && res.ok && res.url) {
+        out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Upload thành công lên <strong>${res.provider.toUpperCase()}</strong>! <a href="${res.url}" target="_blank" class="fw-bold ms-1">Mở ảnh test</a></div>`;
+      } else {
+        out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${(res && res.error) || 'Upload thất bại!'}</div>`;
+      }
+    } catch (err) {
+      out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${err.message || err}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-flask me-1"></i> Test Upload Ảnh Thử';
+    }
+  }
+
+  function hienThiAnh(loai, url) {
+    let khungId = loai === 'logo' ? 'khungAnhLogo' : 'khungAnhQR';
+    let khung = document.getElementById(khungId);
+    if (url) {
+      khung.innerHTML = `<div><img src="${url}" class="img-preview" alt="Image"></div><button class="btn btn-sm btn-link text-danger mt-1 text-decoration-none" type="button" onclick="xoaAnh('${loai}')">Xóa ảnh</button>`;
+    } else {
+      if (loai === 'logo') khung.innerHTML = `<i class="fa-solid fa-image text-muted fs-1 mb-2"></i><br><span class="text-muted small fst-italic">Logo cửa hàng</span>`;
+      else khung.innerHTML = `<span class="text-muted small fst-italic">Chưa có ảnh QR Code</span>`;
+    }
+  }
+
+  function xoaAnh(loai) {
+    document.getElementById(loai === 'logo' ? 'cd_logo' : 'cd_qrCode').value = "";
+    hienThiAnh(loai, "");
+  }
+
+  function thucHienLuuCaiDat() {
+    let tenCH = document.getElementById('cd_tenCuaHang').value.trim();
+    if (!tenCH) { showToastCD("Vui lòng nhập Tên Cửa Hàng!", "warning"); return; }
+
+    const cloud = layCauHinhCloudTuForm();
+    let thongTin = {
+      tenCuaHang: tenCH,
+      mst: document.getElementById('cd_mst').value.trim(),
+      sdt: document.getElementById('cd_sdt').value.trim(),
+      diaChi: document.getElementById('cd_diaChi').value.trim(),
+      nganHang: document.getElementById('cd_nganHang').value.trim(),
+      stk: document.getElementById('cd_stk').value.trim(),
+      chuTK: document.getElementById('cd_chuTK').value.trim().toUpperCase(),
+      ghiChu: document.getElementById('cd_ghiChu').value.trim(),
+      qrCode: document.getElementById('cd_qrCode').value,
+      logo: document.getElementById('cd_logo').value,
+      camKet: document.getElementById('cd_camKet').value,
+      mauChuDao: document.getElementById('cd_mauChuDao').value || '#4f46e5',
+      cheDoToi: document.getElementById('cd_cheDoToi').checked,
+      menuAn: JSON.stringify(layDanhSachMenuAn()),
+      cloudProvider: cloud.cloudProvider,
+      imgbbKey: cloud.imgbbKey,
+      cloudinaryCloud: cloud.cloudinaryCloud,
+      cloudinaryPreset: cloud.cloudinaryPreset,
+      gdriveFolderId: cloud.gdriveFolderId,
+      maNganHang: document.getElementById('cd_maNganHang').value || '',
+      sepayWebhookKey: document.getElementById('cd_sepayWebhookKey').value.trim(),
+      sepayMode: document.getElementById('cd_sepayMode').value || 'notify_only'
+    };
+
+    let btn = document.getElementById('btnLuuCaiDat');
+    let btnTop = document.getElementById('btnLuuCaiDatTop');
+    btn.disabled = true; btnTop.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> ĐANG LƯU...';
+    btnTop.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> ĐANG LƯU...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        showToastCD(res || "Đã lưu cài đặt thành công!", "success");
+        if (typeof window.notifySettingsUpdated === 'function') {
+          window.notifySettingsUpdated(thongTin);
+        }
+        btn.disabled = false; btnTop.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i> LƯU CÀI ĐẶT';
+        btnTop.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i> LƯU TẤT CẢ CÀI ĐẶT';
+      })
+      .withFailureHandler(function(err) {
+        showToastCD("Lỗi lưu cài đặt: " + (err && err.message ? err.message : err), "error");
+        btn.disabled = false; btnTop.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i> LƯU CÀI ĐẶT';
+        btnTop.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i> LƯU TẤT CẢ CÀI ĐẶT';
+      })
+      .luuThongTinCaiDat(thongTin);
+  }
+</script>
+</body>
+</html>

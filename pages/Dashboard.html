@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+  .db-page {
+    padding: 16px 20px 98px;
+    background: #f1f5f9;
+    min-height: 100%;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #1e293b;
+  }
+
+  .db-header-title {
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.2px;
+  }
+
+  .db-btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+  }
+  .db-btn-primary:hover { color: #fff; opacity: 0.94; }
+
+  /* Thanh lọc thời gian dạng chip cuộn ngang mượt trên điện thoại */
+  .db-filter-bar {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  }
+  .db-filter-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .db-filter-pills::-webkit-scrollbar { display: none; }
+  .db-pill-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .db-pill-btn:hover { border-color: #818cf8; color: #4f46e5; }
+  .db-pill-btn.active {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.24);
+  }
+  .flatpickr-calendar {
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18) !important;
+    border-radius: 12px !important;
+    z-index: 2050 !important;
+  }
+
+  .db-section-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Thẻ KPI */
+  .db-stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .db-stat-card.is-clickable { cursor: pointer; }
+  .db-stat-card.is-clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.12);
+    border-color: #c7d2fe;
+  }
+  .db-stat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .db-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.25;
+  }
+  .db-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .db-stat-val {
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .db-stat-sub {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+
+  /* Thẻ cảnh báo "Cần xử lý ngay" */
+  .db-alert-tile {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: all 0.15s;
+  }
+  .db-alert-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+  }
+  .db-alert-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+  .db-alert-num { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
+  .db-alert-title { font-size: 12.5px; font-weight: 700; color: #334155; }
+  .db-alert-sub { font-size: 11px; color: #64748b; }
+
+  /* Panel chung */
+  .db-panel {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    overflow: hidden;
+    height: 100%;
+  }
+  .db-panel-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .db-panel-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0;
+  }
+  .db-panel-body { padding: 14px 16px; }
+
+  /* Mini status chips cho sửa chữa */
+  .db-sc-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .db-sc-strip::-webkit-scrollbar { display: none; }
+  .db-sc-chip {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.02);
+  }
+  .db-sc-chip:hover { border-color: #c7d2fe; background: #fafafe; }
+  .db-sc-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Cơ cấu lợi nhuận bars */
+  .db-bar-row { margin-bottom: 10px; }
+  .db-bar-row:last-child { margin-bottom: 0; }
+  .db-bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .db-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* Bảng PC */
+  .db-table-wrap table th {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    background: #f8fafc;
+    white-space: nowrap;
+  }
+  .db-table-wrap table td { font-size: 13px; vertical-align: middle; }
+
+  /* Bảng bên trong modal dùng class riêng tránh CSS table.table của Index.html đè */
+  .db-modal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #fff;
+  }
+  .db-modal-table th {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    background: #f8fafc;
+    padding: 9px 8px;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .db-modal-table td {
+    padding: 9px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  .db-filter-mini {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .db-filter-mini.active {
+    background: #eef2ff;
+    border-color: #4f46e5;
+    color: #4338ca;
+  }
+
+  .db-desktop-view { display: block; }
+  .db-mobile-view { display: none; }
+
+  @media (max-width: 768px) {
+    .db-page {
+      padding: 12px 10px calc(102px + env(safe-area-inset-bottom));
+    }
+    .db-desktop-view { display: none !important; }
+    .db-mobile-view { display: grid; gap: 10px; }
+
+    .db-stat-card { padding: 12px 13px; }
+    .db-stat-val { font-size: 1.12rem; }
+    .db-stat-icon { width: 30px; height: 30px; font-size: 12.5px; }
+
+    .db-alert-tile { padding: 10px 11px; gap: 9px; }
+    .db-alert-icon { width: 36px; height: 36px; font-size: 0.95rem; }
+    .db-alert-num { font-size: 1.1rem; }
+
+    .db-item-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+    .db-item-card.bg-white-card { background: #fff; }
+    .db-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 12.5px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .db-touch-btn {
+      min-width: 38px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Chặn Safari iOS tự zoom khi chạm ô nhập */
+    .db-page input,
+    .db-page select,
+    #db_modalQuy input,
+    #db_modalSaoKe input {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Phân lớp modal nổi trên sidebar (1050) và chuông (1060) */
+  #db_modalSaoKe, #db_modalLoiNhuan, #db_modalQuy { z-index: 1085 !important; }
+
+  #db-toast-wrap {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .db-toast {
+    pointer-events: auto;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: dbFadeIn 0.2s ease;
+  }
+  .db-toast.success { background: #059669; }
+  .db-toast.error { background: #dc2626; }
+  .db-toast.warning { background: #d97706; }
+  .db-toast.info { background: #4f46e5; }
+  @keyframes dbFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="db-page" id="db_root">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h4 class="db-header-title m-0">
+        <i class="fa-solid fa-chart-pie me-2" style="color:#4f46e5;"></i>Bảng Điều Khiển
+      </h4>
+      <div class="text-muted small">Tổng quan dòng tiền, kho hàng &amp; việc cần xử lý • <span id="db_lastUpdated">Đang nạp...</span></div>
+    </div>
+    <button type="button" class="btn btn-light border db-touch-btn px-3 fw-semibold" data-db-action="reload">
+      <i class="fa-solid fa-rotate me-1"></i><span class="d-none d-sm-inline">Làm mới</span>
+    </button>
+  </div>
+
+  <!-- Thanh lọc thời gian -->
+  <div class="db-filter-bar mb-3">
+    <div class="db-filter-pills" id="db_timePills">
+      <button type="button" class="db-pill-btn" data-db-period="homnay">Hôm nay</button>
+      <button type="button" class="db-pill-btn" data-db-period="tuan">Tuần này</button>
+      <button type="button" class="db-pill-btn active" data-db-period="thang">Tháng này</button>
+      <button type="button" class="db-pill-btn" data-db-period="thangtruoc">Tháng trước</button>
+      <button type="button" class="db-pill-btn" data-db-period="nam">Năm nay</button>
+      <button type="button" class="db-pill-btn" data-db-period="tatca">Tất cả</button>
+      <button type="button" class="db-pill-btn" data-db-period="tuychon"><i class="fa-regular fa-calendar-days me-1"></i>Tùy chọn</button>
+    </div>
+
+    <div id="db_customDateRange" class="mt-2 pt-2 border-top" style="display:none;">
+      <div class="row g-2 align-items-center">
+        <div class="col-6 col-md-3">
+          <input type="text" id="db_dateFrom" class="form-control form-control-sm text-center fw-semibold" placeholder="Từ ngày (dd/mm/yyyy)">
+        </div>
+        <div class="col-6 col-md-3">
+          <input type="text" id="db_dateTo" class="form-control form-control-sm text-center fw-semibold" placeholder="Đến ngày (dd/mm/yyyy)">
+        </div>
+        <div class="col-12 col-md-auto">
+          <button type="button" class="btn btn-sm db-btn-primary px-3 w-100" data-db-action="apply-custom-date">Áp dụng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. CẦN XỬ LÝ NGAY -->
+  <div class="mb-3">
+    <div class="db-section-label">
+      <span><i class="fa-solid fa-bell me-1" style="color:#f59e0b;"></i>Cần xử lý ngay</span>
+      <span class="text-muted fw-semibold" style="font-size:11px;text-transform:none;">Bấm vào thẻ để mở mục tương ứng</span>
+    </div>
+    <div class="row g-2 g-md-3">
+      <div class="col-6 col-md-3">
+        <div class="db-alert-tile" data-db-action="goto-sc">
+          <span class="db-alert-icon" style="background:#ecfdf5;color:#059669;"><i class="fa-solid fa-circle-check"></i></span>
+          <div style="min-width:0;">
+            <div class="db-alert-num text-success" id="db_al_chogiao">0</div>
+            <div class="db-alert-title text-truncate">Chờ giao khách</div>
+            <div class="db-alert-sub">Đơn đã xong</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-alert-tile" data-db-action="goto-thieuanh">
+          <span class="db-alert-icon" style="background:#fffbeb;color:#d97706;"><i class="fa-solid fa-camera"></i></span>
+          <div style="min-width:0;">
+            <div class="db-alert-num" style="color:#d97706;" id="db_al_thieuanh">0</div>
+            <div class="db-alert-title text-truncate">Thiếu ảnh nhận</div>
+            <div class="db-alert-sub">Đơn đang mở</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-alert-tile" data-db-action="goto-bh">
+          <span class="db-alert-icon" style="background:#fef2f2;color:#dc2626;"><i class="fa-solid fa-shield-halved"></i></span>
+          <div style="min-width:0;">
+            <div class="db-alert-num text-danger" id="db_al_bh">0</div>
+            <div class="db-alert-title text-truncate">BH chờ liên hệ</div>
+            <div class="db-alert-sub">Từ trang tra cứu</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-alert-tile" data-db-action="goto-kho">
+          <span class="db-alert-icon" style="background:#eef2ff;color:#4f46e5;"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          <div style="min-width:0;">
+            <div class="db-alert-num" style="color:#4f46e5;" id="db_al_saphet">0</div>
+            <div class="db-alert-title text-truncate">Sắp hết / Hết</div>
+            <div class="db-alert-sub" id="db_al_saphet_sub">LK: 0 • IC: 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. KẾT QUẢ KINH DOANH -->
+  <div class="mb-3">
+    <div class="db-section-label">
+      <span><i class="fa-solid fa-wallet me-1" style="color:#4f46e5;"></i>Kết quả kinh doanh <span id="db_lblThoiGian" class="text-primary fw-semibold" style="text-transform:none;">(Tháng này)</span></span>
+    </div>
+    <div class="row g-2 g-md-3">
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Tổng thu thực tế</div>
+            <span class="db-stat-icon" style="background:#ecfdf5;color:#059669;"><i class="fa-solid fa-arrow-down-long"></i></span>
+          </div>
+          <div class="db-stat-val text-success" id="db_s_thu">...</div>
+          <div class="db-stat-sub" id="db_s_thu_sub">0 giao dịch</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Tổng chi phí</div>
+            <span class="db-stat-icon" style="background:#fef2f2;color:#dc2626;"><i class="fa-solid fa-arrow-up-long"></i></span>
+          </div>
+          <div class="db-stat-val text-danger" id="db_s_chi">...</div>
+          <div class="db-stat-sub" id="db_s_chi_sub">0 giao dịch</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Dòng tiền ròng</div>
+            <span class="db-stat-icon" style="background:#f0f9ff;color:#0284c7;"><i class="fa-solid fa-scale-balanced"></i></span>
+          </div>
+          <div class="db-stat-val text-dark" id="db_s_rong">...</div>
+          <div class="db-stat-sub" id="db_s_rong_sub">Thu − Chi trong kỳ</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card is-clickable" id="db_card_loiNhuan" data-db-action="open-profit" title="Bấm để xem chi tiết từng đơn">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Lợi nhuận gộp</div>
+            <span class="db-stat-icon" style="background:#eef2ff;color:#4f46e5;"><i class="fa-solid fa-sack-dollar"></i></span>
+          </div>
+          <div class="db-stat-val" style="color:#4f46e5;" id="db_s_loiNhuan">...</div>
+          <div class="db-stat-sub" id="db_s_loiNhuan_sub">Chạm để xem chi tiết</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. BIỂU ĐỒ + CƠ CẤU LỢI NHUẬN & ĐỐI SOÁT QUỸ (CHỈ ADMIN) -->
+  <div class="row g-3 mb-3" id="db_sec_chart" style="display:none;">
+    <div class="col-12 col-lg-7">
+      <div class="db-panel">
+        <div class="db-panel-head">
+          <h6 class="db-panel-title"><i class="fa-solid fa-chart-column me-2" style="color:#4f46e5;"></i>Biểu đồ Thu / Chi <span class="text-muted fw-normal small" id="db_chart_title"></span></h6>
+        </div>
+        <div class="db-panel-body">
+          <div style="position:relative;height:240px;">
+            <canvas id="db_chartCanvas"></canvas>
+            <div id="db_chartFallback" class="text-center text-muted small py-5" style="display:none;">Chưa có dữ liệu phát sinh trong kỳ này.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+      <!-- Cơ cấu lợi nhuận -->
+      <div class="db-panel" style="height:auto;">
+        <div class="db-panel-head">
+          <h6 class="db-panel-title"><i class="fa-solid fa-layer-group me-2" style="color:#7c3aed;"></i>Cơ cấu lợi nhuận (trước HH)</h6>
+        </div>
+        <div class="db-panel-body">
+          <div class="db-bar-row">
+            <div class="d-flex justify-content-between small"><span class="fw-semibold">Sửa chữa</span><strong class="text-primary" id="db_br_sc">0 ₫</strong></div>
+            <div class="db-bar-track"><div class="db-bar-fill" id="db_br_bar_sc" style="width:0%;background:#4f46e5;"></div></div>
+          </div>
+          <div class="db-bar-row">
+            <div class="d-flex justify-content-between small"><span class="fw-semibold">Bán lẻ linh kiện</span><strong class="text-success" id="db_br_bl">0 ₫</strong></div>
+            <div class="db-bar-track"><div class="db-bar-fill" id="db_br_bar_bl" style="width:0%;background:#059669;"></div></div>
+          </div>
+          <div class="db-bar-row">
+            <div class="d-flex justify-content-between small"><span class="fw-semibold">Thu / Chi thủ công</span><strong id="db_br_tc">0 ₫</strong></div>
+            <div class="db-bar-track"><div class="db-bar-fill" id="db_br_bar_tc" style="width:0%;background:#f59e0b;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Đối soát quỹ thực tế -->
+      <div class="db-panel" id="db_quy_card" style="height:auto;">
+        <div class="db-panel-head">
+          <h6 class="db-panel-title"><i class="fa-solid fa-vault me-2" style="color:#059669;"></i>Đối soát quỹ thực tế</h6>
+          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-db-action="open-quy">
+            <i class="fa-solid fa-pen me-1"></i>Cập nhật
+          </button>
+        </div>
+        <div class="db-panel-body pt-2 pb-3">
+          <div class="row g-2 small">
+            <div class="col-6">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="text-muted fw-semibold">Tiền mặt</div>
+                <div class="fw-bold text-dark" id="db_quy_tt_tm">0 ₫</div>
+                <div class="text-muted" style="font-size:11px;">Sổ: <span id="db_quy_so_tm">0 ₫</span></div>
+                <div class="fw-bold" style="font-size:11px;" id="db_quy_lech_tm">Lệch: 0 ₫</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="text-muted fw-semibold">Tài khoản / CK</div>
+                <div class="fw-bold text-dark" id="db_quy_tt_tk">0 ₫</div>
+                <div class="text-muted" style="font-size:11px;">Sổ: <span id="db_quy_so_tk">0 ₫</span></div>
+                <div class="fw-bold" style="font-size:11px;" id="db_quy_lech_tk">Lệch: 0 ₫</div>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+            <span class="text-muted fw-semibold">Tổng chênh lệch (Thực tế − Sổ):</span>
+            <strong id="db_quy_tong_lech">0 ₫</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. TIẾN ĐỘ SỬA CHỮA -->
+  <div class="mb-3">
+    <div class="db-section-label">
+      <span><i class="fa-solid fa-screwdriver-wrench me-1" style="color:#0ea5e9;"></i>Tiến độ sửa chữa hiện tại</span>
+      <span class="text-muted fw-semibold" style="font-size:11px;text-transform:none;" id="db_sc_scope_note">Toàn cửa hàng</span>
+    </div>
+    <div class="db-sc-strip" id="db_sc_pills">
+      <span class="text-muted small">Đang đếm trạng thái máy...</span>
+    </div>
+  </div>
+
+  <!-- 5. TÌNH TRẠNG KHO HÀNG (LINH KIỆN + KHO IC) -->
+  <div class="mb-3">
+    <div class="db-section-label">
+      <span><i class="fa-solid fa-boxes-stacked me-1" style="color:#64748b;"></i>Tình trạng kho hiện tại</span>
+    </div>
+    <div class="row g-2 g-md-3">
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card is-clickable" data-db-action="goto-kho">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Tổng tồn Kho LK</div>
+            <span class="db-stat-icon" style="background:#f1f5f9;color:#475569;"><i class="fa-solid fa-box-open"></i></span>
+          </div>
+          <div class="db-stat-val text-dark" id="db_s_tongLK">...</div>
+          <div class="db-stat-sub" id="db_s_sapHetLK">Sắp hết: 0</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card is-clickable" data-db-action="goto-kho">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Vốn tồn kho LK</div>
+            <span class="db-stat-icon" style="background:#fffbeb;color:#d97706;"><i class="fa-solid fa-coins"></i></span>
+          </div>
+          <div class="db-stat-val text-dark" id="db_s_vonKho">...</div>
+          <div class="db-stat-sub">Giá trị vốn đọng lại</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card is-clickable" data-db-action="goto-kho">
+          <div class="db-stat-head">
+            <div class="db-stat-label">DT dự kiến Kho LK</div>
+            <span class="db-stat-icon" style="background:#ecfdf5;color:#059669;"><i class="fa-solid fa-sack-dollar"></i></span>
+          </div>
+          <div class="db-stat-val text-dark" id="db_s_doanhThuKho">...</div>
+          <div class="db-stat-sub">Theo giá bán lẻ</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="db-stat-card is-clickable" data-db-action="goto-ic">
+          <div class="db-stat-head">
+            <div class="db-stat-label">Kho IC riêng</div>
+            <span class="db-stat-icon" style="background:#eef2ff;color:#4f46e5;"><i class="fa-solid fa-microchip"></i></span>
+          </div>
+          <div class="db-stat-val" style="color:#4f46e5;" id="db_s_ic_sl">...</div>
+          <div class="db-stat-sub" id="db_s_ic_sub">Vốn: <span id="db_s_ic_von">...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. BẢNG LƯƠNG & HOA HỒNG THỢ (ADMIN / KẾ TOÁN) -->
+  <div class="db-panel mb-3" id="db_khungHoaHong" style="display:none;height:auto;">
+    <div class="db-panel-head">
+      <div>
+        <h6 class="db-panel-title"><i class="fa-solid fa-ranking-star me-2 text-warning"></i>Bảng lương &amp; hoa hồng kỹ thuật</h6>
+        <div class="text-muted" style="font-size:11.5px;">Đổi % để mô phỏng hoa hồng và lợi nhuận trực tiếp (không ghi đè sheet)</div>
+      </div>
+      <div class="text-end small" id="db_hh_summary"></div>
+    </div>
+    <div class="db-panel-body p-0 p-md-3">
+      <div class="db-desktop-view db-table-wrap">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Kỹ thuật viên</th>
+                <th class="text-center">Số đơn</th>
+                <th class="text-end">Tổng tiền công</th>
+                <th class="text-center" style="width:120px;">Mức HH (%)</th>
+                <th class="text-end text-danger">HH trích ra</th>
+                <th class="text-end text-success">Lãi Admin còn</th>
+                <th class="text-center" style="width:84px;">Sao kê</th>
+              </tr>
+            </thead>
+            <tbody id="db_hh_tbody">
+              <tr><td colspan="7" class="text-center py-3 text-muted">Đang tổng hợp...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="db-mobile-view p-2" id="db_hh_cards">
+        <div class="db-item-card text-center text-muted py-3">Đang tổng hợp...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. CÁC GIAO DỊCH MỚI PHÁT SINH -->
+  <div class="db-panel" style="height:auto;">
+    <div class="db-panel-head">
+      <h6 class="db-panel-title"><i class="fa-solid fa-clock-rotate-left me-2" style="color:#4f46e5;"></i>Giao dịch mới phát sinh</h6>
+      <div class="d-flex gap-1 align-items-center">
+        <button type="button" class="db-filter-mini active" data-db-gd-filter="all">Tất cả</button>
+        <button type="button" class="db-filter-mini" data-db-gd-filter="Thu">Thu</button>
+        <button type="button" class="db-filter-mini" data-db-gd-filter="Chi">Chi</button>
+      </div>
+    </div>
+    <div class="db-panel-body p-0 p-md-3">
+      <div class="db-desktop-view db-table-wrap">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Mã GD</th>
+                <th>Nội dung / Đối tác</th>
+                <th class="text-center">Phương thức</th>
+                <th class="text-end">Biến động</th>
+              </tr>
+            </thead>
+            <tbody id="db_gd_tbody">
+              <tr><td colspan="5" class="text-center py-4 text-muted">Đang nạp dữ liệu...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="db-mobile-view p-2" id="db_gd_cards">
+        <div class="db-item-card text-center text-muted py-3">Đang nạp dữ liệu...</div>
+      </div>
+      <div class="text-center pt-2 pb-2" id="db_gd_moreWrap" style="display:none;">
+        <button type="button" class="btn btn-sm btn-light border fw-semibold px-3" id="db_gd_moreBtn" data-db-action="toggle-more-gd">Xem thêm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SAO KÊ HOA HỒNG TỪNG MÁY -->
+<div class="modal fade" id="db_modalSaoKe" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color:#fff;">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-list-check me-2"></i>Sao Kê Hoa Hồng Từng Máy</h6>
+        <button type="button" class="btn-close btn-close-white" data-db-close="db_modalSaoKe"></button>
+      </div>
+      <div class="modal-body bg-light p-3" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 p-3 bg-white border rounded-3 shadow-sm">
+          <div>
+            <span class="text-muted small fw-bold text-uppercase d-block">Kỹ thuật viên</span>
+            <h5 class="fw-bold m-0" style="color:#4f46e5;" id="db_sk_tenTho">---</h5>
+          </div>
+          <div class="text-end">
+            <span class="text-muted small fw-bold text-uppercase d-block" id="db_sk_lblTong">Tổng hoa hồng</span>
+            <h5 class="text-danger fw-bold m-0" id="db_sk_tongTien">0 ₫</h5>
+          </div>
+        </div>
+        <div class="db-desktop-view border rounded-3 overflow-hidden">
+          <table class="db-modal-table">
+            <thead>
+              <tr>
+                <th class="text-center">Ngày</th>
+                <th class="text-center">Mã Đơn</th>
+                <th>Tên Máy / Thiết Bị</th>
+                <th class="text-end">Tiền Công Nhận</th>
+              </tr>
+            </thead>
+            <tbody id="db_sk_tbody"></tbody>
+          </table>
+        </div>
+        <div class="db-mobile-view" id="db_sk_cards"></div>
+      </div>
+      <div class="modal-footer bg-white border-top-0" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <button type="button" class="btn btn-secondary fw-semibold px-4" data-db-close="db_modalSaoKe">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CHI TIẾT LỢI NHUẬN GỘP -->
+<div class="modal fade" id="db_modalLoiNhuan" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color:#fff;">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-sack-dollar me-2"></i>Bóc Tách Lợi Nhuận Gộp Trong Kỳ</h6>
+        <button type="button" class="btn-close btn-close-white" data-db-close="db_modalLoiNhuan"></button>
+      </div>
+      <div class="modal-body bg-light p-3" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <div class="p-2 p-md-3 bg-white border rounded-3 text-center">
+              <div class="small text-muted fw-semibold">Trước HH</div>
+              <div class="fw-bold text-dark" id="db_ln_truocHH">0 ₫</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 p-md-3 bg-white border rounded-3 text-center">
+              <div class="small text-muted fw-semibold">Trừ HH (bảng)</div>
+              <div class="fw-bold text-danger" id="db_ln_hh">0 ₫</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 p-md-3 bg-white border rounded-3 text-center">
+              <div class="small text-muted fw-semibold">Lợi nhuận gộp</div>
+              <div class="fw-bold" style="color:#4f46e5;" id="db_ln_sauHH">0 ₫</div>
+            </div>
+          </div>
+        </div>
+        <div class="alert alert-light border small py-2 mb-3">
+          <i class="fa-solid fa-circle-info text-primary me-1"></i>Lợi nhuận từng đơn sửa chữa ở đây tính từ <strong>đơn đã thanh toán</strong> (cộng ngược hoa hồng sẵn có trong sheet để không bị trừ đôi), sau đó trừ theo tổng <strong>HH tạm tính</strong> của bảng lương ở trên.
+        </div>
+        <div class="db-desktop-view border rounded-3 overflow-hidden" style="overflow-x:auto;">
+          <table class="db-modal-table">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Mã</th>
+                <th>Nội dung / Khách</th>
+                <th class="text-end">Thu</th>
+                <th class="text-end">Vốn / Chi khác</th>
+                <th class="text-end">Lãi trước HH</th>
+              </tr>
+            </thead>
+            <tbody id="db_ln_tbody"></tbody>
+          </table>
+        </div>
+        <div class="db-mobile-view" id="db_ln_cards"></div>
+      </div>
+      <div class="modal-footer bg-white border-top-0" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <button type="button" class="btn btn-secondary fw-semibold px-4" data-db-close="db_modalLoiNhuan">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CẬP NHẬT ĐỐI SOÁT QUỸ THỰC TẾ -->
+<div class="modal fade" id="db_modalQuy" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:14px;">
+      <div class="modal-header bg-light border-0">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-vault text-success me-2"></i>Cập nhật quỹ thực tế</h6>
+        <button type="button" class="btn-close" data-db-close="db_modalQuy"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Tiền mặt thực đếm (₫)</label>
+          <input type="text" class="form-control fw-bold" id="db_q_inputTM" inputmode="numeric">
+          <div class="small text-muted mt-1">Theo sổ sách: <strong id="db_q_soTM_preview">0 ₫</strong></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Số dư tài khoản / CK (₫)</label>
+          <input type="text" class="form-control fw-bold" id="db_q_inputTK" inputmode="numeric">
+          <div class="small text-muted mt-1">Theo sổ sách: <strong id="db_q_soTK_preview">0 ₫</strong></div>
+        </div>
+      </div>
+      <div class="modal-footer bg-light border-0">
+        <button type="button" class="btn btn-light border flex-grow-1" data-db-close="db_modalQuy">Hủy</button>
+        <button type="button" class="btn db-btn-primary flex-grow-1" id="db_q_btnLuu">Lưu đối soát</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="db-toast-wrap"></div>
+
+<script>
+(function() {
+  const state = {
+    user: null,
+    isAdmin: false,
+    isKeToan: false,
+    isKyThuat: false,
+    period: 'thang',
+    customFrom: '',
+    customTo: '',
+    gdFilter: 'all',
+    gdLimit: 8,
+    giaoDich: [],
+    loiNhuan: [],
+    filteredGD: [],
+    filteredLN: [],
+    hhList: [],
+    khoLK: { tong: 0, het: 0, von: 0, thu: 0 },
+    khoLKList: [],
+    khoICList: [],
+    suaChuaList: [],
+    bhChoCount: 0,
+    quyThucTe: { tm: 0, tk: 0 },
+    quySo: { tm: 0, tk: 0 },
+    tongLoiNhuanTruocHH: 0,
+    tongHoaHongHienTai: 0,
+    chart: null,
+    loadedGD: false,
+    loadedLN: false,
+    loadedHH: false,
+    fpFrom: null,
+    fpTo: null
+  };
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' ₫';
+  const fmtShort = n => {
+    const v = Number(n) || 0;
+    const abs = Math.abs(v);
+    if (abs >= 1e9) return (v / 1e9).toFixed(1).replace(/\.0$/, '') + 't';
+    if (abs >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'tr';
+    if (abs >= 1e3) return Math.round(v / 1e3) + 'k';
+    return String(Math.round(v));
+  };
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatInputMoney(el) {
+    const raw = String(el.value || '').replace(/\D/g, '');
+    el.value = raw ? new Intl.NumberFormat('vi-VN').format(parseInt(raw, 10)) : '0';
+  }
+
+  function parseInputMoney(val) {
+    return parseInt(String(val || '').replace(/\D/g, ''), 10) || 0;
+  }
+
+  // Đọc chuẩn mọi định dạng ngày trong Code.gs (HH:mm dd/MM/yyyy, dd/MM/yyyy HH:mm:ss, yyyy-MM-dd, ISO)
+  function parseDateJS(val) {
+    if (!val) return 0;
+    if (val instanceof Date && !isNaN(val.getTime())) return val.getTime();
+    const s = String(val).trim();
+    if (!s) return 0;
+
+    // 1. ISO có chữ T (trả về UTC từ Google Sheets)
+    if (s.includes('T')) {
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d.getTime();
+    }
+
+    // 2. yyyy-MM-dd (giờ địa phương tránh lệch múi giờ)
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (m) {
+      return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    }
+
+    // 3. HH:mm(:ss) dd/MM/yyyy
+    m = s.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      return new Date(+m[6], +m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0)).getTime();
+    }
+
+    // 4. dd/MM/yyyy (tùy chọn HH:mm(:ss) phía sau)
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (m) {
+      return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    }
+
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+
+  function toast(msg, type) {
+    const wrap = $('db-toast-wrap');
+    if (!wrap) return;
+    const t = type || 'info';
+    const iconMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-exclamation',
+      warning: 'fa-triangle-exclamation',
+      info: 'fa-circle-info'
+    };
+    const el = document.createElement('div');
+    el.className = 'db-toast ' + t;
+    el.innerHTML = `<i class="fa-solid ${iconMap[t] || iconMap.info}"></i><span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function duaPortalRaBody() {
+    ['db_modalSaoKe', 'db_modalLoiNhuan', 'db_modalQuy', 'db-toast-wrap'].forEach(id => {
+      const node = $(id);
+      if (node && node.parentElement !== document.body) document.body.appendChild(node);
+    });
+  }
+
+  function moModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).show();
+      setTimeout(() => {
+        document.querySelectorAll('.modal-backdrop').forEach(b => { b.style.zIndex = '1080'; });
+      }, 15);
+      return;
+    }
+    el.style.display = 'block';
+    el.classList.add('show');
+  }
+
+  function dongModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const inst = window.bootstrap.Modal.getInstance(el);
+      if (inst) inst.hide();
+      return;
+    }
+    el.classList.remove('show');
+    el.style.display = 'none';
+  }
+
+  function getPeriodBounds() {
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    if (state.period === 'homnay') {
+      return {
+        label: 'Hôm nay',
+        start: new Date(y, m, d, 0, 0, 0, 0).getTime(),
+        end: new Date(y, m, d, 23, 59, 59, 999).getTime(),
+        groupBy: 'day'
+      };
+    }
+    if (state.period === 'tuan') {
+      const wd = now.getDay() || 7;
+      const mon = new Date(y, m, d - wd + 1, 0, 0, 0, 0);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6, 23, 59, 59, 999);
+      return { label: 'Tuần này', start: mon.getTime(), end: sun.getTime(), groupBy: 'day' };
+    }
+    if (state.period === 'thang') {
+      return {
+        label: 'Tháng này',
+        start: new Date(y, m, 1, 0, 0, 0, 0).getTime(),
+        end: new Date(y, m + 1, 0, 23, 59, 59, 999).getTime(),
+        groupBy: 'day'
+      };
+    }
+    if (state.period === 'thangtruoc') {
+      return {
+        label: 'Tháng trước',
+        start: new Date(y, m - 1, 1, 0, 0, 0, 0).getTime(),
+        end: new Date(y, m, 0, 23, 59, 59, 999).getTime(),
+        groupBy: 'day'
+      };
+    }
+    if (state.period === 'nam') {
+      return {
+        label: 'Năm nay',
+        start: new Date(y, 0, 1, 0, 0, 0, 0).getTime(),
+        end: new Date(y, 11, 31, 23, 59, 59, 999).getTime(),
+        groupBy: 'month'
+      };
+    }
+    if (state.period === 'tuychon') {
+      const f = state.customFrom;
+      const t = state.customTo;
+      if (f && t) {
+        const pf = f.split('-').map(Number);
+        const pt = t.split('-').map(Number);
+        const start = new Date(pf[0], pf[1] - 1, pf[2], 0, 0, 0, 0).getTime();
+        const end = new Date(pt[0], pt[1] - 1, pt[2], 23, 59, 59, 999).getTime();
+        const days = Math.ceil((end - start) / 86400000);
+        return {
+          label: `${String(pf[2]).padStart(2, '0')}/${String(pf[1]).padStart(2, '0')} – ${String(pt[2]).padStart(2, '0')}/${String(pt[1]).padStart(2, '0')}`,
+          start, end,
+          groupBy: days > 45 ? 'month' : 'day'
+        };
+      }
+      return { label: 'Tùy chọn', start: 0, end: Infinity, groupBy: 'month' };
+    }
+    return { label: 'Tất cả thời gian', start: 0, end: Infinity, groupBy: 'month' };
+  }
+
+  function isBankMethod(pm) {
+    const s = String(pm || '').toLowerCase();
+    return s.includes('chuyển khoản') || s.includes('ck') || s.includes('quẹt') || s.includes('thẻ') || s.includes('pos') || s.includes('ngân hàng') || s.includes('bank');
+  }
+
+  function capNhatHienThiTheoVaiTro() {
+    $('db_sec_chart').style.display = state.isAdmin ? '' : 'none';
+    $('db_khungHoaHong').style.display = state.isKyThuat ? 'none' : 'block';
+    $('db_card_loiNhuan').classList.toggle('is-clickable', state.isAdmin);
+    $('db_sc_scope_note').textContent = state.isKyThuat ? ('Đơn của ' + (state.user.hoTen || 'bạn')) : 'Toàn cửa hàng';
+  }
+
+  function khoiTaoDuLieu() {
+    $('db_lastUpdated').textContent = 'Đang đồng bộ dữ liệu...';
+    state.loadedGD = false;
+    state.loadedLN = false;
+
+    // 1. Kho linh kiện
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          state.khoLK = res.tk || { tong: 0, het: 0, von: 0, thu: 0 };
+          state.khoLKList = Array.isArray(res.dsSP) ? res.dsSP : [];
+          renderKho();
+          renderAlerts();
+        }
+      })
+      .layTatCaDuLieuKho();
+
+    // 2. Kho IC
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          state.khoICList = Array.isArray(res.data) ? res.data : [];
+          renderKho();
+          renderAlerts();
+        }
+      })
+      .layDanhSachIC();
+
+    // 3. Sửa chữa (đếm tiến độ + chờ giao + thiếu ảnh)
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success && Array.isArray(res.data)) {
+          state.suaChuaList = res.data;
+          renderTienDoSuaChua();
+          renderAlerts();
+        }
+      })
+      .layDanhSachSuaChua();
+
+    // 4. Bảo hành chờ liên hệ
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          state.bhChoCount = Number(res.count) || 0;
+          renderAlerts();
+        }
+      })
+      .layThongBaoChoLienHe();
+
+    // 5. Đối soát quỹ thực tế (Admin)
+    if (state.isAdmin) {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res) {
+            state.quyThucTe = { tm: Number(res.tm) || 0, tk: Number(res.tk) || 0 };
+            renderQuy();
+          }
+        })
+        .layQuyThucTe();
+    }
+
+    // 6. Dòng tiền
+    google.script.run
+      .withSuccessHandler(res => {
+        state.giaoDich = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        state.giaoDich.sort((a, b) => parseDateJS(b.ngay) - parseDateJS(a.ngay));
+        state.loadedGD = true;
+        tinhQuySoSach();
+        if (state.loadedLN) apDungBoLocThoiGian();
+      })
+      .withFailureHandler(() => {
+        state.loadedGD = true;
+        if (state.loadedLN) apDungBoLocThoiGian();
+      })
+      .layDuLieuDongTien();
+
+    // 7. Lợi nhuận gộp
+    google.script.run
+      .withSuccessHandler(res => {
+        state.loiNhuan = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        state.loadedLN = true;
+        if (state.loadedGD) apDungBoLocThoiGian();
+      })
+      .withFailureHandler(() => {
+        state.loadedLN = true;
+        if (state.loadedGD) apDungBoLocThoiGian();
+      })
+      .layDuLieuLoiNhuanGop();
+  }
+
+  function tinhQuySoSach() {
+    let tm = 0, tk = 0;
+    state.giaoDich.forEach(t => {
+      const tien = Number(t.soTien) || 0;
+      const sign = t.loai === 'Thu' ? 1 : (t.loai === 'Chi' ? -1 : 0);
+      if (!sign) return;
+      if (isBankMethod(t.phuongThuc)) tk += sign * tien;
+      else tm += sign * tien;
+    });
+    state.quySo = { tm, tk };
+    if (state.isAdmin) renderQuy();
+  }
+
+  function renderQuy() {
+    if (!state.isAdmin) return;
+    const soTM = state.quySo.tm, soTK = state.quySo.tk;
+    const ttTM = state.quyThucTe.tm, ttTK = state.quyThucTe.tk;
+    const lTM = ttTM - soTM;
+    const lTK = ttTK - soTK;
+    const tongLech = lTM + lTK;
+
+    const fmtLech = v => (v > 0 ? '+' : '') + fmt(v);
+    const clsLech = v => v === 0 ? 'text-success' : (v > 0 ? 'text-primary' : 'text-danger');
+
+    $('db_quy_tt_tm').textContent = fmt(ttTM);
+    $('db_quy_so_tm').textContent = fmt(soTM);
+    $('db_quy_lech_tm').textContent = 'Lệch: ' + fmtLech(lTM);
+    $('db_quy_lech_tm').className = 'fw-bold ' + clsLech(lTM);
+
+    $('db_quy_tt_tk').textContent = fmt(ttTK);
+    $('db_quy_so_tk').textContent = fmt(soTK);
+    $('db_quy_lech_tk').textContent = 'Lệch: ' + fmtLech(lTK);
+    $('db_quy_lech_tk').className = 'fw-bold ' + clsLech(lTK);
+
+    $('db_quy_tong_lech').textContent = fmtLech(tongLech);
+    $('db_quy_tong_lech').className = clsLech(tongLech);
+  }
+
+  function renderKho() {
+    const hetLK = state.khoLKList.filter(r => (Number(r[7]) || 0) <= 5).length;
+    $('db_s_tongLK').textContent = (Number(state.khoLK.tong) || 0) + ' món';
+    $('db_s_sapHetLK').textContent = `Hết / Sắp hết: ${hetLK} mã`;
+
+    const icMa = state.khoICList.length;
+    const icSL = state.khoICList.reduce((s, x) => s + (Number(x.soLuong) || 0), 0);
+    const icVon = state.khoICList.reduce((s, x) => s + (Number(x.giaNhap) || 0) * (Number(x.soLuong) || 0), 0);
+    $('db_s_ic_sl').textContent = `${icSL} con`;
+
+    if (state.isAdmin) {
+      $('db_s_vonKho').textContent = fmt(state.khoLK.von);
+      $('db_s_doanhThuKho').textContent = fmt(state.khoLK.thu);
+      $('db_s_ic_sub').innerHTML = `${icMa} mã • Vốn: <strong>${esc(fmt(icVon))}</strong>`;
+    } else {
+      $('db_s_vonKho').textContent = '*** *** ₫';
+      $('db_s_doanhThuKho').textContent = '*** *** ₫';
+      $('db_s_ic_sub').textContent = `${icMa} mã IC`;
+    }
+  }
+
+  function renderAlerts() {
+    const tenUser = state.user ? String(state.user.hoTen || '').trim() : '';
+    let choGiao = 0, thieuAnh = 0;
+
+    state.suaChuaList.forEach(sc => {
+      if (state.isKyThuat && String(sc[16] || '').trim() !== tenUser) return;
+      const tt = String(sc[5] || 'Nhận máy').trim();
+      const ttL = tt.toLowerCase();
+      if (ttL.includes('hủy') || ttL.includes('đã trả')) return;
+      if (ttL.includes('đã xong')) choGiao++;
+      if (!/https?:\/\//i.test(String(sc[13] || ''))) thieuAnh++;
+    });
+
+    const sapHetLK = state.khoLKList.filter(r => (Number(r[7]) || 0) <= 5).length;
+    const sapHetIC = state.khoICList.filter(x => (Number(x.soLuong) || 0) <= 2).length;
+
+    $('db_al_chogiao').textContent = choGiao;
+    $('db_al_thieuanh').textContent = thieuAnh;
+    $('db_al_bh').textContent = state.bhChoCount;
+    $('db_al_saphet').textContent = sapHetLK + sapHetIC;
+    $('db_al_saphet_sub').textContent = `LK: ${sapHetLK} • IC: ${sapHetIC}`;
+  }
+
+  function renderTienDoSuaChua() {
+    const tenUser = state.user ? String(state.user.hoTen || '').trim() : '';
+    const counts = {
+      nhan: 0, kiemtra: 0, cholk: 0, dangsua: 0, baohanh: 0, daxong: 0
+    };
+
+    state.suaChuaList.forEach(sc => {
+      if (state.isKyThuat && String(sc[16] || '').trim() !== tenUser) return;
+      const tt = String(sc[5] || 'Nhận máy').toLowerCase();
+      if (tt.includes('hủy') || tt.includes('đã trả')) return;
+      if (tt.includes('bảo hành')) counts.baohanh++;
+      else if (tt.includes('đã xong')) counts.daxong++;
+      else if (tt.includes('chờ')) counts.cholk++;
+      else if (tt.includes('kiểm tra')) counts.kiemtra++;
+      else if (tt.includes('đang sửa')) counts.dangsua++;
+      else counts.nhan++;
+    });
+
+    const items = [
+      { label: 'Nhận máy', val: counts.nhan, color: '#64748b' },
+      { label: 'Kiểm tra', val: counts.kiemtra, color: '#f59e0b' },
+      { label: 'Chờ LK', val: counts.cholk, color: '#d97706' },
+      { label: 'Đang sửa', val: counts.dangsua, color: '#3b82f6' },
+      { label: 'Bảo hành', val: counts.baohanh, color: '#7c3aed' },
+      { label: 'Đã xong', val: counts.daxong, color: '#059669' }
+    ];
+
+    $('db_sc_pills').innerHTML = items.map(it => `
+      <div class="db-sc-chip" data-db-action="goto-sc">
+        <span class="db-sc-dot" style="background:${it.color};"></span>
+        <span class="small fw-semibold text-secondary">${it.label}</span>
+        <span class="badge rounded-pill" style="background:${it.color};">${it.val}</span>
+      </div>`).join('');
+  }
+
+  function apDungBoLocThoiGian() {
+    const b = getPeriodBounds();
+    $('db_lblThoiGian').textContent = `(${b.label})`;
+    $('db_chart_title').textContent = `— ${b.label}`;
+
+    // Lọc dòng tiền
+    let tongThu = 0, tongChi = 0, cThu = 0, cChi = 0;
+    state.filteredGD = state.giaoDich.filter(t => {
+      const ms = parseDateJS(t.ngay);
+      if (ms < b.start || ms > b.end) return false;
+      const tien = Number(t.soTien) || 0;
+      if (t.loai === 'Thu') { tongThu += tien; cThu++; }
+      else if (t.loai === 'Chi') { tongChi += tien; cChi++; }
+      return true;
+    });
+
+    // Lọc lợi nhuận & cộng ngược hoa hồng đã trừ trong Code.gs (tránh trừ đôi!)
+    let sumSC = 0, sumBL = 0, sumTC = 0;
+    state.filteredLN = [];
+    state.loiNhuan.forEach(t => {
+      const ms = parseDateJS(t.ngay);
+      if (ms < b.start || ms > b.end) return;
+      const rawProfit = Number(t.soTien) || 0;
+      const hhDaTru = t.isSC ? (Number(t.hoaHong) || 0) : 0;
+      const preHH = rawProfit + hhDaTru;
+      if (t.isSC) sumSC += preHH;
+      else if (t.isBL) sumBL += rawProfit;
+      else sumTC += rawProfit;
+      state.filteredLN.push(Object.assign({}, t, { preHH }));
+    });
+    state.tongLoiNhuanTruocHH = sumSC + sumBL + sumTC;
+
+    if (state.isAdmin) {
+      $('db_s_thu').textContent = fmt(tongThu);
+      $('db_s_thu_sub').textContent = `${cThu} giao dịch thu`;
+      $('db_s_chi').textContent = fmt(tongChi);
+      $('db_s_chi_sub').textContent = `${cChi} giao dịch chi`;
+
+      const rong = tongThu - tongChi;
+      $('db_s_rong').textContent = (rong > 0 ? '+' : '') + fmt(rong);
+      $('db_s_rong').className = 'db-stat-val ' + (rong >= 0 ? 'text-primary' : 'text-danger');
+      $('db_s_rong_sub').textContent = 'Thu − Chi trong kỳ';
+
+      renderBreakdown(sumSC, sumBL, sumTC);
+      renderChart(b);
+    } else {
+      $('db_s_thu').textContent = '*** *** ₫';
+      $('db_s_thu_sub').textContent = `${cThu} giao dịch thu`;
+      $('db_s_chi').textContent = '*** *** ₫';
+      $('db_s_chi_sub').textContent = `${cChi} giao dịch chi`;
+      $('db_s_rong').textContent = '*** *** ₫';
+      $('db_s_rong_sub').textContent = 'Chỉ Admin xem';
+    }
+
+    capNhatLoiNhuanTrenCung();
+    renderGiaoDich();
+
+    const now = new Date();
+    $('db_lastUpdated').textContent = 'Cập nhật ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    // Gọi bảng hoa hồng theo đúng khung thời gian
+    taiHoaHongDashboard(b.start === 0 ? null : b.start, b.end === Infinity ? null : b.end);
+  }
+
+  function renderBreakdown(sumSC, sumBL, sumTC) {
+    const absSum = Math.max(1, Math.abs(sumSC) + Math.abs(sumBL) + Math.abs(sumTC));
+    $('db_br_sc').textContent = fmt(sumSC);
+    $('db_br_bl').textContent = fmt(sumBL);
+    $('db_br_tc').textContent = (sumTC > 0 ? '+' : '') + fmt(sumTC);
+    $('db_br_tc').className = sumTC < 0 ? 'text-danger' : 'text-warning-emphasis';
+
+    $('db_br_bar_sc').style.width = Math.min(100, (Math.abs(sumSC) / absSum) * 100).toFixed(1) + '%';
+    $('db_br_bar_bl').style.width = Math.min(100, (Math.abs(sumBL) / absSum) * 100).toFixed(1) + '%';
+    $('db_br_bar_tc').style.width = Math.min(100, (Math.abs(sumTC) / absSum) * 100).toFixed(1) + '%';
+  }
+
+  function renderChart(b) {
+    if (!state.isAdmin) return;
+    const canvas = $('db_chartCanvas');
+    const fallback = $('db_chartFallback');
+
+    if (state.chart) {
+      state.chart.destroy();
+      state.chart = null;
+    }
+
+    if (!state.filteredGD.length || typeof Chart === 'undefined') {
+      canvas.style.display = 'none';
+      fallback.style.display = 'block';
+      fallback.textContent = typeof Chart === 'undefined' ? 'Không tải được thư viện biểu đồ.' : 'Chưa có dữ liệu phát sinh trong kỳ này.';
+      return;
+    }
+
+    const buckets = {};
+    state.filteredGD.forEach(t => {
+      const ms = parseDateJS(t.ngay);
+      if (!ms) return;
+      const dt = new Date(ms);
+      let key, sortKey;
+      if (b.groupBy === 'day') {
+        key = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
+        sortKey = dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate();
+      } else {
+        key = String(dt.getMonth() + 1).padStart(2, '0') + '/' + dt.getFullYear();
+        sortKey = dt.getFullYear() * 100 + (dt.getMonth() + 1);
+      }
+      if (!buckets[key]) buckets[key] = { key, sortKey, thu: 0, chi: 0 };
+      if (t.loai === 'Thu') buckets[key].thu += Number(t.soTien) || 0;
+      else if (t.loai === 'Chi') buckets[key].chi += Number(t.soTien) || 0;
+    });
+
+    const ordered = Object.values(buckets).sort((x, y) => x.sortKey - y.sortKey);
+    if (!ordered.length) {
+      canvas.style.display = 'none';
+      fallback.style.display = 'block';
+      fallback.textContent = 'Chưa có dữ liệu phát sinh trong kỳ này.';
+      return;
+    }
+
+    canvas.style.display = 'block';
+    fallback.style.display = 'none';
+
+    state.chart = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ordered.map(x => x.key),
+        datasets: [
+          {
+            label: 'Thu',
+            data: ordered.map(x => x.thu),
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderRadius: 6,
+            maxBarThickness: 28
+          },
+          {
+            label: 'Chi',
+            data: ordered.map(x => x.chi),
+            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+            borderRadius: 6,
+            maxBarThickness: 28
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12, weight: '600' } } },
+          tooltip: {
+            callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: { font: { size: 11 }, callback: v => fmtShort(v) }
+          }
+        }
+      }
+    });
+  }
+
+  function capNhatLoiNhuanTrenCung() {
+    const el = $('db_s_loiNhuan');
+    const sub = $('db_s_loiNhuan_sub');
+    if (!state.isAdmin) {
+      el.textContent = '*** *** ₫';
+      el.className = 'db-stat-val text-muted';
+      sub.textContent = 'Chỉ Admin xem';
+      return;
+    }
+    const truoc = state.tongLoiNhuanTruocHH || 0;
+    const hh = state.tongHoaHongHienTai || 0;
+    const thucTe = truoc - hh;
+    el.textContent = fmt(thucTe);
+    el.style.color = thucTe < 0 ? '#dc2626' : '#4f46e5';
+    sub.textContent = `Trước HH: ${fmtShort(truoc)} • HH: ${fmtShort(hh)}`;
+  }
+
+  // ================= BẢNG LƯƠNG & HOA HỒNG (1 BẢN DUY NHẤT) =================
+  function taiHoaHongDashboard(startTime, endTime) {
+    if (state.isKyThuat) {
+      state.tongHoaHongHienTai = 0;
+      return;
+    }
+    $('db_hh_tbody').innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tổng hợp...</td></tr>';
+    $('db_hh_cards').innerHTML = '<div class="db-item-card text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tổng hợp...</div>';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success || !Array.isArray(res.data) || !res.data.length) {
+          state.hhList = [];
+          state.tongHoaHongHienTai = 0;
+          $('db_hh_summary').textContent = '';
+          $('db_hh_tbody').innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Chưa có dữ liệu hoa hồng trong kỳ này.</td></tr>';
+          $('db_hh_cards').innerHTML = '<div class="db-item-card text-center text-muted py-3">Chưa có dữ liệu hoa hồng trong kỳ này.</div>';
+          capNhatLoiNhuanTrenCung();
+          return;
+        }
+
+        state.hhList = res.data.map(item => ({
+          tho: String(item.tho || '---'),
+          tyLe: Number(item.tyLe) || 0,
+          soDon: Number(item.soDon) || 0,
+          tongTienCong: Number(item.tongTienCong) || 0,
+          tongHoaHong: Number(item.tongHoaHong) || 0,
+          chiTietMay: Array.isArray(item.chiTietMay) ? item.chiTietMay : []
+        }));
+
+        renderHoaHong();
+      })
+      .withFailureHandler(() => {
+        $('db_hh_tbody').innerHTML = '<tr><td colspan="7" class="text-center text-danger py-3">Không tải được bảng hoa hồng.</td></tr>';
+        $('db_hh_cards').innerHTML = '<div class="db-item-card text-center text-danger py-3">Không tải được bảng hoa hồng.</div>';
+      })
+      .layThongKeHoaHongDashboard(startTime || null, endTime || null);
+  }
+
+  function renderHoaHong() {
+    let tongHH = 0, tongCong = 0;
+    state.hhList.forEach(it => {
+      tongHH += it.tongHoaHong;
+      tongCong += it.tongTienCong;
+    });
+    const tongAdmin = tongCong - tongHH;
+    state.tongHoaHongHienTai = tongHH;
+    capNhatLoiNhuanTrenCung();
+
+    $('db_hh_summary').innerHTML = `<span class="text-danger fw-bold">HH: -${esc(fmt(tongHH))}</span> • <span class="text-success fw-bold">Admin: +${esc(fmt(tongAdmin))}</span>`;
+
+    $('db_hh_tbody').innerHTML = state.hhList.map((it, idx) => {
+      const laiAdmin = it.tongTienCong - it.tongHoaHong;
+      return `<tr>
+        <td class="fw-bold text-dark"><i class="fa-solid fa-user-tie text-secondary me-2"></i>${esc(it.tho)}</td>
+        <td class="text-center fw-bold text-primary">${it.soDon}</td>
+        <td class="text-end fw-semibold text-nowrap">${fmt(it.tongTienCong)}</td>
+        <td class="text-center">
+          <div class="input-group input-group-sm mx-auto" style="width:94px;">
+            <input type="number" min="0" max="100" step="0.5" class="form-control text-center fw-bold" style="background:#fffbeb;" value="${it.tyLe}" data-hh-idx="${idx}" data-hh-device="pc">
+            <span class="input-group-text px-2">%</span>
+          </div>
+        </td>
+        <td class="text-end fw-bold text-danger text-nowrap" id="db_hh_val_${idx}">- ${fmt(it.tongHoaHong)}</td>
+        <td class="text-end fw-bold text-success text-nowrap" id="db_hh_admin_${idx}">+ ${fmt(laiAdmin)}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-sm btn-outline-primary" data-db-action="saoke" data-hh-idx="${idx}" title="Sao kê từng máy">
+            <i class="fa-solid fa-list-check"></i>
+          </button>
+        </td>
+      </tr>`;
+    }).join('') + `
+      <tr class="table-light fw-bold">
+        <td colspan="4" class="text-end text-uppercase small text-secondary">Tổng cộng:</td>
+        <td class="text-end text-danger fs-6 text-nowrap" id="db_hh_tongHH">- ${fmt(tongHH)}</td>
+        <td class="text-end text-success fs-6 text-nowrap" id="db_hh_tongAdmin">+ ${fmt(tongAdmin)}</td>
+        <td></td>
+      </tr>`;
+
+    $('db_hh_cards').innerHTML = state.hhList.map((it, idx) => {
+      const laiAdmin = it.tongTienCong - it.tongHoaHong;
+      return `
+        <div class="db-item-card bg-white-card">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div>
+              <div class="fw-bold text-dark"><i class="fa-solid fa-user-tie text-secondary me-1"></i>${esc(it.tho)}</div>
+              <small class="text-muted">${it.soDon} đơn • Công: <strong>${fmt(it.tongTienCong)}</strong></small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary db-touch-btn px-2" data-db-action="saoke" data-hh-idx="${idx}">
+              <i class="fa-solid fa-list-check me-1"></i>Sao kê
+            </button>
+          </div>
+          <div class="db-card-grid align-items-center">
+            <div>
+              <div class="text-muted" style="font-size:11px;">Mức HH (%)</div>
+              <div class="input-group input-group-sm mt-1" style="max-width:110px;">
+                <input type="number" min="0" max="100" step="0.5" class="form-control text-center fw-bold" style="background:#fffbeb;" value="${it.tyLe}" data-hh-idx="${idx}" data-hh-device="mb">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="text-danger fw-bold" id="db_hh_m_val_${idx}">- ${fmt(it.tongHoaHong)}</div>
+              <div class="text-success fw-bold small" id="db_hh_m_admin_${idx}">Admin: +${fmt(laiAdmin)}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function tinhLaiHoaHong(idx, tyLeMoi) {
+    const it = state.hhList[idx];
+    if (!it) return;
+    const tl = Math.max(0, Number(tyLeMoi) || 0);
+    it.tyLe = tl;
+    it.tongHoaHong = (it.tongTienCong * tl) / 100;
+    const laiAdmin = it.tongTienCong - it.tongHoaHong;
+
+    const eV = $(`db_hh_val_${idx}`), eA = $(`db_hh_admin_${idx}`);
+    const mV = $(`db_hh_m_val_${idx}`), mA = $(`db_hh_m_admin_${idx}`);
+    if (eV) eV.textContent = '- ' + fmt(it.tongHoaHong);
+    if (eA) eA.textContent = '+ ' + fmt(laiAdmin);
+    if (mV) mV.textContent = '- ' + fmt(it.tongHoaHong);
+    if (mA) mA.textContent = 'Admin: +' + fmt(laiAdmin);
+
+    let tongHH = 0, tongCong = 0;
+    state.hhList.forEach(x => { tongHH += x.tongHoaHong; tongCong += x.tongTienCong; });
+    const tongAdmin = tongCong - tongHH;
+    const tHH = $('db_hh_tongHH'), tAD = $('db_hh_tongAdmin');
+    if (tHH) tHH.textContent = '- ' + fmt(tongHH);
+    if (tAD) tAD.textContent = '+ ' + fmt(tongAdmin);
+    $('db_hh_summary').innerHTML = `<span class="text-danger fw-bold">HH: -${esc(fmt(tongHH))}</span> • <span class="text-success fw-bold">Admin: +${esc(fmt(tongAdmin))}</span>`;
+
+    state.tongHoaHongHienTai = tongHH;
+    capNhatLoiNhuanTrenCung();
+  }
+
+  function moSaoKe(idx) {
+    const it = state.hhList[idx];
+    if (!it) return;
+    $('db_sk_tenTho').textContent = it.tho;
+    $('db_sk_tongTien').textContent = fmt(it.tongHoaHong);
+    $('db_sk_lblTong').textContent = `TỔNG HOA HỒNG (${it.tyLe}%)`;
+
+    if (!it.chiTietMay.length) {
+      $('db_sk_tbody').innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Chưa có chi tiết máy.</td></tr>';
+      $('db_sk_cards').innerHTML = '<div class="db-item-card bg-white-card text-center text-muted py-3">Chưa có chi tiết máy.</div>';
+    } else {
+      $('db_sk_tbody').innerHTML = it.chiTietMay.map(m => `
+        <tr>
+          <td class="text-center text-muted text-nowrap">${esc(m.ngay)}</td>
+          <td class="text-center"><span class="badge bg-light text-dark border">${esc(m.maSC)}</span></td>
+          <td class="fw-semibold text-primary">${esc(m.thietBi)}</td>
+          <td class="text-end fw-bold text-success text-nowrap">+ ${fmt(m.tienCong)}</td>
+        </tr>`).join('');
+
+      $('db_sk_cards').innerHTML = it.chiTietMay.map(m => `
+        <div class="db-item-card bg-white-card">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-bold text-primary">${esc(m.thietBi)}</div>
+              <small class="text-muted">${esc(m.maSC)} • ${esc(m.ngay)}</small>
+            </div>
+            <strong class="text-success text-nowrap">+${fmt(m.tienCong)}</strong>
+          </div>
+        </div>`).join('');
+    }
+    moModal('db_modalSaoKe');
+  }
+
+  // ================= GIAO DỊCH GẦN ĐÂY =================
+  function renderGiaoDich() {
+    const list = state.gdFilter === 'all'
+      ? state.filteredGD
+      : state.filteredGD.filter(t => t.loai === state.gdFilter);
+    const showList = list.slice(0, state.gdLimit);
+
+    if (!showList.length) {
+      $('db_gd_tbody').innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Không có giao dịch nào trong kỳ này.</td></tr>';
+      $('db_gd_cards').innerHTML = '<div class="db-item-card text-center text-muted py-3">Không có giao dịch nào trong kỳ này.</div>';
+      $('db_gd_moreWrap').style.display = 'none';
+      return;
+    }
+
+    $('db_gd_tbody').innerHTML = showList.map(r => {
+      const isThu = r.loai === 'Thu';
+      const meta = [r.khachHang, r.maThamChieu].filter(Boolean).join(' • ');
+      return `<tr>
+        <td class="text-muted small text-nowrap">${esc(r.ngay)}</td>
+        <td class="fw-semibold text-dark text-nowrap">${esc(r.ma)}</td>
+        <td>
+          <span class="badge ${isThu ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'} me-1">${esc(r.loai)}</span>
+          <span class="fw-semibold">${esc(r.danhMuc)}</span>
+          ${meta ? `<div class="text-muted small">${esc(meta)}</div>` : ''}
+        </td>
+        <td class="text-center"><span class="badge bg-light text-secondary border">${esc(r.phuongThuc || 'Tiền mặt')}</span></td>
+        <td class="text-end fw-bold text-nowrap ${isThu ? 'text-success' : 'text-danger'}">${isThu ? '+' : '-'} ${fmt(r.soTien)}</td>
+      </tr>`;
+    }).join('');
+
+    $('db_gd_cards').innerHTML = showList.map(r => {
+      const isThu = r.loai === 'Thu';
+      const meta = [r.khachHang, r.maThamChieu].filter(Boolean).join(' • ');
+      return `
+        <div class="db-item-card bg-white-card">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div style="min-width:0;">
+              <div class="fw-bold text-dark" style="line-height:1.25;">
+                <span class="badge ${isThu ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} me-1" style="font-size:10px;">${esc(r.loai)}</span>
+                ${esc(r.danhMuc)}
+              </div>
+              <div class="small text-muted mt-1">${esc(r.ngay)} • ${esc(r.phuongThuc || 'Tiền mặt')}</div>
+              ${meta ? `<div class="small text-secondary">${esc(meta)}</div>` : ''}
+            </div>
+            <div class="fw-bold text-nowrap ${isThu ? 'text-success' : 'text-danger'}">${isThu ? '+' : '-'}${fmt(r.soTien)}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    if (list.length > state.gdLimit) {
+      $('db_gd_moreWrap').style.display = 'block';
+      $('db_gd_moreBtn').textContent = `Xem thêm (${list.length - state.gdLimit} giao dịch nữa)`;
+    } else if (state.gdLimit > 8 && list.length > 8) {
+      $('db_gd_moreWrap').style.display = 'block';
+      $('db_gd_moreBtn').textContent = 'Thu gọn';
+    } else {
+      $('db_gd_moreWrap').style.display = 'none';
+    }
+  }
+
+  // ================= MODAL BÓC TÁCH LỢI NHUẬN =================
+  function moModalLoiNhuan() {
+    if (!state.isAdmin) return;
+    const truoc = state.tongLoiNhuanTruocHH || 0;
+    const hh = state.tongHoaHongHienTai || 0;
+    $('db_ln_truocHH').textContent = fmt(truoc);
+    $('db_ln_hh').textContent = '- ' + fmt(hh);
+    $('db_ln_sauHH').textContent = fmt(truoc - hh);
+
+    const list = state.filteredLN.slice().sort((a, b) => parseDateJS(b.ngay) - parseDateJS(a.ngay));
+    if (!list.length) {
+      $('db_ln_tbody').innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Không có dữ liệu lợi nhuận trong kỳ này.</td></tr>';
+      $('db_ln_cards').innerHTML = '<div class="db-item-card bg-white-card text-center py-3 text-muted">Không có dữ liệu lợi nhuận trong kỳ này.</div>';
+    } else {
+      $('db_ln_tbody').innerHTML = list.map(t => {
+        const thu = t.thu != null ? Number(t.thu) : (t.preHH > 0 ? t.preHH : 0);
+        const chiKhac = t.isSC
+          ? ((Number(t.vonLK) || 0) + (Number(t.doiTac) || 0) + (Number(t.ship) || 0))
+          : (t.isBL ? (Number(t.vonLK) || 0) : (t.preHH < 0 ? Math.abs(t.preHH) : 0));
+        return `<tr>
+          <td class="text-muted text-nowrap">${esc(t.ngay)}</td>
+          <td class="fw-semibold text-nowrap">${esc(t.ma)}</td>
+          <td><div class="fw-semibold">${esc(t.noiDung)}</div>${t.khachHang ? `<small class="text-muted">${esc(t.khachHang)}</small>` : ''}</td>
+          <td class="text-end text-nowrap">${thu ? fmt(thu) : '---'}</td>
+          <td class="text-end text-muted text-nowrap">${chiKhac ? fmt(chiKhac) : '---'}</td>
+          <td class="text-end fw-bold text-nowrap ${t.preHH < 0 ? 'text-danger' : 'text-success'}">${t.preHH >= 0 ? '+' : ''}${fmt(t.preHH)}</td>
+        </tr>`;
+      }).join('');
+
+      $('db_ln_cards').innerHTML = list.map(t => `
+        <div class="db-item-card bg-white-card">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div style="min-width:0;">
+              <div class="fw-bold text-dark">${esc(t.noiDung)}</div>
+              <small class="text-muted">${esc(t.ma)} • ${esc(t.ngay)}</small>
+              ${t.khachHang ? `<div class="small text-secondary">${esc(t.khachHang)}</div>` : ''}
+            </div>
+            <strong class="text-nowrap ${t.preHH < 0 ? 'text-danger' : 'text-success'}">${t.preHH >= 0 ? '+' : ''}${fmt(t.preHH)}</strong>
+          </div>
+        </div>`).join('');
+    }
+    moModal('db_modalLoiNhuan');
+  }
+
+  // ================= MODAL ĐỐI SOÁT QUỸ THỰC TẾ =================
+  function moModalQuy() {
+    if (!state.isAdmin) return;
+    $('db_q_inputTM').value = new Intl.NumberFormat('vi-VN').format(state.quyThucTe.tm || 0);
+    $('db_q_inputTK').value = new Intl.NumberFormat('vi-VN').format(state.quyThucTe.tk || 0);
+    $('db_q_soTM_preview').textContent = fmt(state.quySo.tm);
+    $('db_q_soTK_preview').textContent = fmt(state.quySo.tk);
+    moModal('db_modalQuy');
+  }
+
+  function luuQuy() {
+    const tm = parseInputMoney($('db_q_inputTM').value);
+    const tk = parseInputMoney($('db_q_inputTK').value);
+    const btn = $('db_q_btnLuu');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang lưu...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Lưu đối soát';
+        if (String(res).trim() === 'OK') {
+          state.quyThucTe = { tm, tk };
+          renderQuy();
+          dongModal('db_modalQuy');
+          toast('Đã lưu đối soát quỹ thực tế!', 'success');
+        } else {
+          toast('Lỗi lưu quỹ: ' + res, 'error');
+        }
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = 'Lưu đối soát';
+        toast('Lỗi kết nối: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .luuQuyThucTe(tm, tk);
+  }
+
+  function dieuHuong(pageName, selector) {
+    if (typeof chuyenTrang !== 'function') return;
+    const el = selector ? document.querySelector(selector) : null;
+    chuyenTrang(pageName, el);
+  }
+
+  function khoiTao() {
+    let user = null;
+    try {
+      const raw = sessionStorage.getItem('userLogin');
+      user = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!user) return;
+
+    state.user = user;
+    state.isKyThuat = user.vaiTro === 'Kỹ thuật';
+    state.isKeToan = user.vaiTro === 'Kế toán';
+    state.isAdmin = !state.isKyThuat && !state.isKeToan;
+
+    duaPortalRaBody();
+    capNhatHienThiTheoVaiTro();
+
+    // Flatpickr cho tùy chọn ngày
+    if (typeof flatpickr === 'function') {
+      const cfg = { locale: 'vn', dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true };
+      state.fpFrom = flatpickr('#db_dateFrom', cfg);
+      state.fpTo = flatpickr('#db_dateTo', cfg);
+    }
+
+    // Đóng modal
+    document.addEventListener('click', e => {
+      const c = e.target.closest('[data-db-close]');
+      if (c) dongModal(c.getAttribute('data-db-close'));
+    });
+
+    // Click trong #db_root
+    $('db_root').addEventListener('click', e => {
+      const periodBtn = e.target.closest('[data-db-period]');
+      if (periodBtn) {
+        state.period = periodBtn.getAttribute('data-db-period');
+        $('db_timePills').querySelectorAll('.db-pill-btn').forEach(b => b.classList.remove('active'));
+        periodBtn.classList.add('active');
+        $('db_customDateRange').style.display = state.period === 'tuychon' ? 'block' : 'none';
+        if (state.period !== 'tuychon') apDungBoLocThoiGian();
+        return;
+      }
+
+      const gdBtn = e.target.closest('[data-db-gd-filter]');
+      if (gdBtn) {
+        state.gdFilter = gdBtn.getAttribute('data-db-gd-filter');
+        state.gdLimit = 8;
+        $('db_root').querySelectorAll('[data-db-gd-filter]').forEach(b => b.classList.remove('active'));
+        gdBtn.classList.add('active');
+        renderGiaoDich();
+        return;
+      }
+
+      const actEl = e.target.closest('[data-db-action]');
+      if (!actEl) return;
+      const act = actEl.getAttribute('data-db-action');
+
+      if (act === 'reload') khoiTaoDuLieu();
+      else if (act === 'apply-custom-date') {
+        state.customFrom = $('db_dateFrom').value;
+        state.customTo = $('db_dateTo').value;
+        if (!state.customFrom || !state.customTo) {
+          toast('Chọn đủ Từ ngày và Đến ngày!', 'warning');
+          return;
+        }
+        apDungBoLocThoiGian();
+      } else if (act === 'open-profit') moModalLoiNhuan();
+      else if (act === 'open-quy') moModalQuy();
+      else if (act === 'saoke') moSaoKe(parseInt(actEl.getAttribute('data-hh-idx'), 10));
+      else if (act === 'toggle-more-gd') {
+        const total = state.gdFilter === 'all' ? state.filteredGD.length : state.filteredGD.filter(t => t.loai === state.gdFilter).length;
+        state.gdLimit = state.gdLimit >= total ? 8 : Math.min(total, state.gdLimit + 20);
+        renderGiaoDich();
+      } else if (act === 'goto-sc') dieuHuong('SuaChua', '#menu-sua-chua');
+      else if (act === 'goto-kho') dieuHuong('QuanLySanPham', '#menu-kho');
+      else if (act === 'goto-ic') dieuHuong('QuanLyIC', '#menu-kho-ic');
+      else if (act === 'goto-bh') dieuHuong('BaoHanh', '.menu-item[onclick*="BaoHanh"]');
+      else if (act === 'goto-thieuanh') {
+        const bell = document.getElementById('chuongThieuAnhSC') || (window.parent && window.parent.document && window.parent.document.getElementById('chuongThieuAnhSC'));
+        if (bell && bell.style.display !== 'none') bell.click();
+        else dieuHuong('SuaChua', '#menu-sua-chua');
+      }
+    });
+
+    // Nhập % hoa hồng real-time
+    $('db_root').addEventListener('input', e => {
+      const inp = e.target.closest('input[data-hh-idx]');
+      if (!inp) return;
+      const idx = parseInt(inp.getAttribute('data-hh-idx'), 10);
+      tinhLaiHoaHong(idx, inp.value);
+    });
+
+    $('db_q_inputTM').addEventListener('input', function() { formatInputMoney(this); });
+    $('db_q_inputTK').addEventListener('input', function() { formatInputMoney(this); });
+    $('db_q_btnLuu').addEventListener('click', luuQuy);
+
+    khoiTaoDuLieu();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiTao);
+  else khoiTao();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BanLe</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<style>
+  .bl-page {
+    padding: 16px 20px 98px;
+    background: #f1f5f9;
+    min-height: 100%;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #1e293b;
+  }
+
+  .bl-header-title {
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.2px;
+  }
+
+  .bl-btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+  }
+  .bl-btn-primary:hover { color: #fff; opacity: 0.94; }
+
+  .bl-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    padding: 18px;
+    height: 100%;
+  }
+
+  .bl-search-wrap { position: relative; z-index: 1040; }
+  #bl_khungGoiY, #bl_khungGoiYKhach {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    max-height: 280px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+    border-radius: 0 0 12px 12px;
+    border: 1px solid #4f46e5;
+    border-top: none;
+    z-index: 1120;
+  }
+  .bl-goi-y-item {
+    cursor: pointer;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    transition: background 0.12s;
+  }
+  .bl-goi-y-item:hover { background: #eef2ff; }
+
+  .bl-table thead th {
+    background: #f8fafc;
+    text-transform: uppercase;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .bl-table tbody td { vertical-align: middle; font-size: 13.5px; }
+
+  .bl-qty-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-weight: 700;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    cursor: pointer;
+  }
+  .bl-qty-btn:hover { background: #e2e8f0; color: #0f172a; }
+  .bl-qty-val {
+    width: 44px;
+    text-align: center;
+    font-weight: 800;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 3px 4px;
+    font-size: 14px;
+    background: #fff;
+  }
+
+  .bl-bill-panel {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    border: 1.5px dashed #cbd5e1;
+  }
+  .bl-bill-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .bl-bill-total {
+    font-size: 24px;
+    font-weight: 800;
+    color: #4f46e5;
+    border-top: 1.5px dashed #cbd5e1;
+    padding-top: 12px;
+    margin-top: 6px;
+    margin-bottom: 0;
+  }
+
+  .bl-btn-pay {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    padding: 14px;
+    border-radius: 12px;
+    width: 100%;
+    border: none;
+    margin-top: 14px;
+    box-shadow: 0 6px 14px rgba(16, 185, 129, 0.3);
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .bl-btn-pay:hover { opacity: 0.95; transform: translateY(-1px); }
+  .bl-btn-pay:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  .bl-desktop-view { display: block; }
+  .bl-mobile-view { display: none; }
+
+  @media (max-width: 768px) {
+    .bl-page {
+      padding: 12px 10px calc(102px + env(safe-area-inset-bottom));
+    }
+    .bl-desktop-view { display: none !important; }
+    .bl-mobile-view { display: grid; gap: 10px; }
+    .bl-card { padding: 14px; border-radius: 14px; }
+
+    .bl-cart-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+    .bl-qty-btn { width: 34px; height: 34px; }
+    .bl-bill-total { font-size: 21px; }
+    .bl-btn-pay { font-size: 15px; padding: 13px; }
+    .bl-touch-btn {
+      min-width: 38px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bl-page input,
+    .bl-page select,
+    #bl_modalKhach input {
+      font-size: 16px !important;
+    }
+  }
+
+  #bl_modalKhach, #bl_modalXacNhan { z-index: 1085 !important; }
+
+  #bl_toastWrap {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2150;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .bl-toast {
+    pointer-events: auto;
+    min-width: 220px;
+    max-width: 330px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: blFadeIn 0.2s ease;
+  }
+  .bl-toast.success { background: #059669; }
+  .bl-toast.error { background: #dc2626; }
+  .bl-toast.warning { background: #d97706; }
+  .bl-toast.info { background: #4f46e5; }
+  @keyframes blFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="bl-page" id="bl_root">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h4 class="bl-header-title m-0">
+        <i class="fa-solid fa-cart-shopping me-2" style="color:#4f46e5;"></i>Bán Lẻ Linh Kiện
+      </h4>
+      <div class="text-muted small">Tạo hóa đơn bán hàng &amp; tự động trừ tồn kho</div>
+    </div>
+    <button type="button" class="btn btn-light border bl-touch-btn px-3 fw-semibold" id="bl_btnReload">
+      <i class="fa-solid fa-rotate me-1"></i>Làm mới dữ liệu
+    </button>
+  </div>
+
+  <div class="row g-3">
+    <!-- Cột trái: Tìm sản phẩm & Giỏ hàng -->
+    <div class="col-12 col-lg-8">
+      <div class="bl-card d-flex flex-column">
+        <div class="bl-search-wrap mb-3">
+          <div class="input-group input-group-lg shadow-sm">
+            <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-barcode"></i></span>
+            <input type="text" id="bl_timSP" class="form-control border-start-0 fw-semibold" placeholder="Nhập tên hoặc mã linh kiện để bán..." autocomplete="off">
+          </div>
+          <div id="bl_khungGoiY"></div>
+        </div>
+
+        <!-- Bảng giỏ hàng PC (> 768px) -->
+        <div class="bl-desktop-view flex-grow-1 overflow-auto">
+          <table class="table table-hover bl-table mb-0">
+            <thead>
+              <tr>
+                <th style="width:6%;">#</th>
+                <th style="width:42%;">Sản phẩm</th>
+                <th style="width:22%;" class="text-center">Số lượng</th>
+                <th style="width:20%;" class="text-end">Thành tiền</th>
+                <th style="width:10%;" class="text-center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="bl_tbody">
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  <i class="fa-solid fa-box-open fs-1 mb-2 opacity-25 d-block"></i>Giỏ hàng đang trống.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Danh sách thẻ giỏ hàng Mobile (≤ 768px) -->
+        <div class="bl-mobile-view" id="bl_cardList">
+          <div class="text-center py-4 text-muted">
+            <i class="fa-solid fa-box-open fs-2 mb-2 opacity-25 d-block"></i>Giỏ hàng đang trống.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột phải: Hóa đơn thanh toán -->
+    <div class="col-12 col-lg-4">
+      <div class="bl-card">
+        <h6 class="fw-bold mb-3" style="color:#4f46e5;"><i class="fa-solid fa-file-invoice me-2"></i>HÓA ĐƠN THANH TOÁN</h6>
+
+        <div class="mb-3 position-relative">
+          <label class="small fw-bold text-muted mb-1">Khách hàng</label>
+          <div class="input-group shadow-sm">
+            <input type="text" class="form-control fw-semibold text-primary" id="bl_timKhach" placeholder="Khách vãng lai..." autocomplete="off">
+            <button class="btn bl-btn-primary" type="button" id="bl_btnOpenThemKhach" title="Thêm khách hàng mới">
+              <i class="fa-solid fa-user-plus"></i>
+            </button>
+          </div>
+          <div id="bl_khungGoiYKhach"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="small fw-bold text-muted mb-1">Phương thức thanh toán</label>
+          <select class="form-select fw-semibold shadow-sm" id="bl_phuongThuc">
+            <option value="Tiền mặt">Tiền mặt</option>
+            <option value="Chuyển khoản">Chuyển khoản (QR / Ngân hàng)</option>
+            <option value="Quẹt thẻ">Quẹt thẻ (POS)</option>
+            <option value="Ghi nợ">Ghi nợ (Công nợ)</option>
+          </select>
+        </div>
+
+        <div class="bl-bill-panel">
+          <div class="bl-bill-row">
+            <span class="text-muted fw-bold small text-uppercase">Tổng số lượng:</span>
+            <span class="fw-bold fs-5 text-dark" id="bl_tongSL">0</span>
+          </div>
+
+          <div class="bl-bill-row">
+            <span class="text-muted fw-bold small text-uppercase">Giảm giá:</span>
+            <div class="input-group input-group-sm" style="max-width:165px;">
+              <input type="number" class="form-control text-end fw-bold text-warning-emphasis" id="bl_giamGia" value="0" min="0" inputmode="numeric">
+              <select class="form-select bg-light text-warning-emphasis fw-bold border-start-0" id="bl_loaiGiam" style="max-width:62px;">
+                <option value="vnd">₫</option>
+                <option value="percent">%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bl-bill-row bl-bill-total flex-column align-items-stretch">
+            <div class="d-flex justify-content-between align-items-center w-100">
+              <span>TỔNG:</span>
+              <span id="bl_tongTien">0 ₫</span>
+            </div>
+            <small id="bl_textGiam" class="text-warning-emphasis fw-semibold text-end mt-1" style="font-size:12.5px;display:none;"></small>
+          </div>
+        </div>
+
+        <div id="bl_vietQrBox" class="mt-3 p-3 rounded-3 border text-center bg-light" style="display:none;">
+          <div class="small fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-1"></i>Quét VietQR (Tự gắn ghi chú Bán lẻ)</div>
+          <img id="bl_vietQrImg" src="" alt="VietQR" style="max-width:210px;width:100%;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:4px;">
+          <div class="mt-2 text-start">
+            <label class="small fw-bold text-muted mb-1" style="font-size:11.5px;">Nội dung CK (hiện trong List Biến Động Bank):</label>
+            <input type="text" class="form-control form-control-sm fw-bold text-primary" id="bl_vietQrMemo" placeholder="VD: BANLE NGUYEN VAN A RAM 8GB">
+          </div>
+          <div id="bl_vietQrInfo" class="small text-muted mt-1 fw-semibold"></div>
+        </div>
+
+        <button type="button" class="bl-btn-pay" id="bl_btnThanhToan">
+          <i class="fa-solid fa-circle-check me-2"></i>THANH TOÁN (F9)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XÁC NHẬN THANH TOÁN (3 LỰA CHỌN) -->
+<div class="modal fade" id="bl_modalXacNhan" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+      <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius:16px 16px 0 0;">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-receipt me-2"></i>Xác nhận thanh toán</h6>
+        <button type="button" class="btn-close btn-close-white" data-bl-close="bl_modalXacNhan"></button>
+      </div>
+      <div class="modal-body p-4 text-center">
+        <div class="text-muted small mb-1">Tổng tiền đơn hàng</div>
+        <div class="fs-2 fw-bold mb-2" style="color:#4f46e5;" id="bl_xnTongTien">0 ₫</div>
+        <div class="small text-secondary mb-3" id="bl_xnThongTin">---</div>
+        <p class="text-dark fw-semibold mb-0" style="font-size:14px;">Bạn muốn xử lý hóa đơn này như thế nào?</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4 flex-column gap-2">
+        <button type="button" class="btn btn-success w-100 fw-bold py-2" id="bl_btnLuuVaIn">
+          <i class="fa-solid fa-print me-2"></i>In hóa đơn &amp; Lưu lịch sử
+        </button>
+        <button type="button" class="btn bl-btn-primary w-100 fw-bold py-2" id="bl_btnChiLuu">
+          <i class="fa-solid fa-floppy-disk me-2"></i>Không in — Chỉ lưu lịch sử
+        </button>
+        <button type="button" class="btn btn-light border w-100 fw-bold py-2" data-bl-close="bl_modalXacNhan">
+          Hủy
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM KHÁCH NHANH -->
+<div class="modal fade" id="bl_modalKhach" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+      <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius:16px 16px 0 0;">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-user-plus me-2"></i>Thêm Khách Hàng Nhanh</h6>
+        <button type="button" class="btn-close btn-close-white" data-bl-close="bl_modalKhach"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+        <div class="mb-3">
+          <label class="small fw-bold text-muted mb-1">Số điện thoại *</label>
+          <input type="tel" class="form-control" id="bl_khSDT" inputmode="tel" placeholder="VD: 0987654321">
+        </div>
+        <div class="mb-3">
+          <label class="small fw-bold text-muted mb-1">Họ và tên *</label>
+          <input type="text" class="form-control" id="bl_khTen" placeholder="Nhập tên khách hàng...">
+        </div>
+        <div class="mb-0">
+          <label class="small fw-bold text-muted mb-1">Địa chỉ (Tùy chọn)</label>
+          <input type="text" class="form-control" id="bl_khDiaChi" placeholder="Nhập địa chỉ nếu cần...">
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-light border fw-bold px-3" data-bl-close="bl_modalKhach">Hủy</button>
+        <button type="button" class="btn bl-btn-primary fw-bold px-4" id="bl_btnLuuKhach">Lưu Khách Hàng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bl_toastWrap"></div>
+
+<script>
+(function() {
+  const state = {
+    kho: [],
+    khachHang: [],
+    gioHang: [],
+    khachChon: null,
+    billCho: null,
+    saving: false,
+    caiDat: {
+      tenCuaHang: 'CỬA HÀNG',
+      diaChi: '',
+      sdt: '',
+      ghiChu: 'Cảm ơn Quý Khách. Hẹn gặp lại!'
+    }
+  };
+
+  const $ = id => document.getElementById(id);
+  const safeStr = v => String(v == null ? '' : v).trim();
+  const fmt = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' ₫';
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function boDau(str) {
+    return String(str == null ? '' : str)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function khopTuKhoa(hay, kw) {
+    const k = boDau(kw);
+    if (!k) return true;
+    const h = boDau(hay);
+    return k.split(' ').every(t => h.includes(t));
+  }
+
+  function showToast(msg, type) {
+    const wrap = $('bl_toastWrap');
+    if (!wrap) return;
+    const t = type || 'success';
+    const iconMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-exclamation',
+      warning: 'fa-triangle-exclamation',
+      info: 'fa-circle-info'
+    };
+    const el = document.createElement('div');
+    el.className = 'bl-toast ' + t;
+    el.innerHTML = `<i class="fa-solid ${iconMap[t] || iconMap.info}"></i><span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3300);
+  }
+
+  function duaPortalRaBody() {
+    ['bl_modalXacNhan', 'bl_modalKhach', 'bl_toastWrap'].forEach(id => {
+      const node = $(id);
+      if (node && node.parentElement !== document.body) document.body.appendChild(node);
+    });
+  }
+
+  function moModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).show();
+      return;
+    }
+    el.style.display = 'block';
+    el.classList.add('show');
+  }
+
+  function dongModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const inst = window.bootstrap.Modal.getInstance(el);
+      if (inst) inst.hide();
+      return;
+    }
+    el.classList.remove('show');
+    el.style.display = 'none';
+  }
+
+  function taiDuLieu() {
+    $('bl_timSP').placeholder = 'Đang tải dữ liệu kho...';
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) {
+        state.kho = Array.isArray(res.dsSP) ? res.dsSP : [];
+        $('bl_timSP').placeholder = 'Nhập tên hoặc mã linh kiện để bán...';
+      }
+    }).layTatCaDuLieuKho();
+
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) state.khachHang = Array.isArray(res.data) ? res.data : [];
+    }).layDanhSachKhachHang();
+
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success && res.data) {
+        state.caiDat = {
+          tenCuaHang: res.data.tenCuaHang || 'CỬA HÀNG',
+          diaChi: res.data.diaChi || '',
+          sdt: res.data.sdt || '',
+          ghiChu: res.data.ghiChu || 'Cảm ơn Quý Khách. Hẹn gặp lại!'
+        };
+      }
+    }).layThongTinCaiDat();
+  }
+
+  // ==================== GỢI Ý KHÁCH HÀNG (KHÔNG DẤU) ====================
+  function timKhach(tuKhoa) {
+    const khung = $('bl_khungGoiYKhach');
+    if (!boDau(tuKhoa)) { khung.style.display = 'none'; return; }
+
+    const kq = state.khachHang
+      .filter(r => khopTuKhoa([r[0], r[1], r[2]].join(' '), tuKhoa))
+      .slice(0, 8);
+
+    if (!kq.length) {
+      khung.innerHTML = '<div class="p-3 text-muted small text-center">Không tìm thấy. Bấm nút [+] để thêm mới.</div>';
+    } else {
+      khung.innerHTML = kq.map(r => {
+        const ma = safeStr(r[0]);
+        const ten = safeStr(r[1]) || 'Chưa có tên';
+        const sdt = safeStr(r[2]) || '';
+        return `
+          <div class="bl-goi-y-item d-flex justify-content-between align-items-center" data-bl-pick-kh="${esc(ma)}" data-bl-ten="${esc(ten)}" data-bl-sdt="${esc(sdt)}">
+            <div><i class="fa-solid fa-user-circle text-muted me-2"></i><strong>${esc(ten)}</strong></div>
+            <span class="badge bg-light text-dark border">${esc(sdt || ma)}</span>
+          </div>`;
+      }).join('');
+    }
+    khung.style.display = 'block';
+  }
+
+  function moModalThemKhach() {
+    const cur = $('bl_timKhach').value.trim();
+    if (/^\d{8,}$/.test(cur.replace(/\D/g, ''))) {
+      $('bl_khSDT').value = cur;
+      $('bl_khTen').value = '';
+    } else {
+      $('bl_khSDT').value = '';
+      $('bl_khTen').value = cur;
+    }
+    $('bl_khDiaChi').value = '';
+    moModal('bl_modalKhach');
+    setTimeout(() => ($('bl_khSDT').value ? $('bl_khTen') : $('bl_khSDT')).focus(), 300);
+  }
+
+  function luuKhachMoi() {
+    const hoTen = $('bl_khTen').value.trim();
+    const sdt = $('bl_khSDT').value.trim();
+    const diaChi = $('bl_khDiaChi').value.trim();
+    if (!hoTen || !sdt) { showToast('Vui lòng nhập đủ Tên và Số điện thoại!', 'warning'); return; }
+
+    const btn = $('bl_btnLuuKhach');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu...';
+
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'Lưu Khách Hàng';
+        dongModal('bl_modalKhach');
+        $('bl_timKhach').value = `${hoTen} - ${sdt}`;
+        state.khachChon = { maKH: '', hoTen, sdt };
+        showToast('Đã thêm khách hàng mới!', 'success');
+
+        // Tải lại danh sách KH để lấy đúng maKH mới tạo
+        google.script.run.withSuccessHandler(r => {
+          if (r && r.success && Array.isArray(r.data)) {
+            state.khachHang = r.data;
+            const found = r.data.find(x => safeStr(x[2]).replace(/\D/g, '') === sdt.replace(/\D/g, ''));
+            if (found) state.khachChon.maKH = safeStr(found[0]);
+          }
+        }).layDanhSachKhachHang();
+      })
+      .withFailureHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'Lưu Khách Hàng';
+        showToast('Lỗi thêm khách hàng.', 'error');
+      })
+      .themKhachHang({
+        hoTen, sdt, diaChi, email: '', loaiKH: 'Khách lẻ', congTy: '', mst: '', tags: '', hanMuc: 0, ghiChu: ''
+      });
+  }
+
+  // ==================== GỢI Ý SẢN PHẨM (KHÔNG DẤU) & GIỎ HÀNG ====================
+  function timSP(tuKhoa) {
+    const khung = $('bl_khungGoiY');
+    if (!boDau(tuKhoa)) { khung.style.display = 'none'; return; }
+
+    const kq = state.kho
+      .filter(r => khopTuKhoa([r[0], r[1], r[3], r[11]].join(' '), tuKhoa))
+      .slice(0, 12);
+
+    if (!kq.length) {
+      khung.innerHTML = '<div class="p-3 text-muted text-center small">Không tìm thấy linh kiện phù hợp.</div>';
+    } else {
+      khung.innerHTML = kq.map(r => {
+        const ton = Number(r[7]) || 0;
+        const badgeTon = ton > 0
+          ? `<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2">Tồn: ${ton}</span>`
+          : `<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2">Hết hàng</span>`;
+        return `
+          <div class="bl-goi-y-item d-flex justify-content-between align-items-center ${ton <= 0 ? 'opacity-50' : ''}" data-bl-pick-sp="${esc(r[0])}">
+            <div style="min-width:0;">
+              <div class="fw-bold text-dark">${esc(r[1])}</div>
+              <small class="text-muted">${esc(r[0])}${r[3] ? ' • ' + esc(r[3]) : ''}</small>
+            </div>
+            <div class="text-end text-nowrap ms-2">
+              <div class="fw-bold mb-1" style="color:#4f46e5;">${fmt(Number(r[6]) || 0)}</div>
+              ${badgeTon}
+            </div>
+          </div>`;
+      }).join('');
+    }
+    khung.style.display = 'block';
+  }
+
+  function chonSP(maLK) {
+    const r = state.kho.find(x => String(x[0]) === String(maLK));
+    if (!r) return;
+    const ton = Number(r[7]) || 0;
+    if (ton <= 0) { showToast('Sản phẩm này đã hết hàng trong kho!', 'warning'); return; }
+
+    $('bl_khungGoiY').style.display = 'none';
+    $('bl_timSP').value = '';
+    $('bl_timSP').focus();
+
+    const cur = state.gioHang.find(i => String(i.maLK) === String(maLK));
+    if (cur) {
+      if (cur.soLuong < ton) cur.soLuong++;
+      else showToast(`Kho chỉ còn ${ton} sản phẩm!`, 'warning');
+    } else {
+      state.gioHang.push({
+        maLK: r[0],
+        tenLK: r[1],
+        giaBan: Number(r[6]) || 0,
+        soLuong: 1,
+        tonKhoMax: ton
+      });
+    }
+    veGioHang();
+  }
+
+  function doiSoLuong(maLK, delta) {
+    const item = state.gioHang.find(i => String(i.maLK) === String(maLK));
+    if (!item) return;
+    const moi = item.soLuong + delta;
+    if (moi <= 0) { xoaSP(maLK); return; }
+    if (moi > item.tonKhoMax) { showToast(`Kho chỉ còn ${item.tonKhoMax} cái!`, 'warning'); return; }
+    item.soLuong = moi;
+    veGioHang();
+  }
+
+  function xoaSP(maLK) {
+    state.gioHang = state.gioHang.filter(i => String(i.maLK) !== String(maLK));
+    veGioHang();
+  }
+
+  function veGioHang() {
+    const tbody = $('bl_tbody');
+    const cards = $('bl_cardList');
+
+    if (!state.gioHang.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted"><i class="fa-solid fa-box-open fs-1 mb-2 opacity-25 d-block"></i>Giỏ hàng đang trống.</td></tr>';
+      cards.innerHTML = '<div class="text-center py-4 text-muted"><i class="fa-solid fa-box-open fs-2 mb-2 opacity-25 d-block"></i>Giỏ hàng đang trống.</div>';
+      tinhTongTien();
+      return;
+    }
+
+    tbody.innerHTML = state.gioHang.map((item, idx) => `
+      <tr>
+        <td class="fw-bold text-muted">${idx + 1}</td>
+        <td>
+          <div class="fw-bold text-dark">${esc(item.tenLK)}</div>
+          <small class="text-muted">${esc(item.maLK)} • ${fmt(item.giaBan)}/cái</small>
+        </td>
+        <td class="text-center text-nowrap">
+          <button type="button" class="bl-qty-btn" data-bl-qty-minus="${esc(item.maLK)}"><i class="fa-solid fa-minus" style="font-size:11px;"></i></button>
+          <input type="text" class="bl-qty-val mx-1" value="${item.soLuong}" readonly>
+          <button type="button" class="bl-qty-btn" data-bl-qty-plus="${esc(item.maLK)}"><i class="fa-solid fa-plus" style="font-size:11px;"></i></button>
+        </td>
+        <td class="text-end fw-bold text-danger text-nowrap">${fmt(item.giaBan * item.soLuong)}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bl-del="${esc(item.maLK)}"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`).join('');
+
+    cards.innerHTML = state.gioHang.map(item => `
+      <div class="bl-cart-card">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div style="min-width:0;">
+            <div class="fw-bold text-dark" style="line-height:1.25;">${esc(item.tenLK)}</div>
+            <small class="text-muted">${esc(item.maLK)} • ${fmt(item.giaBan)}/cái</small>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-danger bl-touch-btn" data-bl-del="${esc(item.maLK)}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+          <div class="d-inline-flex align-items-center">
+            <button type="button" class="bl-qty-btn" data-bl-qty-minus="${esc(item.maLK)}"><i class="fa-solid fa-minus" style="font-size:11px;"></i></button>
+            <input type="text" class="bl-qty-val mx-1" value="${item.soLuong}" readonly>
+            <button type="button" class="bl-qty-btn" data-bl-qty-plus="${esc(item.maLK)}"><i class="fa-solid fa-plus" style="font-size:11px;"></i></button>
+          </div>
+          <div class="fw-bold text-danger fs-6">${fmt(item.giaBan * item.soLuong)}</div>
+        </div>
+      </div>`).join('');
+
+    tinhTongTien();
+  }
+
+  function tinhTongTien() {
+    let tongSL = 0, tongHang = 0;
+    state.gioHang.forEach(i => { tongSL += i.soLuong; tongHang += i.giaBan * i.soLuong; });
+
+    let giaTriGiam = Math.max(0, Number($('bl_giamGia').value) || 0);
+    const loaiGiam = $('bl_loaiGiam').value;
+    let tienGiam = 0;
+    const textGiam = $('bl_textGiam');
+
+    if (loaiGiam === 'percent') {
+      if (giaTriGiam > 100) { giaTriGiam = 100; $('bl_giamGia').value = 100; }
+      tienGiam = tongHang * (giaTriGiam / 100);
+      textGiam.style.display = tienGiam > 0 ? 'block' : 'none';
+      textGiam.textContent = `(Đã giảm: -${fmt(tienGiam)})`;
+    } else {
+      tienGiam = giaTriGiam;
+      textGiam.style.display = 'none';
+    }
+
+    const thanhTienCuoi = Math.max(0, tongHang - tienGiam);
+    $('bl_tongSL').textContent = tongSL;
+    $('bl_tongTien').textContent = fmt(thanhTienCuoi);
+    capNhatVietQRBanLe(thanhTienCuoi);
+  }
+
+  function taoGhiChuMacDinhBanLe() {
+    const khTen = state.khachChon && state.khachChon.hoTen
+      ? state.khachChon.hoTen
+      : ($('bl_timKhach') && $('bl_timKhach').value.trim() ? $('bl_timKhach').value.split('-')[0].trim() : 'KHACH LE');
+    const spDau = state.gioHang && state.gioHang.length ? state.gioHang[0].ten : '';
+    const raw = `BANLE ${khTen}${spDau ? (' ' + spDau) : ''}`;
+    return typeof window.chuanHoaNoiDungQR === 'function' ? window.chuanHoaNoiDungQR(raw) : raw.slice(0, 50);
+  }
+
+  function capNhatVietQRBanLe(soTien, giuGhiChuTay) {
+    const box = $('bl_vietQrBox');
+    if (!box) return;
+    const pt = $('bl_phuongThuc') ? $('bl_phuongThuc').value : '';
+    const amt = typeof soTien === 'number' ? soTien : Number(String($('bl_tongTien').textContent || '0').replace(/\D/g, '')) || 0;
+    if (pt !== 'Chuyển khoản' || amt <= 0 || typeof window.taoLinkVietQR !== 'function') {
+      box.style.display = 'none';
+      return;
+    }
+    const memoInp = $('bl_vietQrMemo');
+    let memo = giuGhiChuTay && memoInp ? memoInp.value.trim() : taoGhiChuMacDinhBanLe();
+    if (!memo) memo = taoGhiChuMacDinhBanLe();
+    if (memoInp && !giuGhiChuTay) memoInp.value = memo;
+
+    const url = window.taoLinkVietQR(amt, memo);
+    if (!url) {
+      box.style.display = 'none';
+      return;
+    }
+    $('bl_vietQrImg').src = url;
+    $('bl_vietQrInfo').textContent = `Số tiền: ${fmt(amt)}`;
+    box.style.display = 'block';
+  }
+
+  // ==================== THANH TOÁN 3 LỰA CHỌN ====================
+  function moXacNhanThanhToan() {
+    if (!state.gioHang.length) {
+      showToast('Giỏ hàng chưa có sản phẩm nào!', 'warning');
+      return;
+    }
+    const textKhach = $('bl_timKhach').value.trim();
+    const khachInfo = state.khachChon || textKhach || 'Khách vãng lai';
+    const loaiGiam = $('bl_loaiGiam').value;
+    const giaTriGiam = Math.max(0, Number($('bl_giamGia').value) || 0);
+    const ptTT = $('bl_phuongThuc').value;
+
+    state.billCho = {
+      khachHangInfo: khachInfo,
+      phuongThucTT: ptTT,
+      giamGia: { loai: loaiGiam, giaTri: giaTriGiam },
+      gioHang: state.gioHang.slice()
+    };
+
+    const tenHien = (typeof khachInfo === 'object') ? `${khachInfo.hoTen} - ${khachInfo.sdt}` : khachInfo;
+    $('bl_xnTongTien').textContent = $('bl_tongTien').textContent;
+    $('bl_xnThongTin').textContent = `${tenHien} • ${ptTT}`;
+    moModal('bl_modalXacNhan');
+  }
+
+  function thucHienLuuDon(coIn) {
+    if (!state.billCho || state.saving) return;
+    dongModal('bl_modalXacNhan');
+
+    const bill = state.billCho;
+    state.billCho = null;
+    state.saving = true;
+
+    const btn = $('bl_btnThanhToan');
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>ĐANG LƯU ĐƠN...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+
+        if (res && res.success) {
+          showToast(res.message || 'Đã lưu hóa đơn thành công!', 'success');
+          if (coIn) inHoaDonBanLe(bill, res.maHD, res.ngayVN);
+
+          state.gioHang = [];
+          state.khachChon = null;
+          $('bl_timKhach').value = '';
+          $('bl_giamGia').value = 0;
+          veGioHang();
+          taiDuLieu();
+        } else {
+          showToast((res && res.message) || 'Không thể lưu đơn hàng!', 'error');
+        }
+      })
+      .withFailureHandler(err => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        showToast('Lỗi kết nối: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .luuDonBanLe(JSON.stringify(bill));
+  }
+
+  function inHoaDonBanLe(bill, maHD, ngayVN) {
+    let tenKhach = 'Khách vãng lai';
+    let sdtKhach = '---';
+    if (bill.khachHangInfo && typeof bill.khachHangInfo === 'object') {
+      tenKhach = bill.khachHangInfo.hoTen || 'Khách vãng lai';
+      sdtKhach = bill.khachHangInfo.sdt || '---';
+    } else if (typeof bill.khachHangInfo === 'string' && bill.khachHangInfo.trim()) {
+      tenKhach = bill.khachHangInfo.trim();
+    }
+
+    let tongHang = 0;
+    const rows = bill.gioHang.map((item, idx) => {
+      const tt = item.giaBan * item.soLuong;
+      tongHang += tt;
+      return `
+        <tr style="font-size:12px;">
+          <td style="padding:4px 0;text-align:left;">${idx + 1}. ${esc(item.tenLK)}</td>
+          <td style="text-align:center;">${item.soLuong}</td>
+          <td style="text-align:right;">${new Intl.NumberFormat('vi-VN').format(item.giaBan)}</td>
+          <td style="text-align:right;font-weight:bold;">${new Intl.NumberFormat('vi-VN').format(tt)}</td>
+        </tr>`;
+    }).join('');
+
+    const tienGiam = bill.giamGia.loai === 'percent' ? (tongHang * bill.giamGia.giaTri / 100) : bill.giamGia.giaTri;
+    const tongTT = Math.max(0, tongHang - tienGiam);
+    const cd = state.caiDat;
+
+    const htmlIn = `
+      <div style="width:80mm;padding:6px;font-family:'Segoe UI',Arial,sans-serif;color:#000;box-sizing:border-box;margin:0 auto;">
+        <div style="text-align:center;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:16px;text-transform:uppercase;">${esc(cd.tenCuaHang)}</h3>
+          ${cd.diaChi ? `<p style="margin:2px 0;font-size:11px;">ĐC: ${esc(cd.diaChi)}</p>` : ''}
+          ${cd.sdt ? `<p style="margin:2px 0;font-size:11px;">SĐT: ${esc(cd.sdt)}</p>` : ''}
+          <h4 style="margin:10px 0 3px;font-size:14px;">HÓA ĐƠN BÁN LẺ</h4>
+          <p style="margin:0;font-size:10px;font-style:italic;">Số: ${esc(maHD)} • Ngày: ${esc(ngayVN)}</p>
+        </div>
+        <div style="font-size:11px;margin-bottom:8px;line-height:1.45;">
+          <p style="margin:2px 0;"><b>Khách hàng:</b> ${esc(tenKhach)}</p>
+          <p style="margin:2px 0;"><b>SĐT:</b> ${esc(sdtKhach)}</p>
+          <p style="margin:2px 0;"><b>Hình thức:</b> ${esc(bill.phuongThucTT)}</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:5px;">
+          <thead>
+            <tr style="border-top:1px dashed #000;border-bottom:1px dashed #000;font-weight:bold;">
+              <th style="padding:5px 0;text-align:left;width:45%;">Tên hàng</th>
+              <th style="text-align:center;width:10%;">SL</th>
+              <th style="text-align:right;width:20%;">Đơn giá</th>
+              <th style="text-align:right;width:25%;">T.Tiền</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;font-size:12px;line-height:1.55;">
+          <div style="display:flex;justify-content:space-between;"><span>Cộng tiền hàng:</span><span>${new Intl.NumberFormat('vi-VN').format(tongHang)} ₫</span></div>
+          ${tienGiam > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Giảm giá:</span><span>-${new Intl.NumberFormat('vi-VN').format(tienGiam)} ₫</span></div>` : ''}
+          <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:14px;margin-top:3px;"><span>TỔNG CỘNG:</span><span>${new Intl.NumberFormat('vi-VN').format(tongTT)} ₫</span></div>
+        </div>
+        <div style="border-top:1px dashed #000;margin-top:10px;padding-top:6px;text-align:center;font-size:11px;font-style:italic;">
+          <p style="margin:3px 0;">${esc(cd.ghiChu)}</p>
+        </div>
+      </div>`;
+
+    const printDiv = document.createElement('div');
+    printDiv.id = 'bl_printArea';
+    printDiv.innerHTML = htmlIn;
+    document.body.appendChild(printDiv);
+
+    const style = document.createElement('style');
+    style.id = 'bl_printStyle';
+    style.textContent = `
+      @media screen { #bl_printArea { display: none; } }
+      @media print {
+        body > *:not(#bl_printArea) { display: none !important; }
+        body { margin: 0; padding: 0; background: #fff; }
+        @page { margin: 0; }
+        #bl_printArea { display: block !important; width: 100%; }
+      }`;
+    document.head.appendChild(style);
+
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        if ($('bl_printArea')) $('bl_printArea').remove();
+        if ($('bl_printStyle')) $('bl_printStyle').remove();
+      }, 900);
+    }, 350);
+  }
+
+  function khoiTao() {
+    duaPortalRaBody();
+
+    $('bl_btnReload').addEventListener('click', taiDuLieu);
+    $('bl_timSP').addEventListener('input', function() { timSP(this.value); });
+    $('bl_timKhach').addEventListener('input', function() { state.khachChon = null; timKhach(this.value); });
+    $('bl_timKhach').addEventListener('focus', function() { if (this.value.trim()) timKhach(this.value); });
+    $('bl_btnOpenThemKhach').addEventListener('click', moModalThemKhach);
+    $('bl_btnLuuKhach').addEventListener('click', luuKhachMoi);
+
+    $('bl_giamGia').addEventListener('input', tinhTongTien);
+    $('bl_loaiGiam').addEventListener('change', tinhTongTien);
+    $('bl_phuongThuc').addEventListener('change', () => capNhatVietQRBanLe(undefined, false));
+    if ($('bl_vietQrMemo')) {
+      $('bl_vietQrMemo').addEventListener('input', () => capNhatVietQRBanLe(undefined, true));
+    }
+    $('bl_btnThanhToan').addEventListener('click', moXacNhanThanhToan);
+    $('bl_btnLuuVaIn').addEventListener('click', () => thucHienLuuDon(true));
+    $('bl_btnChiLuu').addEventListener('click', () => thucHienLuuDon(false));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'F9') { e.preventDefault(); moXacNhanThanhToan(); }
+    });
+
+    document.addEventListener('click', e => {
+      const c = e.target.closest('[data-bl-close]');
+      if (c) { dongModal(c.getAttribute('data-bl-close')); return; }
+
+      const pickSP = e.target.closest('[data-bl-pick-sp]');
+      if (pickSP) { chonSP(pickSP.getAttribute('data-bl-pick-sp')); return; }
+
+      const pickKH = e.target.closest('[data-bl-pick-kh]');
+      if (pickKH) {
+        const ma = pickKH.getAttribute('data-bl-pick-kh');
+        const ten = pickKH.getAttribute('data-bl-ten');
+        const sdt = pickKH.getAttribute('data-bl-sdt');
+        $('bl_timKhach').value = sdt ? `${ten} - ${sdt}` : ten;
+        state.khachChon = { maKH: ma, hoTen: ten, sdt };
+        $('bl_khungGoiYKhach').style.display = 'none';
+        return;
+      }
+
+      const minus = e.target.closest('[data-bl-qty-minus]');
+      if (minus) { doiSoLuong(minus.getAttribute('data-bl-qty-minus'), -1); return; }
+
+      const plus = e.target.closest('[data-bl-qty-plus]');
+      if (plus) { doiSoLuong(plus.getAttribute('data-bl-qty-plus'), 1); return; }
+
+      const del = e.target.closest('[data-bl-del]');
+      if (del) { xoaSP(del.getAttribute('data-bl-del')); return; }
+
+      const inpSP = $('bl_timSP'), khSP = $('bl_khungGoiY');
+      if (inpSP && khSP && !inpSP.contains(e.target) && !khSP.contains(e.target)) khSP.style.display = 'none';
+
+      const inpKH = $('bl_timKhach'), khKH = $('bl_khungGoiYKhach');
+      if (inpKH && khKH && !inpKH.contains(e.target) && !khKH.contains(e.target)) khKH.style.display = 'none';
+    });
+
+    taiDuLieu();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiTao);
+  else khoiTao();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

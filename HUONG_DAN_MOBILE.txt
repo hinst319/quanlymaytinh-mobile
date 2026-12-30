@@ -1,0 +1,30 @@
+======================================================================
+HƯỚNG DẪN DÙNG APP MOBILE TRÊN ĐIỆN THOẠI (iPHONE & ANDROID) — v2.3.0
+======================================================================
+
+CÁCH 1: ĐƯA LÊN MẠNG DÙNG MỌI LÚC MỌI NƠI (4G/5G, 0đ TRỌN ĐỜI — KHUYÊN DÙNG)
+----------------------------------------------------------------------
+1. Mở trình duyệt trên máy tính, truy cập:
+   https://app.netlify.com/drop
+   (hoặc Cloudflare Pages: https://pages.cloudflare.com/)
+2. Kéo và thả TOÀN BỘ thư mục "mobile-web" này vào khung thả trên web.
+3. Sau 10 giây, web sẽ cấp cho bạn 1 đường link HTTPS dạng:
+   https://ten-cua-hang-xyz.netlify.app
+4. Cài ra màn hình chính thành App thật:
+   - Trên iPhone (Safari): Mở link -> bấm nút Chia sẻ (ô vuông có mũi tên lên)
+     -> chọn "Thêm vào MH chính" (Add to Home Screen) -> bấm Thêm.
+   - Trên Android (Chrome): Mở link -> bấm dấu 3 chấm góc trên phải
+     -> chọn "Cài đặt ứng dụng" / "Thêm vào màn hình chính".
+5. Mở App vừa tạo ngoài màn hình điện thoại:
+   - Đăng nhập bằng tài khoản nhân viên (tích "Nhớ tài khoản").
+   - Chụp ảnh: Bấm nút Camera góc trên phải -> chọn đơn Sửa Chữa ->
+     bấm "Chụp / Tải ảnh nhận máy" -> chọn Camera chụp trực tiếp,
+     ảnh tự nén và đẩy thẳng lên Cloud + Google Sheet!
+
+CÁCH 2: CHẠY TEST NGAY TẠI TIỆM QUA WI-FI NỘI BỘ (KHÔNG CẦN UP MẠNG)
+----------------------------------------------------------------------
+1. Bấm đúp file "Chay_Thu_Mobile_WiFi.bat" ở thư mục gốc dự án.
+2. Màn hình đen sẽ hiện đường link dạng: http://192.168.1.xxx:8088
+3. Điện thoại kết nối cùng Wi-Fi với máy tính -> mở Safari / Chrome nhập
+   đúng link đó để test giao diện & chụp ảnh ngay lập tức!
+======================================================================

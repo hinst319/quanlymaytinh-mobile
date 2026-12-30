@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="../bridge.js"></script>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
+
+  <style>
+    .role-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; width: fit-content;}
+    .role-admin { background-color: #fee2e2; color: #ef4444; }
+    .role-ketoan { background-color: #dbeafe; color: #3b82f6; }
+    .role-kythuat { background-color: #d1fae5; color: #10b981; }
+    .account-box.disabled { opacity: 0.5; pointer-events: none; }
+    
+    .nv-wrapper { padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; min-height: 100vh; }
+    .stat-card { background: #ffffff; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; margin-bottom: 20px;}
+    .stat-title { font-size: 12px; color: #6b7280; font-weight: 700; text-transform: uppercase; }
+    .stat-value { font-size: 26px; font-weight: 800; margin-top: 8px; }
+    .table-wrapper { background: #ffffff; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;}
+    .action-icon { cursor: pointer; color: #6c757d; margin: 0 5px; font-size: 16px; transition: 0.2s; }
+    .action-icon:hover { color: #0d6efd; }
+    .toast .btn-close { filter: none; }
+    #previewTableContainer { max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 5px; display: none; }
+    #previewTable th { position: sticky; top: 0; background: #f8f9fa; z-index: 1; font-size: 12px;}
+
+    /* TỐI ƯU MOBILE DÙNG CHUNG CHO CÁC PHÂN HỆ */
+    @media (max-width: 768px) {
+      .container-fluid,
+      .wrapper,
+      body {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        padding-bottom: 32px !important;
+      }
+
+      .row.g-3 > [class*="col-md-"],
+      .row.g-4 > [class*="col-md-"] {
+        width: 100%;
+      }
+
+      .table-responsive {
+        overflow-x: visible;
+      }
+
+      table.table,
+      table.table tbody {
+        display: block;
+        width: 100%;
+      }
+
+      table.table thead {
+        display: none;
+      }
+
+      table.table tr {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+
+      table.table td {
+        display: block;
+        padding: 3px 0 !important;
+        border: none !important;
+        text-align: left !important;
+      }
+
+      table.table td:last-child {
+        border-top: 1px dashed #e2e8f0 !important;
+        margin-top: 8px;
+        padding-top: 10px !important;
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .modal-dialog {
+        margin: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="nv-wrapper">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">Quản Lý Nhân Sự</h4>
+      <span class="text-muted" style="font-size: 14px;">Quản lý hồ sơ, phòng ban và lương cơ bản</span>
+    </div>
+    
+    <div>
+      <button class="btn btn-light border me-2" onclick="taiDanhSach()"><i class="fa-solid fa-rotate-right"></i> Làm mới</button>
+      <button class="btn btn-light border me-2" onclick="moFormImport()"><i class="fa-solid fa-file-import"></i> Import Excel</button>
+      <button class="btn btn-success me-2" onclick="xuLyXuatExcel()"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+      <button class="btn btn-primary" onclick="moFormThemMoi()"><i class="fa-solid fa-user-plus"></i> Thêm Nhân Viên</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-3"><div class="stat-card"><div class="stat-title">Tổng Nhân Sự</div><div class="stat-value text-primary" id="tongNV">0</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-title">Đang Làm Việc</div><div class="stat-value text-success" id="nvDangLam">0</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-title">Đã Nghỉ Việc</div><div class="stat-value text-secondary" id="nvDaNghi">0</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-title">Tổng Quỹ Lương CB</div><div class="stat-value text-warning" id="tongQuyLuong">0 ₫</div></div></div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-5">
+      <div class="input-group shadow-sm">
+        <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+        <input type="text" id="oTimKiem" class="form-control border-start-0" placeholder="Tìm theo mã, tên, SĐT, phòng ban..." onkeyup="thucHienLoc()">
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Mã NV</th><th>Họ Tên</th><th>Liên Hệ</th><th>Vị Trí</th><th class="text-center">Trạng Thái</th><th class="text-end">Lương CB</th><th class="text-center">Thao Tác</th></tr>
+      </thead>
+      <tbody id="bangNhanVien"><tr><td colspan="7" class="text-center">Đang tải dữ liệu...</td></tr></tbody>
+    </table>
+  </div>
+
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-body">
+    <h6 class="fw-bold mb-3 text-primary"><i class="fa-solid fa-shield-halved me-2"></i>Mô Tả Vai Trò & Phân Quyền</h6>
+    <table class="table table-borderless align-middle small">
+      <thead class="text-muted border-bottom"><tr><th>VAI TRÒ</th><th>MÔ TẢ QUYỀN HẠN</th></tr></thead>
+      <tbody>
+        <tr><td><div class="role-badge role-admin">Admin</div></td><td>Toàn quyền: Quản lý tất cả tính năng, tài khoản, nhân viên, doanh thu, cài đặt hệ thống.</td></tr>
+        <tr><td><div class="role-badge role-ketoan">Kế toán</div></td><td>Quản lý thu chi, công nợ, đơn hàng, khách hàng, báo cáo dòng tiền. Không chỉnh sửa hệ thống/nhân sự.</td></tr>
+        <tr><td><div class="role-badge role-kythuat">Kỹ thuật</div></td><td>Tạo/cập nhật đơn sửa chữa, xem sản phẩm, xuất kho linh kiện. Không xem báo cáo doanh thu tổng.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055; margin-top: 15px; margin-right: 15px;"></div>
+
+<!-- MODAL XÓA -->
+<div class="modal fade" id="modalXoaNV" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 450px;">
+    <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+      <div class="modal-body p-4">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i> Xóa Nhân Viên</h5>
+        <p class="text-dark mb-3" id="txtXoaNV_Message"></p>
+        <div class="p-3 mb-4" style="background-color: #fffbeb; border-radius: 8px; font-size: 13px; color: #92400e; border: 1px solid #fde68a;">
+          <i class="fa-solid fa-circle-exclamation me-1"></i> <strong>Lưu ý:</strong> Hành động này không thể hoàn tác.
+        </div>
+        <input type="hidden" id="xoaNV_maNV">
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" class="btn btn-danger px-4" id="btnXacNhanXoa" onclick="thucHienXoaNV()">Xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORT -->
+<div class="modal fade" id="modalImportExcel" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-body p-4"><div class="alert mb-4" style="background-color: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px;"><h6 class="fw-bold text-primary mb-2">Hướng dẫn Import:</h6><ul class="mb-3 text-dark" style="font-size: 14px;"><li>Cột "Họ Tên" và "SĐT" là bắt buộc. Hệ thống tự động bỏ qua nếu SĐT/Mã NV đã tồn tại.</li></ul><button class="btn btn-sm btn-primary" onclick="taiFileMau()">Tải file mẫu</button></div><div class="mb-3"><label class="form-label text-dark fw-bold">Chọn file Excel (.xlsx, .xls)</label><input class="form-control mb-2" type="file" id="fileImportExcelModal" accept=".xlsx, .xls"><button class="btn btn-light border btn-sm" onclick="xemTruocExcel()" id="btnXemTruoc">Xem trước</button></div><div id="previewTableContainer" class="mt-3"><p class="text-success fw-bold mb-1" id="previewMessage"></p><table class="table table-sm table-bordered table-striped" id="previewTable"><thead class="table-light"><tr><th>Mã NV</th><th>Họ Tên</th><th>SĐT</th><th>Chức Vụ</th><th>Lương CB</th></tr></thead><tbody id="previewBody"></tbody></table></div></div><div class="modal-footer d-flex justify-content-between bg-light border-0"><button type="button" class="btn btn-light border text-muted" onclick="xuLyXuatExcel()">Xuất danh sách hiện tại</button><div><button type="button" class="btn btn-light border me-2" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-success d-none" id="btnXacNhanImport" onclick="xacNhanImportExcel()"><i class="fa-solid fa-cloud-arrow-up"></i> Xác nhận Import</button></div></div></div></div></div>
+
+<!-- MODAL THÊM/SỬA NHÂN VIÊN (ĐÃ TÍCH HỢP CẤP TÀI KHOẢN) -->
+<div class="modal fade" id="modalThemNV" tabindex="-1">
+  <div class="modal-dialog modal-xl"> 
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalTitle"><i class="fa-solid fa-user-tie"></i> Thêm Nhân Viên</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body bg-light">
+        <form id="formThemNV">
+          <input type="hidden" id="nv_maNV_edit" value="">
+          
+          <div class="row">
+            <!-- CỘT TRÁI: THÔNG TIN NHÂN VIÊN -->
+            <div class="col-md-7">
+              <div class="card mb-3 border-0 shadow-sm">
+                <div class="card-body">
+                  <h6 class="fw-bold text-primary mb-3">1. Thông tin cá nhân</h6>
+                  <div class="row">
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Họ Tên *</label><input type="text" class="form-control" id="nv_hoTen"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Số Điện Thoại *</label><input type="text" class="form-control" id="nv_sdt"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Ngày Sinh</label><input type="text" class="form-control" id="nv_ngaySinh" placeholder="dd/mm/yyyy"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Email</label><input type="email" class="form-control" id="nv_email"></div>
+                    <div class="col-12"><label class="form-label text-muted small fw-bold mb-1">Địa Chỉ</label><input type="text" class="form-control" id="nv_diaChi"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                  <h6 class="fw-bold text-success mb-3">2. Công việc & Chế độ</h6>
+                  <div class="row">
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Phòng Ban</label><select class="form-select" id="nv_phongBan"><option value="Kinh doanh">Kinh doanh</option><option value="Kỹ thuật">Kỹ thuật</option><option value="Kế toán">Kế toán</option><option value="Kho">Kho</option><option value="Quản lý">Quản lý</option></select></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Chức Vụ</label><select class="form-select" id="nv_chucVu"><option value="Nhân viên">Nhân viên</option><option value="Trưởng nhóm">Trưởng nhóm</option><option value="Quản lý">Quản lý</option><option value="Thực tập sinh">Thực tập sinh</option></select></div>
+                    <div class="col-md-4 mb-3"><label class="form-label text-muted small fw-bold mb-1">Lương Cơ Bản (đ)</label><input type="number" class="form-control" id="nv_luongCB" value="0"></div>
+                    <div class="col-md-4 mb-3"><label class="form-label text-muted small fw-bold mb-1">Hoa Hồng (%)</label><input type="number" class="form-control" id="nv_hoaHong" value="0"></div>
+                    <div class="col-md-4 mb-3"><label class="form-label text-muted small fw-bold mb-1">Trạng Thái</label><select class="form-select border-primary fw-bold" id="nv_trangThai"><option value="Đang làm việc" class="text-success">Đang làm việc</option><option value="Thử việc" class="text-warning">Thử việc</option><option value="Nghỉ phép">Nghỉ phép</option><option value="Đã nghỉ việc" class="text-danger">Đã nghỉ việc</option></select></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Ngày Vào Làm</label><input type="text" class="form-control" id="nv_ngayVaoLam" placeholder="dd/mm/yyyy"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label text-muted small fw-bold mb-1">Ghi Chú</label><input type="text" class="form-control" id="nv_ghiChu"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CỘT PHẢI: TÀI KHOẢN -->
+            <div class="col-md-5">
+              <div class="card border-primary shadow-sm" style="border-radius: 10px;">
+                <div class="card-header bg-white border-bottom-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                  <span class="text-primary fw-bold" style="font-size: 14px;"><i class="fa-solid fa-key me-2"></i>Tài Khoản Đăng Nhập</span>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="nv_capTaiKhoan" onchange="toggleTaiKhoan()" style="cursor: pointer;">
+                    <label class="form-check-label text-primary" style="font-size: 12px;">Cấp tài khoản</label>
+                  </div>
+                </div>
+                <div class="card-body account-box disabled" id="khungTaiKhoan">
+                  <div class="row g-2">
+                    <div class="col-12 mb-2">
+                      <label class="small fw-bold mb-1">Username (Tên đăng nhập) <span class="text-danger">*</span></label>
+                      <input type="text" class="form-control" id="nv_username" placeholder="Nhập tên đăng nhập viết liền không dấu">
+                    </div>
+                    <div class="col-12 mb-2">
+                      <label class="small fw-bold mb-1">Mật khẩu <span class="text-danger">*</span></label>
+                      <input type="text" class="form-control" id="nv_password" placeholder="123456" value="123456">
+                    </div>
+                    <div class="col-12 mt-3">
+                      <label class="small fw-bold mb-1">Phân Quyền Vai Trò <span class="text-danger">*</span></label>
+                      <select class="form-select fw-bold border-primary" id="nv_vaitro" style="background-color: #f8fafc;">
+  <option value="Kỹ thuật" selected>Kỹ thuật (Sửa chữa, báo giá)</option>
+  <option value="Kế toán">Kế toán (Thu ngân, công nợ)</option>
+  <option value="Admin">Admin (Chủ cửa hàng)</option>
+</select>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer bg-white border-top-0">
+        <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary px-4 fw-bold" id="btnLuuNV" onclick="luuNhanVien()"><i class="fa-solid fa-floppy-disk me-1"></i> Lưu Hồ Sơ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalXemNV" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title"><i class="fa-solid fa-address-card"></i> Hồ Sơ Nhân Viên</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body bg-light" id="chiTietNoiDungNV"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button></div></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  let dsNhanVien = []; 
+  let mangDuLieuImport = []; 
+  let fpNgaySinh, fpNgayVaoLam; 
+
+  function formatTien(so) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(so || 0); }
+  
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toastEl = document.createElement('div'); toastEl.className = 'toast border-0 shadow-sm mb-2'; toastEl.setAttribute('role', 'alert'); toastEl.setAttribute('aria-live', 'assertive'); toastEl.setAttribute('aria-atomic', 'true'); toastEl.style.borderRadius = '6px';
+    let bgIcon = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-warning'); let icon = type === 'success' ? 'fa-check' : (type === 'error' ? 'fa-xmark' : 'fa-exclamation');
+    toastEl.innerHTML = `<div class="d-flex bg-white" style="border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"><div class="${bgIcon} text-white d-flex align-items-center justify-content-center" style="width: 45px; border-radius: 6px 0 0 6px;"><i class="fa-solid ${icon} fs-5"></i></div><div class="toast-body fw-bold text-dark px-3 py-2 d-flex align-items-center" style="font-size: 14px; flex-grow: 1;">${message}</div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" style="font-size: 10px;"></button></div>`;
+    container.appendChild(toastEl); new bootstrap.Toast(toastEl, { delay: 4000 }).show(); toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+  }
+
+  document.addEventListener("DOMContentLoaded", function() { 
+    taiDanhSach(); 
+
+    let configLich = {
+      locale: "vn",           
+      dateFormat: "Y-m-d",    
+      altInput: true,         
+      altFormat: "d/m/Y",     
+      allowInput: true        
+    };
+    fpNgaySinh = flatpickr("#nv_ngaySinh", configLich);
+    fpNgayVaoLam = flatpickr("#nv_ngayVaoLam", configLich);
+  });
+
+  // ================= TẢI & VẼ BẢNG =================
+  function taiDanhSach() {
+    document.getElementById('bangNhanVien').innerHTML = '<tr><td colspan="7" class="text-center"><div class="spinner-border text-primary"></div> Đang tải...</td></tr>';
+    google.script.run.withSuccessHandler(res => {
+      if(res.error) { showToast(res.error, "error"); return; }
+      dsNhanVien = res.data; capNhatThongKe(); thucHienLoc();
+    }).layDanhSachNhanVien();
+  }
+
+  function capNhatThongKe() {
+    let tongNV = dsNhanVien.length; let dangLam = 0; let daNghi = 0; let tongLuong = 0;
+    dsNhanVien.forEach(nv => {
+      let tt = nv[11] || ""; let luong = Number(nv[9]) || 0;
+      if (tt.includes("Đã nghỉ")) daNghi++; else { dangLam++; tongLuong += luong; }
+    });
+    document.getElementById('tongNV').innerText = tongNV; document.getElementById('nvDangLam').innerText = dangLam; 
+    document.getElementById('nvDaNghi').innerText = daNghi; document.getElementById('tongQuyLuong').innerText = formatTien(tongLuong);
+  }
+
+  function thucHienLoc() {
+    let tuKhoa = document.getElementById('oTimKiem').value.toLowerCase().trim();
+    let kq = dsNhanVien.filter(nv => {
+      return (nv[0]||"").toString().toLowerCase().includes(tuKhoa) || (nv[1]||"").toString().toLowerCase().includes(tuKhoa) || (nv[2]||"").toString().toLowerCase().includes(tuKhoa) || (nv[8]||"").toString().toLowerCase().includes(tuKhoa);
+    });
+    veBang(kq);
+  }
+
+  function veBang(mang) {
+    let html = "";
+    if(mang.length === 0) html = '<tr><td colspan="7" class="text-center text-muted">Không có dữ liệu.</td></tr>';
+    else {
+      mang.forEach(nv => {
+        let trangThai = nv[11] || "Đang làm việc";
+        let colorTT = trangThai.includes("Nghỉ") ? "bg-secondary" : (trangThai.includes("Thử") ? "bg-warning text-dark" : "bg-success");
+        let luongCB = formatTien(nv[9]);
+        let mRow = trangThai.includes("Đã nghỉ") ? 'style="opacity: 0.5; background-color: #f9fafb;"' : '';
+
+        html += `<tr ${mRow}>
+            <td class="text-muted fw-bold">${nv[0]}</td>
+            <td><div class="fw-bold text-primary">${nv[1]}</div></td>
+            <td><div><i class="fa-solid fa-phone text-muted" style="font-size:12px"></i> ${nv[2]}</div><small class="text-muted">${nv[3]}</small></td>
+            <td><div class="fw-bold text-dark">${nv[7]}</div><small class="text-muted"><i class="fa-solid fa-building"></i> ${nv[8]}</small></td>
+            <td class="text-center"><span class="badge ${colorTT} px-2 py-1" style="font-size: 11px;">${trangThai}</span></td>
+            <td class="text-end fw-bold text-dark">${luongCB}</td>
+            <td class="text-center">
+              <i class="fa-solid fa-eye action-icon text-info" title="Xem" onclick="xemNV('${nv[0]}')"></i> 
+              <i class="fa-solid fa-pen action-icon text-warning" title="Sửa" onclick="moFormSua('${nv[0]}')"></i> 
+              <i class="fa-solid fa-trash action-icon text-danger" title="Xóa" onclick="xoaNV('${nv[0]}', '${nv[1]}')"></i> 
+            </td>
+          </tr>`;
+      });
+    }
+    document.getElementById('bangNhanVien').innerHTML = html;
+  }
+
+  function formatDateForInput(dateStr) {
+    if (!dateStr) return "";
+    let d = new Date(dateStr); if (isNaN(d.getTime())) return "";
+    return d.toISOString().split('T')[0];
+  }
+
+  // ================= THAO TÁC FORM VÀ TÀI KHOẢN =================
+  function toggleTaiKhoan() {
+    let isChecked = document.getElementById('nv_capTaiKhoan').checked;
+    let khung = document.getElementById('khungTaiKhoan');
+    if(isChecked) {
+      khung.classList.remove('disabled');
+    } else {
+      khung.classList.add('disabled');
+      document.getElementById('nv_username').value = "";
+      document.getElementById('nv_password').value = "123456"; 
+    }
+  }
+
+  function moFormThemMoi() { 
+    document.getElementById('formThemNV').reset(); 
+    document.getElementById('nv_maNV_edit').value = ""; 
+    
+    fpNgaySinh.clear();
+    fpNgayVaoLam.clear();
+    
+    // Reset Form Tài Khoản
+    document.getElementById('nv_capTaiKhoan').checked = false;
+    toggleTaiKhoan();
+
+    document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-user-plus"></i> Thêm Nhân Viên'; 
+    new bootstrap.Modal(document.getElementById('modalThemNV')).show(); 
+  }
+
+  function moFormSua(maNV) { 
+    let nv = dsNhanVien.find(n => n[0] === maNV); if(!nv) return; 
+    document.getElementById('nv_maNV_edit').value = nv[0]; 
+    document.getElementById('nv_hoTen').value = nv[1] || ""; document.getElementById('nv_sdt').value = nv[2] || ""; 
+    document.getElementById('nv_email').value = nv[3] || ""; document.getElementById('nv_diaChi').value = nv[4] || ""; 
+    document.getElementById('nv_chucVu').value = nv[7] || "Nhân viên"; document.getElementById('nv_phongBan').value = nv[8] || "Kinh doanh"; 
+    document.getElementById('nv_luongCB').value = nv[9] || 0; document.getElementById('nv_hoaHong').value = nv[10] || 0; 
+    document.getElementById('nv_trangThai').value = nv[11] || "Đang làm việc"; document.getElementById('nv_ghiChu').value = nv[12] || ""; 
+    
+    fpNgaySinh.setDate(formatDateForInput(nv[5]));
+    fpNgayVaoLam.setDate(formatDateForInput(nv[6]));
+    
+    // Nạp dữ liệu tài khoản
+    let coTaiKhoan = nv[16] === true || nv[16] === "true" || nv[16] === "TRUE";
+    document.getElementById('nv_capTaiKhoan').checked = coTaiKhoan;
+    document.getElementById('nv_username').value = nv[13] || "";
+    document.getElementById('nv_password').value = nv[14] || "123456";
+document.getElementById('nv_vaitro').value = nv[15] || "Kỹ thuật";
+    toggleTaiKhoan(); 
+
+    document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-pen"></i> Cập Nhật Hồ Sơ'; 
+    new bootstrap.Modal(document.getElementById('modalThemNV')).show(); 
+  }
+
+  function luuNhanVien() {
+    const hoTen = document.getElementById('nv_hoTen').value; const sdt = document.getElementById('nv_sdt').value;
+    if(!hoTen || !sdt) { showToast("Vui lòng nhập Họ Tên và SĐT!", "warning"); return; }
+    
+    let isCapTK = document.getElementById('nv_capTaiKhoan').checked;
+    let user = document.getElementById('nv_username').value.trim();
+    let pass = document.getElementById('nv_password').value.trim();
+    
+    if (isCapTK && (user === "" || pass === "")) {
+        showToast("Vui lòng nhập Username và Mật khẩu khi cấp tài khoản!", "warning");
+        return;
+    }
+
+    const btn = document.getElementById('btnLuuNV'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang lưu...';
+    
+    let nSinh = document.getElementById('nv_ngaySinh').value; 
+    let nVaoLam = document.getElementById('nv_ngayVaoLam').value; 
+
+    const thongTin = { 
+      maNV: document.getElementById('nv_maNV_edit').value, hoTen: hoTen, sdt: sdt, email: document.getElementById('nv_email').value, 
+      diaChi: document.getElementById('nv_diaChi').value, ngaySinh: nSinh, ngayVaoLam: nVaoLam, 
+      chucVu: document.getElementById('nv_chucVu').value, phongBan: document.getElementById('nv_phongBan').value, 
+      luongCB: document.getElementById('nv_luongCB').value, hoaHong: document.getElementById('nv_hoaHong').value, 
+      trangThai: document.getElementById('nv_trangThai').value, ghiChu: document.getElementById('nv_ghiChu').value,
+      coTaiKhoan: isCapTK, username: isCapTK ? user : "", password: isCapTK ? pass : "", vaiTro: isCapTK ? document.getElementById('nv_vaitro').value : ""
+    };
+    
+    if(thongTin.maNV === "") google.script.run.withSuccessHandler(xuLySauKhiLuu).themNhanVien(thongTin); 
+    else google.script.run.withSuccessHandler(xuLySauKhiLuu).capNhatNhanVien(thongTin);
+  }
+
+  function xuLySauKhiLuu(kq) { showToast(kq, "success"); document.getElementById('btnLuuNV').disabled = false; document.getElementById('btnLuuNV').innerText = 'Lưu Hồ Sơ'; bootstrap.Modal.getInstance(document.getElementById('modalThemNV')).hide(); taiDanhSach(); }
+
+  // ================= XÓA, XEM, IMPORT, EXPORT =================
+  function xoaNV(ma, ten) { document.getElementById('txtXoaNV_Message').innerHTML = `Xóa nhân viên <strong>${ten}</strong> khỏi hệ thống?`; document.getElementById('xoaNV_maNV').value = ma; new bootstrap.Modal(document.getElementById('modalXoaNV')).show(); }
+  function thucHienXoaNV() { let ma = document.getElementById('xoaNV_maNV').value; let btn = document.getElementById('btnXacNhanXoa'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>...'; google.script.run.withSuccessHandler(res => { showToast(res, "success"); bootstrap.Modal.getInstance(document.getElementById('modalXoaNV')).hide(); btn.disabled = false; btn.innerText = 'Xóa'; taiDanhSach(); }).xoaNhanVien(ma); }
+
+  function xemNV(maNV) { 
+    let nv = dsNhanVien.find(n => n[0] === maNV); if(!nv) return; 
+    let tt = nv[11] || "Đang làm việc"; let colorTT = tt.includes("Nghỉ") ? "bg-secondary" : "bg-success";
+    let ngaySinh = formatDateForInput(nv[5]) ? new Date(nv[5]).toLocaleDateString('en-GB') : '...';
+    let ngayVaoLam = formatDateForInput(nv[6]) ? new Date(nv[6]).toLocaleDateString('en-GB') : '...';
+
+    let vaiTroHtml = '';
+    if(nv[16] === true || nv[16] === "true" || nv[16] === "TRUE") {
+      let vaitro = nv[15] || "Kỹ thuật";
+      let badgeClass = vaitro === 'Admin' ? 'role-admin' : (vaitro === 'Kế toán' ? 'role-ketoan' : 'role-kythuat');
+      vaiTroHtml = `<div class="role-badge ${badgeClass} mt-2 mx-auto">${vaitro}</div>`;
+    }
+
+    let html = `
+      <div class="row g-3">
+        <div class="col-md-12 text-center mb-2">
+          <h4 class="fw-bold text-primary mb-1">${nv[1]} <span class="badge ${colorTT} ms-2 align-middle" style="font-size: 12px;">${tt}</span></h4>
+          <p class="text-muted mb-0">${nv[7]} · Phân hệ: ${nv[8]}</p>
+          ${vaiTroHtml}
+        </div>
+        <div class="col-md-6"><div class="p-3 bg-white border rounded h-100 shadow-sm"><h6 class="fw-bold text-primary border-bottom pb-2"><i class="fa-solid fa-address-book me-2"></i>Liên hệ & Cá nhân</h6><p class="mb-1"><strong>Mã NV:</strong> ${nv[0]}</p><p class="mb-1"><strong>SĐT:</strong> ${nv[2]}</p><p class="mb-1"><strong>Email:</strong> ${nv[3] || '...'}</p><p class="mb-1"><strong>Ngày sinh:</strong> ${ngaySinh}</p><p class="mb-0"><strong>Địa chỉ:</strong> ${nv[4] || '...'}</p></div></div>
+        <div class="col-md-6"><div class="p-3 bg-white border rounded h-100 shadow-sm"><h6 class="fw-bold text-success border-bottom pb-2"><i class="fa-solid fa-wallet me-2"></i>Chế độ & Quản lý</h6><p class="mb-1"><strong>Ngày vào làm:</strong> ${ngayVaoLam}</p><p class="mb-1"><strong>Lương CB:</strong> <span class="text-danger fw-bold">${formatTien(nv[9])}</span></p><p class="mb-1"><strong>Hoa hồng:</strong> <span class="text-success fw-bold">${nv[10]||0}%</span></p><p class="mb-0"><strong>Ghi chú:</strong> ${nv[12] || '...'}</p></div></div>
+      </div>`; 
+    document.getElementById('chiTietNoiDungNV').innerHTML = html; new bootstrap.Modal(document.getElementById('modalXemNV')).show(); 
+  }
+
+  function xuLyXuatExcel() { if (dsNhanVien.length === 0) { showToast("Chưa có dữ liệu để xuất!", "warning"); return; } let dataXuat = dsNhanVien.map(n => ({ "Mã NV": n[0], "Họ Tên": n[1], "SĐT": n[2], "Email": n[3], "Địa Chỉ": n[4], "Ngày Sinh": n[5], "Ngày Vào Làm": n[6], "Chức Vụ": n[7], "Phòng Ban": n[8], "Lương CB": n[9], "Hoa Hồng": n[10], "Trạng Thái": n[11], "Ghi Chú": n[12], "Username": n[13], "Vai Trò": n[15] })); let worksheet = XLSX.utils.json_to_sheet(dataXuat); let workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, worksheet, "NhanVien"); XLSX.writeFile(workbook, `DanhSachNhanVien_${new Date().toISOString().slice(0, 10)}.xlsx`); }
+  function moFormImport() { document.getElementById('fileImportExcelModal').value = ""; document.getElementById('previewTableContainer').style.display = 'none'; document.getElementById('btnXacNhanImport').classList.add('d-none'); mangDuLieuImport = []; new bootstrap.Modal(document.getElementById('modalImportExcel')).show(); }
+  function taiFileMau() { let duLieuMau = [{ "Mã NV": "", "Họ Tên": "Trần Văn B", "SĐT": "0987654321", "Email": "b@congty.com", "Địa Chỉ": "Hà Nội", "Ngày Sinh": "15/05/1995", "Ngày Vào Làm": "01/01/2023", "Chức Vụ": "Nhân viên", "Phòng Ban": "Kinh doanh", "Lương CB": 8000000, "Hoa Hồng": 5, "Trạng Thái": "Đang làm việc", "Ghi Chú": "" }]; let worksheet = XLSX.utils.json_to_sheet(duLieuMau); let workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, worksheet, "MauImport"); XLSX.writeFile(workbook, "FileMau_ImportNhanVien.xlsx"); }
+  function xemTruocExcel() { let file = document.getElementById('fileImportExcelModal').files[0]; if (!file) { showToast("Vui lòng chọn file!", "warning"); return; } let btn = document.getElementById('btnXemTruoc'); btn.innerText = "Đang đọc..."; let reader = new FileReader(); reader.onload = function(e) { let data = new Uint8Array(e.target.result); let workbook = XLSX.read(data, {type: 'array'}); let sheet = workbook.Sheets[workbook.SheetNames[0]]; let excelData = XLSX.utils.sheet_to_json(sheet); btn.innerText = "Xem trước"; if (excelData.length === 0) return; mangDuLieuImport = excelData.map(row => ({ maNV: row["Mã NV"]||"", hoTen: row["Họ Tên"]||row["Tên"]||"", sdt: row["SĐT"]||row["Số Điện Thoại"]||"", email: row["Email"]||"", diaChi: row["Địa Chỉ"]||"", ngaySinh: row["Ngày Sinh"]||"", ngayVaoLam: row["Ngày Vào Làm"]||"", chucVu: row["Chức Vụ"]||"Nhân viên", phongBan: row["Phòng Ban"]||"Chưa phân bổ", luongCB: row["Lương CB"]||row["Lương Cơ Bản"]||0, hoaHong: row["Hoa Hồng"]||0, trangThai: row["Trạng Thái"]||"Đang làm việc", ghiChu: row["Ghi Chú"]||"" })).filter(n => n.hoTen && n.sdt); if(mangDuLieuImport.length===0) { showToast("File thiếu cột Họ Tên và SĐT", "error"); return; } let tbodyHtml = ""; mangDuLieuImport.forEach(n => { tbodyHtml += `<tr><td class="text-muted">${n.maNV||'<small>Tự tạo</small>'}</td><td class="fw-bold">${n.hoTen}</td><td>${n.sdt}</td><td>${n.chucVu}</td><td class="text-danger fw-bold">${formatTien(n.luongCB)}</td></tr>`; }); document.getElementById('previewBody').innerHTML = tbodyHtml; document.getElementById('previewMessage').innerText = `Tìm thấy ${mangDuLieuImport.length} nhân viên.`; document.getElementById('previewTableContainer').style.display = 'block'; document.getElementById('btnXacNhanImport').classList.remove('d-none'); }; reader.readAsArrayBuffer(file); }
+  function xacNhanImportExcel() { if(mangDuLieuImport.length === 0) return; let btn = document.getElementById('btnXacNhanImport'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>...'; google.script.run.withSuccessHandler(res => { showToast(res, "success"); bootstrap.Modal.getInstance(document.getElementById('modalImportExcel')).hide(); btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Xác nhận Import'; taiDanhSach(); }).nhapNhanVienTuExcel(mangDuLieuImport); }
+</script>
+</body>
+</html>

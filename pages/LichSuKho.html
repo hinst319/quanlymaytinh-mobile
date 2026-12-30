@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <script src="../bridge.js"></script>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background-color: #f4f6f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; }
+    .card-main { background: #ffffff; border-radius: 16px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+    .search-input { border-radius: 30px 0 0 30px; padding: 12px 20px; border: 2px solid #0d6efd; border-right: none; font-weight: bold; color: #0d6efd;}
+    .search-input:focus { box-shadow: none; border-color: #0d6efd; }
+    .search-btn { border-radius: 0 30px 30px 0; padding: 12px 25px; font-weight: bold; }
+    .filter-select { border-radius: 10px; padding: 12px 15px; border: 2px solid #0d6efd; font-weight: bold; color: #0d6efd; cursor: pointer;}
+    .table thead th { background: #f8fafc; font-size: 13px; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; white-space: nowrap;}
+    .table tbody td { font-size: 14px; vertical-align: middle; color: #1e293b; }
+    .badge-nguon { font-size: 11px; padding: 5px 10px; border-radius: 6px; font-weight: 700; }
+
+    /* TỐI ƯU MOBILE CHO LỊCH SỬ XUẤT KHO */
+    @media (max-width: 768px) {
+      body {
+        padding: 12px 10px 32px 10px !important;
+      }
+
+      .container-fluid > .d-flex.justify-content-between.align-items-center.mb-4 {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+      }
+
+      .container-fluid > .d-flex.justify-content-between.align-items-center.mb-4 h3 {
+        font-size: 19px;
+      }
+
+      .card-main .card-body.p-4 {
+        padding: 14px !important;
+      }
+
+      #tongSoLuong {
+        text-align: left !important;
+        font-size: 16px;
+      }
+
+      #khungKetQua .card-body.p-4 {
+        padding: 10px !important;
+      }
+
+      #khungKetQua .table-responsive {
+        overflow-x: visible;
+      }
+
+      #khungKetQua table.table,
+      #khungKetQua table.table tbody {
+        display: block;
+        width: 100%;
+      }
+
+      #khungKetQua table.table thead {
+        display: none;
+      }
+
+      #khungKetQua table.table tr {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+
+      #khungKetQua table.table td {
+        display: block;
+        padding: 3px 0 !important;
+        border: none !important;
+        text-align: left !important;
+      }
+
+      #khungKetQua table.table td:nth-child(1),
+      #khungKetQua table.table td:nth-child(2),
+      #khungKetQua table.table td:nth-child(4) {
+        display: inline-block;
+        margin-right: 8px;
+        margin-bottom: 4px;
+      }
+
+      #khungKetQua table.table td:nth-child(6),
+      #khungKetQua table.table td:nth-child(7) {
+        display: inline-block;
+        margin-right: 14px;
+        margin-top: 6px;
+        font-size: 15px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Lịch Sử Xuất Kho Linh Kiện</h3>
+      <p class="text-muted m-0">Tra cứu chính xác linh kiện đã lắp hoặc bán cho khách nào</p>
+    </div>
+    <button class="btn btn-light border shadow-sm fw-bold" onclick="taiDuLieuTuDau()"><i class="fa-solid fa-rotate-right me-1"></i> Làm Mới</button>
+  </div>
+
+  <div class="card card-main mb-4">
+    <div class="card-body p-4">
+      <div class="row align-items-center g-3">
+        <div class="col-md-6">
+          <div class="input-group shadow-sm">
+            <span class="input-group-text bg-white border-primary text-primary" style="border-radius: 30px 0 0 30px; border-right: none;"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <input type="text" id="oTimKiemLK" class="form-control border-primary" style="border-radius: 0 30px 30px 0; border-left: none;" placeholder="Tìm tên linh kiện, mã đơn, khách hàng..." onkeyup="thucHienLoc()">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select filter-select shadow-sm" id="oLocThang" onchange="thucHienLoc()">
+            <option value="tatca">♾️ Tất cả thời gian</option>
+            <option value="thangnay" selected>🗓️ Tháng này</option>
+            <option value="thangtruoc">⏮️ Tháng trước</option>
+          </select>
+        </div>
+        <div class="col-md-3 text-end">
+            <h5 class="fw-bold text-success m-0" id="tongSoLuong">Tổng xuất: 0</h5>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-main" id="khungKetQua">
+    <div class="card-body p-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Ngày Xuất</th>
+              <th>Mã Đơn</th>
+              <th>Tên Linh Kiện</th>
+              <th class="text-center">Loại Đơn</th>
+              <th>Khách Hàng</th>
+              <th class="text-center">Số Lượng</th>
+              <th class="text-end">Đơn Giá</th>
+            </tr>
+          </thead>
+          <tbody id="bangLichSu">
+            <tr><td colspan="7" class="text-center py-5 text-muted"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải toàn bộ dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const fmt = n => new Intl.NumberFormat('vi-VN').format(n || 0) + " ₫";
+  let duLieuGoc = [];
+
+  // Khi tải trang xong, tự động gọi dữ liệu luôn
+  document.addEventListener("DOMContentLoaded", function() {
+      taiDuLieuTuDau();
+  });
+
+  function parseDateJS(dateStr) {
+      if (!dateStr) return 0;
+      let d = new Date(dateStr);
+      if (!isNaN(d.getTime()) && String(dateStr).includes('T')) return d.getTime();
+      let s = String(dateStr).trim();
+      let m = s.match(/\d+/g);
+      if (!m || m.length < 3) return 0;
+      if (s.includes(':') && s.includes('/') && m.length >= 5) return new Date(m[4], m[3] - 1, m[2], m[0], m[1]).getTime(); 
+      if (s.includes('/') && m.length >= 3) return new Date(m[2], m[1] - 1, m[0]).getTime(); 
+      if (!isNaN(d.getTime())) return d.getTime();
+      return 0;
+  }
+
+  function taiDuLieuTuDau() {
+      document.getElementById('bangLichSu').innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang nạp dữ liệu...</td></tr>';
+      
+      google.script.run.withSuccessHandler(function(res) {
+          if (res.success) {
+              duLieuGoc = res.data;
+              thucHienLoc(); // Nạp xong thì chạy lệnh lọc (mặc định đang chọn Tháng này)
+          } else {
+              alert("Lỗi: " + res.message);
+          }
+      }).layToanBoLichSuXuatKho();
+  }
+
+  function thucHienLoc() {
+      let tuKhoa = (document.getElementById('oTimKiemLK').value || "").trim().toLowerCase();
+      let loaiLocThang = document.getElementById('oLocThang').value;
+      
+      let now = new Date();
+      let start = 0, end = Infinity;
+
+      if (loaiLocThang === 'thangnay') {
+          start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+          end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).getTime();
+      } else if (loaiLocThang === 'thangtruoc') {
+          start = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+          end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).getTime();
+      }
+
+      let ketQua = duLieuGoc.filter(r => {
+          // Lọc từ khóa
+          let matchTuKhoa = true;
+          if (tuKhoa !== "") {
+              matchTuKhoa = (r.tenLK || "").toLowerCase().includes(tuKhoa) || 
+                            (r.maDon || "").toLowerCase().includes(tuKhoa) || 
+                            (r.khachHang || "").toLowerCase().includes(tuKhoa) ||
+                            (r.sdt || "").toLowerCase().includes(tuKhoa);
+          }
+
+          // Lọc thời gian
+          let matchThoiGian = true;
+          if (loaiLocThang !== 'tatca') {
+              let tTime = parseDateJS(r.ngay);
+              matchThoiGian = (tTime >= start && tTime <= end);
+          }
+
+          return matchTuKhoa && matchThoiGian;
+      });
+
+      veBangLichSu(ketQua);
+  }
+
+  function veBangLichSu(mang) {
+      let html = "";
+      let tongSL = 0;
+
+      if (mang.length === 0) {
+          html = '<tr><td colspan="7" class="text-center py-5 fw-bold text-danger">Không có dữ liệu phù hợp!</td></tr>';
+      } else {
+          mang.forEach(r => {
+              tongSL += r.soLuong;
+              
+              let bgNguon = r.nguon === "Bán lẻ" ? "bg-info-subtle text-info border border-info" : "bg-warning-subtle text-warning border border-warning";
+              let iconNguon = r.nguon === "Bán lẻ" ? "fa-cart-shopping" : "fa-screwdriver-wrench";
+              
+              let giaHienThi = r.giaBan === -1 ? `<span class="text-muted fst-italic small">Gộp trong phí sửa</span>` : `<span class="fw-bold text-success">${fmt(r.giaBan)}</span>`;
+
+              html += `<tr>
+                  <td class="text-muted fw-bold small">${r.ngay}</td>
+                  <td class="fw-bold text-dark">${r.maDon}</td>
+                  <td class="text-primary fw-bold">${r.tenLK}</td>
+                  <td class="text-center"><span class="badge badge-nguon ${bgNguon}"><i class="fa-solid ${iconNguon} me-1"></i>${r.nguon}</span></td>
+                  <td>
+                    <div class="fw-bold text-dark">${r.khachHang}</div>
+                    <div class="text-muted small"><i class="fa-solid fa-phone me-1"></i>${r.sdt || '---'}</div>
+                  </td>
+                  <td class="text-center fw-bold fs-5 text-danger">${r.soLuong}</td>
+                  <td class="text-end">${giaHienThi}</td>
+              </tr>`;
+          });
+      }
+      document.getElementById('tongSoLuong').innerText = `Tổng xuất: ${new Intl.NumberFormat('vi-VN').format(tongSL)} món`;
+      document.getElementById('bangLichSu').innerHTML = html;
+  }
+</script>
+</body>
+</html>

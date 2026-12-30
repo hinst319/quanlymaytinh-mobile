@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="../bridge.js"></script>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', sans-serif; }
+    .wrapper { padding: 20px; }
+    .card-stat { background: white; border-radius: 10px; padding: 15px; border: 1px solid #e2e8f0; border-left: 4px solid #0d6efd; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .card-stat.green { border-left-color: #10b981; }
+    .table-wrapper { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow-x: auto; }
+    .suggest-box { position: absolute; z-index: 1000; background: white; width: 100%; max-height: 250px; overflow-y: auto; border: 1px solid #0d6efd; border-radius: 0 0 8px 8px; display: none; box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+    .suggest-item { padding: 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 13px; transition: 0.2s; }
+    .suggest-item:hover { background-color: #eff6ff; }
+    table th { white-space: nowrap; font-size: 13px; background-color: #f8f9fa !important; }
+    table td { font-size: 13px; vertical-align: middle; }
+    .action-btns .btn { padding: 4px 8px; font-size: 12px; }
+  
+
+    /* TỐI ƯU MOBILE CHO NHẬP HÀNG */
+    @media (max-width: 768px) {
+      .wrapper {
+        padding: 14px 10px 32px 10px !important;
+      }
+
+      .wrapper > .d-flex.justify-content-between.align-items-center {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+      }
+
+      .wrapper > .d-flex.justify-content-between.align-items-center h4 {
+        font-size: 18px;
+      }
+
+      .wrapper > .d-flex.justify-content-between.align-items-center > div:last-child {
+        width: 100%;
+        display: flex;
+        gap: 8px;
+      }
+
+      .wrapper > .d-flex.justify-content-between.align-items-center > div:last-child .btn {
+        flex: 1;
+        margin-right: 0 !important;
+        font-size: 13px;
+        padding: 9px 10px;
+      }
+
+      .card-stat {
+        padding: 13px 14px;
+      }
+
+      .card-stat h4 {
+        font-size: 19px;
+        margin-bottom: 0;
+      }
+
+      .table-wrapper {
+        background: transparent;
+        box-shadow: none;
+        padding: 0;
+        overflow-x: visible;
+      }
+
+      .table-wrapper table.table,
+      .table-wrapper table.table tbody {
+        display: block;
+        width: 100%;
+      }
+
+      .table-wrapper table.table thead {
+        display: none;
+      }
+
+      .table-wrapper table.table tr {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+
+      .table-wrapper table.table td {
+        display: block;
+        padding: 3px 0 !important;
+        border: none !important;
+        text-align: left !important;
+      }
+
+      .table-wrapper table.table td:nth-child(1) {
+        font-size: 14px;
+        border-bottom: 1px dashed #e2e8f0 !important;
+        padding-bottom: 6px !important;
+        margin-bottom: 6px;
+      }
+
+      .table-wrapper table.table td:nth-child(7),
+      .table-wrapper table.table td:nth-child(8),
+      .table-wrapper table.table td:nth-child(9),
+      .table-wrapper table.table td:nth-child(10) {
+        display: inline-block;
+        margin-right: 12px;
+        margin-top: 4px;
+      }
+
+      .table-wrapper table.table td:last-child {
+        border-top: 1px dashed #e2e8f0 !important;
+        margin-top: 8px;
+        padding-top: 10px !important;
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .action-btns .btn {
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+
+      #modalNhapHang .modal-dialog {
+        margin: 8px;
+      }
+
+      #modalNhapHang .modal-body .row.g-3 > .col-md-8,
+      #modalNhapHang .modal-body .row.g-3 > .col-md-4 {
+        width: 100%;
+      }
+
+      #modalNhapHang .table {
+        font-size: 12px !important;
+      }
+
+      #modalNhapHang .modal-footer .btn {
+        flex: 1;
+        padding: 10px;
+      }
+    }
+  
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold m-0"><i class="fa-solid fa-boxes-packing text-primary me-2"></i>LỊCH SỬ NHẬP HÀNG</h4>
+    <div>
+      <button class="btn btn-light border me-2" onclick="khoiTaoDuLieu()"><i class="fa-solid fa-sync"></i> Tải lại</button>
+      <button class="btn btn-primary fw-bold" onclick="moFormNhap()"><i class="fa-solid fa-plus"></i> TẠO PHIẾU NHẬP MỚI</button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6"><div class="card-stat"><h6>Tổng Số Dòng Linh Kiện</h6><h4 class="fw-bold text-primary" id="stat_tongPhieu">0</h4></div></div>
+    <div class="col-md-6"><div class="card-stat green"><h6>Tổng Tiền Nhập (Thực tế)</h6><h4 class="fw-bold text-success" id="stat_tongDaTra">0 ₫</h4></div></div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table table-hover align-middle border">
+      <thead class="text-center">
+        <tr>
+          <th>Mã Phiếu</th><th>Tên LK</th><th>Mã LK</th><th>Lô Hàng</th><th>Ngày Nhập</th>
+          <th>Nhà Cung Cấp</th><th>SL</th><th class="text-end">Giá Nhập</th>
+          <th class="text-end">Đã thanh toán</th><th class="text-end">Còn nợ</th>
+          <th>P.Thức</th><th>Thao Tác</th>
+        </tr>
+      </thead>
+      <tbody id="bangNhapHang">
+        <tr><td colspan="12" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> Đang kết nối dữ liệu...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="modalThanhToanNo" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-success">
+      <div class="modal-header bg-success text-white">
+        <h5 class="fw-bold m-0"><i class="fa-solid fa-money-bill-wave"></i> Thanh Toán Tiền Nợ</h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pay_maPhieu">
+        <input type="hidden" id="pay_maLK">
+        <div class="mb-3">
+            <p class="mb-1 text-muted small">Thông tin phiếu:</p>
+            <h6 class="fw-bold text-primary" id="pay_phieuText"></h6>
+            <h6 class="fw-bold" id="pay_lkText"></h6>
+        </div>
+        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+            <span class="fw-bold text-muted">Số tiền đang nợ:</span>
+            <b class="text-danger fs-5" id="pay_conNoText">0 ₫</b>
+        </div>
+        <div class="mb-3">
+          <label class="fw-bold small text-success mb-2">Nhập số tiền muốn trả thêm lần này:</label>
+          <input type="text" class="form-control fw-bold text-end text-success fs-4" id="pay_soTien" placeholder="0" onkeyup="formatTienInput(this)">
+          <div id="goiYSoTien_Pay" class="d-flex flex-wrap gap-2 mt-2"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+        <button class="btn btn-success fw-bold" onclick="xuLyThanhToanNo()">XÁC NHẬN TRẢ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalNhapHang" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white"><h5 class="fw-bold m-0">Lập Phiếu Nhập Hàng</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body bg-light">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <label class="fw-bold text-primary mb-2">Thêm linh kiện vào phiếu</label>
+                <div class="position-relative mb-3">
+                  <input type="text" class="form-control border-primary" id="timLKNhap" placeholder="Gõ tên hoặc mã linh kiện..." autocomplete="off" oninput="timLinhKien(this.value)">
+                  <div id="boxGoiYLK" class="suggest-box"></div>
+                </div>
+                <table class="table table-bordered table-sm align-middle text-center" style="font-size: 13px;">
+                  <thead class="table-light"><tr><th>Tên Linh Kiện</th><th>Giá Nhập</th><th>Giá Bán</th><th>SL</th><th>Thành Tiền</th><th>Xóa</th></tr></thead>
+                  <tbody id="bangLKChon"><tr><td colspan="6" class="text-muted text-center py-3">Chưa có linh kiện được chọn</td></tr></tbody>
+                </table>
+            </div></div>
+          </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body bg-white rounded">
+                <!-- THÊM VIỀN ĐỎ BÁO HIỆU BẮT BUỘC -->
+                <label class="small fw-bold mb-1 text-danger">Nhà Cung Cấp (*)</label>
+                <select class="form-select mb-3 border-danger" id="pn_ncc"></select>
+                
+                <label class="small fw-bold mb-1">Ngày Nhập</label>
+                <input type="text" class="form-control mb-3" id="pn_ngay">
+                
+                <div class="d-flex justify-content-between mb-2"><span class="fw-bold">Tiền hàng:</span><span id="pn_tienHang">0 ₫</span></div>
+                <div class="d-flex justify-content-between align-items-center mb-2"><span class="fw-bold">VAT (%):</span><input type="number" class="form-control form-control-sm text-end w-25" id="pn_vat" value="0" oninput="tinhToanPhieuNhap()"></div>
+                <div class="d-flex justify-content-between mb-3"><span class="fw-bold text-danger fs-5">TỔNG CỘNG:</span><span class="fw-bold text-danger fs-5" id="pn_tongCong">0 ₫</span></div>
+                
+                <!-- THÊM SỰ KIỆN onchange ĐỂ BẮT HÀNH ĐỘNG ẨN/HIỆN -->
+                <label class="small fw-bold mb-1">Phương thức</label>
+                <select class="form-select form-select-sm mb-3" id="pn_phuongThuc" onchange="thayDoiPhuongThuc()">
+                  <option value="Chuyển khoản">Chuyển khoản</option>
+                  <option value="Tiền mặt">Tiền mặt</option>
+                  <option value="Ghi nợ 100%">Ghi nợ 100%</option>
+                  <option value="Trả trước 1 ít">Trả trước 1 ít</option>
+                </select>
+
+                <!-- KHUNG NHẬP TIỀN BỊ ẨN MẶC ĐỊNH (display: none) -->
+                <div id="box_NhapTienTraTruoc" style="display: none;">
+                  <label class="small fw-bold text-success mb-1">Số tiền trả trước</label>
+                  <input type="text" class="form-control text-success fw-bold text-end border-success mb-1" id="pn_daTra" value="0" onkeyup="formatTienInput(this)">
+                  <div id="goiYSoTien_Nhap" class="d-flex flex-wrap gap-2 mb-3"></div>
+                </div>
+                <textarea class="form-control form-control-sm" id="pn_ghiChu" rows="2" placeholder="Ghi chú thêm..."></textarea>
+            </div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary fw-bold" id="btnLuuPN" onclick="luuPhieuNhap()">XUẤT PHIẾU</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalSuaPhieu" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning"><h5 class="fw-bold m-0"><i class="fa-solid fa-pen"></i> Chỉnh Sửa Thông Tin</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="edit_maPhieu"><input type="hidden" id="edit_maLK">
+        <div class="mb-3"><label class="fw-bold small">Tên Linh Kiện</label><input type="text" class="form-control fw-bold" id="edit_tenLK" disabled></div>
+        <div class="row mb-3">
+          <div class="col-4"><label class="fw-bold small text-primary">Số Lượng</label><input type="number" class="form-control fw-bold" id="edit_sl"></div>
+          <div class="col-8">
+            <label class="fw-bold small text-success">Giá Nhập</label>
+            <input type="text" class="form-control fw-bold text-success" id="edit_giaNhap" onkeyup="formatTienInput(this)">
+            <div id="goiYSoTien_Edit" class="d-flex flex-wrap gap-1 mt-2"></div>
+          </div>
+        <div class="mb-3"><label class="fw-bold small">Nhà Cung Cấp</label><input type="text" class="form-control" id="edit_ncc"></div>
+        <div class="mb-3">
+          <label class="fw-bold small">Phương Thức</label>
+          <select class="form-select" id="edit_pThuc">
+            <option value="Chuyển khoản">Chuyển khoản</option>
+            <option value="Tiền mặt">Tiền mặt</option>
+            <option value="Ghi nợ">Ghi nợ</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button class="btn btn-warning fw-bold" onclick="luuSuaPhieu()">LƯU THAY ĐỔI</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalChiTietPN" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-secondary text-white"><h5 class="m-0">Chi Tiết</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body" id="boxChiTietPN"></div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  let dsNhap = []; let khoGoc = []; let gioHang = [];
+  function formatTien(n) { return new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'}).format(n||0); }
+
+  document.addEventListener("DOMContentLoaded", () => { flatpickr("#pn_ngay", { dateFormat: "d/m/Y", defaultDate: "today" }); khoiTaoDuLieu(); });
+
+  function khoiTaoDuLieu() {
+      document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center py-4">Đang tải dữ liệu...</td></tr>';
+      google.script.run.withSuccessHandler(res => {
+          if(res && res.data && res.data.length > 0) { dsNhap = res.data; veBangLichSuNhap(); } 
+          else { document.getElementById('stat_tongPhieu').innerText = "0"; document.getElementById('stat_tongDaTra').innerText = "0 ₫"; document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center py-4">Chưa có dữ liệu</td></tr>'; }
+      }).layDanhSachNhapHang();
+
+     
+      google.script.run.withSuccessHandler(res => { if(res.success) khoGoc = res.dsSP || []; }).layTatCaDuLieuKho();
+      
+      // SỬA ĐOẠN NÀY ĐỂ TẠO LỰA CHỌN BẮT BUỘC
+      google.script.run.withSuccessHandler(res => {
+          let html = '<option value="">-- Bắt buộc chọn NCC --</option>'; 
+          html += '<option value="Khách Lẻ">Khách Lẻ</option>';
+          (res.data||[]).forEach(ncc => { html += `<option value="${ncc[1]}">${ncc[1]}</option>`; });
+          document.getElementById('pn_ncc').innerHTML = html;
+      }).layDanhSachNCC();
+  }
+
+  function veBangLichSuNhap() {
+    let h = ""; let tTien = 0;
+    dsNhap.forEach((pn, idx) => {
+      let thanhTien = Number(pn[8]) || 0;
+      let vat = Number(pn[9]) || 0;
+      let daThanhToan = Number(pn[10]) || 0;
+      
+      let tongSauThue = thanhTien + (thanhTien * vat / 100);
+      let conNo = tongSauThue - daThanhToan;
+
+      let giaNhap = Number(pn[7]) || 0;
+      let sl = Number(pn[6]) || 0;
+      tTien += (giaNhap * sl);
+
+      // Nếu còn nợ thì mới hiện nút thanh toán
+      let btnThanhToan = "";
+      if (conNo > 0) {
+        btnThanhToan = `<button class="btn btn-outline-success" onclick="moFormThanhToan(${idx}, ${conNo})" title="Trả nợ"><i class="fa-solid fa-hand-holding-dollar"></i></button>`;
+      }
+
+      h += `<tr>
+        <td class="text-center fw-bold text-primary">${pn[0]}</td>
+        <td><b>${pn[1]}</b></td>
+        <td class="text-center">${pn[2]}</td>
+        <td class="text-center text-muted small">${pn[3]}</td>
+        <td class="text-center">${pn[4]}</td>
+        <td>${pn[5]}</td>
+        <td class="text-center fw-bold text-primary">${sl}</td>
+        <td class="text-end fw-bold text-success">${formatTien(giaNhap)}</td>
+        <td class="text-end fw-bold text-dark">${formatTien(daThanhToan)}</td>
+        <td class="text-end fw-bold ${conNo > 0 ? 'text-danger' : 'text-muted'}">${formatTien(conNo)}</td>
+        <td class="text-center"><span class="badge bg-light text-dark border">${pn[11]}</span></td>
+        <td class="text-center action-btns">
+          <button class="btn btn-outline-dark" onclick="xemChiTiet(${idx})" title="Xem Hóa Đơn"><i class="fa-solid fa-file-invoice"></i></button>
+          ${btnThanhToan}
+          <button class="btn btn-outline-warning" onclick="moFormSua(${idx})" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-outline-danger" onclick="xoaDong('${pn[0]}', '${pn[2]}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`;
+    });
+    document.getElementById('stat_tongPhieu').innerText = dsNhap.length;
+    document.getElementById('stat_tongDaTra').innerText = formatTien(tTien);
+    document.getElementById('bangNhapHang').innerHTML = h;
+  }
+
+  // --- CHỨC NĂNG THANH TOÁN NỢ ---
+// --- CHỨC NĂNG THANH TOÁN NỢ ĐÃ FIX ---
+  function moFormThanhToan(idx, conNo) {
+    let pn = dsNhap[idx];
+    document.getElementById('pay_maPhieu').value = pn[0];
+    document.getElementById('pay_maLK').value = pn[2];
+    document.getElementById('pay_phieuText').innerText = pn[0];
+    document.getElementById('pay_lkText').innerText = pn[1];
+    document.getElementById('pay_conNoText').innerText = formatTien(conNo);
+    
+    document.getElementById('pay_soTien').value = new Intl.NumberFormat('vi-VN').format(conNo); 
+    new bootstrap.Modal(document.getElementById('modalThanhToanNo')).show();
+  }
+
+  function xuLyThanhToanNo() {
+    let payload = {
+        maPhieu: document.getElementById('pay_maPhieu').value,
+        maLK: document.getElementById('pay_maLK').value,
+        soTienTra: parseTienInput(document.getElementById('pay_soTien').value) || 0
+    };
+
+    if (payload.soTienTra <= 0) return alert("Vui lòng nhập số tiền hợp lệ!");
+
+    document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-success py-4"><span class="spinner-border spinner-border-sm"></span> Đang xử lý thanh toán...</td></tr>';
+    bootstrap.Modal.getInstance(document.getElementById('modalThanhToanNo')).hide();
+
+    google.script.run.withSuccessHandler(res => {
+        alert(res); khoiTaoDuLieu();
+    }).thanhToanNo(JSON.stringify(payload));
+  }
+
+  // --- GIAO DIỆN XEM CHI TIẾT (HÓA ĐƠN CŨ) ---
+// --- GIAO DIỆN XEM CHI TIẾT (HÓA ĐƠN XỊN SÒ) ---
+  function xemChiTiet(idx) {
+    let pn = dsNhap[idx];
+    // Các cột: [8]Thành tiền, [9]VAT, [10]Đã trả, [11]Phương thức, [12]Ghi chú
+    let thanhTien = Number(pn[8]) || 0;
+    let vat = Number(pn[9]) || 0;
+    let tienVat = thanhTien * vat / 100;
+    let tongSauThue = thanhTien + tienVat;
+    let daThanhToan = Number(pn[10]) || 0;
+    let conNo = tongSauThue - daThanhToan;
+
+    let html = `
+    <div class="row mb-3 border-bottom pb-3">
+        <div class="col-6">
+            <p class="mb-1 text-muted">Mã Phiếu: <b class="text-dark">${pn[0]}</b></p>
+            <p class="mb-1 text-muted">Ngày Nhập: <b class="text-dark">${pn[4]}</b></p>
+        </div>
+        <div class="col-6 text-end">
+            <p class="mb-1 text-muted">Nhà Cung Cấp:</p>
+            <h6 class="fw-bold text-primary">${pn[5]}</h6>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Tên Linh Kiện</th>
+                    <th>Mã LK / Lô Hàng</th>
+                    <th>Giá Nhập</th>
+                    <th>SL</th>
+                    <th>Thành Tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><b class="text-primary">${pn[1]}</b></td>
+                    <td class="text-center">${pn[2]}<br><small class="text-muted">${pn[3]}</small></td>
+                    <td class="text-end">${formatTien(pn[7])}</td>
+                    <td class="text-center fw-bold">${pn[6]}</td>
+                    <td class="text-end fw-bold text-danger">${formatTien(thanhTien)}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-end bg-white p-3 border rounded mt-3 shadow-sm">
+        <div style="width: 350px;">
+            <div class="d-flex justify-content-between mb-1 text-muted">
+                <span>Cộng tiền hàng:</span>
+                <b>${formatTien(thanhTien)}</b>
+            </div>
+            <div class="d-flex justify-content-between mb-1 text-muted">
+                <span>Thuế VAT (${vat}%):</span>
+                <b>${formatTien(tienVat)}</b>
+            </div>
+            <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
+                <span>Tổng thanh toán:</span>
+                <b class="text-danger fs-5">${formatTien(tongSauThue)}</b>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+                <span>Đã trả NCC (<span class="text-primary">${pn[11]}</span>):</span>
+                <b class="text-success">${formatTien(daThanhToan)}</b>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>Còn nợ phiếu:</span>
+                <b class="${conNo > 0 ? 'text-warning' : 'text-muted'}">${formatTien(conNo)}</b>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 p-2 bg-light border rounded">
+        <p class="mb-0 text-muted fst-italic small">
+            <i class="fa-solid fa-pen-to-square"></i> Ghi chú: ${pn[12] || 'Không có ghi chú'}
+        </p>
+    </div>`;
+    
+    document.getElementById('boxChiTietPN').innerHTML = html;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalChiTietPN')).show();
+  }
+function moFormSua(idx) {
+    let pn = dsNhap[idx];
+    document.getElementById('edit_maPhieu').value = pn[0]; 
+    document.getElementById('edit_maLK').value = pn[2]; 
+    document.getElementById('edit_tenLK').value = pn[1]; 
+    document.getElementById('edit_ncc').value = pn[5]; 
+    document.getElementById('edit_sl').value = pn[6]; 
+    document.getElementById('edit_giaNhap').value = new Intl.NumberFormat('vi-VN').format(pn[7]); 
+    document.getElementById('edit_pThuc').value = pn[11]; 
+    new bootstrap.Modal(document.getElementById('modalSuaPhieu')).show();
+  }
+
+  function luuSuaPhieu() {
+    let payload = { 
+        maPhieu: document.getElementById('edit_maPhieu').value, 
+        maLK: document.getElementById('edit_maLK').value, 
+        sl: document.getElementById('edit_sl').value, 
+        giaNhap: parseTienInput(document.getElementById('edit_giaNhap').value), 
+        ncc: document.getElementById('edit_ncc').value, 
+        pThuc: document.getElementById('edit_pThuc').value 
+    };
+    document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-warning py-4">Đang xử lý...</td></tr>';
+    bootstrap.Modal.getInstance(document.getElementById('modalSuaPhieu')).hide();
+    google.script.run.withSuccessHandler(res => { alert(res); khoiTaoDuLieu(); }).suaLichSuNhap(JSON.stringify(payload));
+  }
+
+  function xoaDong(maPhieu, maLK) {
+    if(!confirm("XÓA lịch sử nhập này sẽ bị trừ lại kho tương ứng!")) return;
+    document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-danger py-4">Đang xóa...</td></tr>';
+    google.script.run.withSuccessHandler(res => { alert(res); khoiTaoDuLieu(); }).xoaLichSuNhap(maPhieu, maLK);
+  }
+
+  function moFormNhap() {
+    try {
+      gioHang = []; document.getElementById('pn_vat').value = 0; document.getElementById('pn_ghiChu').value = ""; 
+      document.getElementById('timLKNhap').value = ""; document.getElementById('pn_ncc').value = ""; 
+      document.getElementById('pn_phuongThuc').value = "Chuyển khoản"; // Mặc định chuyển khoản
+      thayDoiPhuongThuc(); 
+      veGioHang(); 
+      new bootstrap.Modal(document.getElementById('modalNhapHang')).show();
+    } catch (e) { alert("Lỗi: " + e.message); }
+  }
+
+
+  function timLinhKien(tuKhoa) {
+    let box = document.getElementById('boxGoiYLK'); tuKhoa = tuKhoa.toLowerCase().trim();
+    if(!tuKhoa) { box.style.display = 'none'; return; }
+    let kq = khoGoc.filter(k => (k[0]||"").toString().toLowerCase().includes(tuKhoa) || (k[1]||"").toString().toLowerCase().includes(tuKhoa)).slice(0,8);
+    let h = "";
+    kq.forEach(k => { h += `<div class="suggest-item d-flex justify-content-between" onclick="chonLK('${k[0]}')"><span><b>${k[1]}</b> (${k[0]})<br><span class="badge bg-warning text-dark">Tồn: ${k[7]||0}</span></span><span class="text-primary">${formatTien(k[5])}</span></div>`; });
+    box.innerHTML = h || '<div class="p-3 text-center">Không tìm thấy</div>'; box.style.display = 'block';
+  }
+  function chonLK(ma) {
+    let k = khoGoc.find(x => x[0] === ma); if(!k) return;
+    let exist = gioHang.find(i => i.ma === ma);
+    if(exist) exist.sl++; else gioHang.push({ ma: k[0], ten: k[1], giaNhap: Number(k[5])||0, giaBan: Number(k[6])||0, sl: 1 });
+    document.getElementById('timLKNhap').value = ""; document.getElementById('boxGoiYLK').style.display = 'none'; veGioHang();
+  }
+ // THÊM 2 HÀM NÀY LÊN ĐẦU JAVASCRIPT ĐỂ XỬ LÝ DẤU CHẤM (1.000.000)
+  function formatTienInput(input) {
+    let val = input.value.replace(/\D/g, ''); 
+    if (val === '') val = '0';
+    input.value = new Intl.NumberFormat('vi-VN').format(parseInt(val, 10));
+  }
+  function parseTienInput(val) {
+    return parseInt(val.toString().replace(/\D/g, ''), 10) || 0;
+  }
+
+  function veGioHang() {
+    let h = ""; let tienHang = 0;
+    gioHang.forEach((i, idx) => {
+        let tt = i.sl * i.giaNhap; tienHang += tt;
+        h += `<tr>
+          <td class="text-start align-middle"><b>${i.ten}</b></td>
+          
+          <td style="position: relative; width: 115px;">
+            <input type="text" class="form-control form-control-sm text-center fw-bold text-primary" value="${new Intl.NumberFormat('vi-VN').format(i.giaNhap)}" 
+              onkeyup="formatTienInput(this); taoGoiYTienBang(this, 'nhap', ${idx})" 
+              onchange="gioHang[${idx}].giaNhap=parseTienInput(this.value); veGioHang()"
+              onblur="setTimeout(()=> { let b = document.getElementById('boxGoiY_nhap_${idx}'); if(b) b.style.display = 'none'; }, 200)">
+            <div id="boxGoiY_nhap_${idx}" class="d-flex flex-wrap gap-1 justify-content-center" style="position: absolute; top: 100%; left: 0; z-index: 1060; display: none; background: #fff; border: 1px solid #0d6efd; border-radius: 4px; padding: 6px; box-shadow: 0 4px 8px rgba(0,0,0,0.15); width: 140px;"></div>
+          </td>
+          
+          <td style="position: relative; width: 115px;">
+            <input type="text" class="form-control form-control-sm text-center fw-bold text-success" value="${new Intl.NumberFormat('vi-VN').format(i.giaBan)}" 
+              onkeyup="formatTienInput(this); taoGoiYTienBang(this, 'ban', ${idx})" 
+              onchange="gioHang[${idx}].giaBan=parseTienInput(this.value); veGioHang()"
+              onblur="setTimeout(()=> { let b = document.getElementById('boxGoiY_ban_${idx}'); if(b) b.style.display = 'none'; }, 200)">
+            <div id="boxGoiY_ban_${idx}" class="d-flex flex-wrap gap-1 justify-content-center" style="position: absolute; top: 100%; left: 0; z-index: 1060; display: none; background: #fff; border: 1px solid #10b981; border-radius: 4px; padding: 6px; box-shadow: 0 4px 8px rgba(0,0,0,0.15); width: 140px;"></div>
+          </td>
+          
+          <td style="width: 75px;">
+            <input type="number" class="form-control form-control-sm text-center" value="${i.sl}" min="1" onchange="gioHang[${idx}].sl=this.value; veGioHang()">
+          </td>
+          <td class="fw-bold text-end align-middle text-danger">${formatTien(tt)}</td>
+          <td class="align-middle"><i class="fa fa-trash text-danger" style="cursor:pointer; font-size: 16px;" onclick="gioHang.splice(${idx},1); veGioHang()"></i></td>
+        </tr>`;
+    });
+    document.getElementById('bangLKChon').innerHTML = h || '<tr><td colspan="6" class="py-3 text-muted text-center">Chưa có linh kiện được chọn</td></tr>';
+    document.getElementById('pn_tienHang').innerText = formatTien(tienHang); 
+    tinhToanPhieuNhap();
+  }
+
+  function taoGoiYTienBang(inputEl, loai, idx) {
+      let val = inputEl.value.replace(/\D/g, ''); 
+      let boxId = `boxGoiY_${loai}_${idx}`;
+      let khungGoiY = document.getElementById(boxId);
+      
+      if (!khungGoiY) return;
+      khungGoiY.innerHTML = "";
+      
+      if (val === "" || val === "0") {
+          khungGoiY.style.display = 'none';
+          return;
+      }
+
+      khungGoiY.style.display = 'flex';
+      let base = parseInt(val);
+      
+      for (let i = 1; i <= 4; i++) {
+          let suggestion = base * Math.pow(10, i);
+          let btn = document.createElement('button');
+          btn.type = "button";
+          let btnColor = loai === 'nhap' ? "btn-outline-primary" : "btn-outline-success";
+          btn.className = `btn btn-sm ${btnColor} py-0 px-2 fw-bold`;
+          btn.style.fontSize = "11px";
+          btn.innerText = new Intl.NumberFormat('vi-VN').format(suggestion);
+          
+          btn.onclick = function() {
+              inputEl.value = new Intl.NumberFormat('vi-VN').format(suggestion); // Cập nhật lại vào ô với dấu chấm
+              if (loai === 'nhap') gioHang[idx].giaNhap = suggestion;
+              else gioHang[idx].giaBan = suggestion;
+              khungGoiY.style.display = 'none';
+              veGioHang(); 
+          };
+          khungGoiY.appendChild(btn);
+      }
+  }
+function thayDoiPhuongThuc() {
+    let pt = document.getElementById('pn_phuongThuc').value;
+    let boxTien = document.getElementById('box_NhapTienTraTruoc');
+    
+    if (pt === "Trả trước 1 ít") {
+        boxTien.style.display = "block"; 
+        document.getElementById('pn_daTra').value = ""; 
+        document.getElementById('pn_daTra').focus(); 
+    } else {
+        boxTien.style.display = "none"; 
+        tinhToanPhieuNhap(); 
+    }
+  }
+
+  function tinhToanPhieuNhap() {
+    let tien = 0; gioHang.forEach(i => tien += i.sl * i.giaNhap);
+    let vat = Number(document.getElementById('pn_vat').value) || 0;
+    let tong = tien + (tien * vat / 100);
+    document.getElementById('pn_tongCong').innerText = formatTien(tong);
+    
+    let pt = document.getElementById('pn_phuongThuc').value;
+    if (pt === "Chuyển khoản" || pt === "Tiền mặt") {
+        document.getElementById('pn_daTra').value = new Intl.NumberFormat('vi-VN').format(tong); 
+    } else if (pt === "Ghi nợ 100%") {
+        document.getElementById('pn_daTra').value = 0;   
+    }
+  }
+
+  function luuPhieuNhap() {
+    if(!document.getElementById('pn_ncc').value) return alert("❌ Bác chưa chọn Nhà Cung Cấp kìa!");
+    if(gioHang.length === 0) return alert("❌ Chọn linh kiện vào phiếu đã chứ!");
+    
+    let tienTra = parseTienInput(document.getElementById('pn_daTra').value) || 0;
+    if(document.getElementById('pn_phuongThuc').value === "Trả trước 1 ít" && tienTra <= 0) {
+        return alert("❌ Bác chọn 'Trả trước 1 ít' thì phải nhập số tiền lớn hơn 0 nhé!");
+    }
+
+    let btn = document.getElementById('btnLuuPN'); btn.disabled = true; btn.innerHTML = "Đang lưu...";
+    let payload = { 
+        ngay: document.getElementById('pn_ngay').value, 
+        ncc: document.getElementById('pn_ncc').value, 
+        vat: Number(document.getElementById('pn_vat').value), 
+        daThanhToan: tienTra, 
+        phuongThuc: document.getElementById('pn_phuongThuc').value, 
+        ghiChu: document.getElementById('pn_ghiChu').value, 
+        dsLinhKien: gioHang 
+    };
+    
+    google.script.run.withSuccessHandler(res => {
+        alert(res); bootstrap.Modal.getInstance(document.getElementById('modalNhapHang')).hide();
+        btn.disabled = false; btn.innerHTML = "XUẤT PHIẾU"; khoiTaoDuLieu(); 
+    }).xuLyNhapHang(JSON.stringify(payload)); 
+  }
+// ================= TÍNH NĂNG GỢI Ý SỐ TIỀN THÔNG MINH ĐÃ FIX =================
+  function taoSuKienGoiYTien(inputId, boxId) {
+      let inputEl = document.getElementById(inputId);
+      if(!inputEl) return;
+      
+      inputEl.addEventListener('input', function() {
+          let val = this.value.replace(/\D/g, ''); 
+          let khungGoiY = document.getElementById(boxId);
+          khungGoiY.innerHTML = "";
+          
+          if (val === "" || val === "0") {
+              khungGoiY.style.display = 'none';
+              return;
+          }
+
+          khungGoiY.style.display = 'flex';
+          let base = parseInt(val);
+          
+          for (let i = 1; i <= 5; i++) {
+              let suggestion = base * Math.pow(10, i);
+              let btn = document.createElement('button');
+              btn.type = "button";
+              btn.className = "btn btn-sm btn-outline-primary shadow-sm";
+              btn.style.fontSize = "12px";
+              btn.innerText = new Intl.NumberFormat('vi-VN').format(suggestion);
+              
+              btn.onclick = function() {
+                  document.getElementById(inputId).value = new Intl.NumberFormat('vi-VN').format(suggestion);
+                  khungGoiY.innerHTML = ""; 
+              };
+              khungGoiY.appendChild(btn);
+          }
+      });
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+      setTimeout(function() {
+          taoSuKienGoiYTien('pay_soTien', 'goiYSoTien_Pay'); 
+          taoSuKienGoiYTien('pn_daTra', 'goiYSoTien_Nhap'); 
+          taoSuKienGoiYTien('edit_giaNhap', 'goiYSoTien_Edit'); // Kích hoạt gợi ý cho Form Sửa Phiếu
+      }, 500);
+  });
+
+  // CẬP NHẬT CHÚT TRONG HÀM MỞ FORM ĐỂ RESET LẠI GIAO DIỆN
+  function moFormNhap() {
+    try {
+      gioHang = []; document.getElementById('pn_vat').value = 0; document.getElementById('pn_ghiChu').value = ""; 
+      document.getElementById('timLKNhap').value = ""; document.getElementById('pn_ncc').value = ""; 
+      document.getElementById('pn_phuongThuc').value = "Chuyển khoản"; // Mặc định chuyển khoản
+      thayDoiPhuongThuc(); // Khởi tạo ẩn ô nhập tiền
+      veGioHang(); 
+      new bootstrap.Modal(document.getElementById('modalNhapHang')).show();
+    } catch (e) { alert("Lỗi: " + e.message); }
+  }
+  // ================= TÍNH NĂNG GỢI Ý SỐ TIỀN THÔNG MINH =================
+  function taoSuKienGoiYTien(inputId, boxId) {
+      let inputEl = document.getElementById(inputId);
+      if(!inputEl) return;
+      
+      inputEl.addEventListener('input', function() {
+          let val = this.value.replace(/\D/g, ''); // Chỉ lấy số
+          let khungGoiY = document.getElementById(boxId);
+          khungGoiY.innerHTML = "";
+          
+          if (val === "" || val === "0") {
+              khungGoiY.style.display = 'none';
+              return;
+          }
+
+          khungGoiY.style.display = 'flex';
+          let base = parseInt(val);
+          
+          // Tạo ra 5 mức nhân gợi ý (x10, x100, x1000, x10000, x100000)
+          for (let i = 1; i <= 5; i++) {
+              let suggestion = base * Math.pow(10, i);
+              let btn = document.createElement('button');
+              btn.type = "button";
+              btn.className = "btn btn-sm btn-outline-primary shadow-sm";
+              btn.style.fontSize = "12px";
+              btn.innerText = new Intl.NumberFormat('vi-VN').format(suggestion);
+              
+              // Khi bấm vào số gợi ý thì điền thẳng vào ô
+              btn.onclick = function() {
+                  document.getElementById(inputId).value = suggestion;
+                  khungGoiY.innerHTML = ""; // Xóa gợi ý đi
+              };
+              khungGoiY.appendChild(btn);
+          }
+      });
+  }
+
+  // Kích hoạt ngay khi trang web vừa tải xong
+  document.addEventListener("DOMContentLoaded", function() {
+      setTimeout(function() {
+          taoSuKienGoiYTien('pay_soTien', 'goiYSoTien_Pay'); // Bật cho form Thanh Toán Nợ
+          taoSuKienGoiYTien('pn_daTra', 'goiYSoTien_Nhap'); // Bật cho form Trả trước lúc nhập hàng
+      }, 500);
+  });
+</script>
+</body>
+</html>

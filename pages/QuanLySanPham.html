@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuanLySanPham</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<style>
+  .sp-page {
+    padding: 16px 20px 96px;
+    background: #f1f5f9;
+    min-height: 100%;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .sp-header-title {
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.2px;
+  }
+
+  .sp-btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+  }
+  .sp-btn-primary:hover { color: #fff; opacity: 0.94; }
+
+  .sp-stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    height: 100%;
+  }
+  .sp-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .sp-stat-val {
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+
+  .sp-toolbar {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  }
+
+  .sp-view-switch {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    gap: 4px;
+  }
+  .sp-view-btn {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 7px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .sp-view-btn.active {
+    background: #fff;
+    color: #4f46e5;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  .sp-chip-filter {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .sp-chip-filter.active {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #dc2626;
+  }
+
+  .sp-thumb {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    cursor: zoom-in;
+    flex-shrink: 0;
+  }
+  .sp-thumb-empty {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    border: 1px dashed #cbd5e1;
+    background: #f8fafc;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .sp-code-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+    border-radius: 7px;
+    padding: 2px 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s;
+  }
+  .sp-code-badge:hover { background: #e0e7ff; }
+
+  .sp-table-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    overflow: hidden;
+  }
+  .sp-table-card table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: #f8fafc;
+    white-space: nowrap;
+  }
+
+  /* Bảng bên trong modal dùng class riêng tránh bị CSS table.table của Index.html đè */
+  .sp-modal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: #fff;
+  }
+  .sp-modal-table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+    padding: 10px 8px;
+    white-space: nowrap;
+    background: #f8fafc;
+  }
+  .sp-modal-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  /* Cây danh mục */
+  .sp-tree-wrap {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    min-height: 260px;
+  }
+  .sp-folder-item {
+    cursor: pointer;
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    transition: all 0.15s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+    gap: 8px;
+  }
+  .sp-folder-parent {
+    background: #eef2ff;
+    color: #312e81;
+    font-weight: 700;
+    border: 1px solid #c7d2fe;
+    border-left: 4px solid #4f46e5;
+  }
+  .sp-folder-parent:hover { background: #e0e7ff; }
+  .sp-folder-child {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #94a3b8;
+    margin-left: 20px;
+  }
+  .sp-folder-child:hover { background: #f1f5f9; }
+  .sp-folder-other {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #64748b;
+  }
+  .sp-tree-product {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    margin-left: 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .sp-tree-product:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  .sp-toggle-icon { transition: transform 0.25s; font-size: 12px; }
+  .sp-folder-item.is-open .sp-toggle-icon { transform: rotate(90deg); }
+
+  /* Chi tiết & preview ảnh */
+  .sp-detail-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 11px 12px;
+    height: 100%;
+  }
+  .sp-detail-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .sp-detail-val {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+  }
+  .sp-preview-thumb {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    cursor: zoom-in;
+  }
+
+  /* Preview in tem mã vạch */
+  .sp-preview-panel {
+    background: #e2e8f0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    overflow: hidden;
+    padding: 16px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+  .sp-setting-group {
+    border-bottom: 1px dashed #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .sp-setting-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .sp-setting-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  #spTemPreview {
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    max-width: 100%;
+  }
+  .sp-p-name { font-weight: bold; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+  .sp-p-barcode { margin: 0; padding: 0; display: flex; justify-content: center; }
+  .sp-p-barcode img { object-fit: contain; }
+  .sp-p-price { font-weight: 900; color: #e11d48; margin-top: 2px; }
+
+  /* Tách riêng PC & Mobile khớp mốc 768px của Index.html */
+  .sp-desktop-view { display: block; }
+  .sp-mobile-view { display: none; }
+
+  @media (max-width: 768px) {
+    .sp-page {
+      padding: 12px 10px calc(98px + env(safe-area-inset-bottom));
+    }
+    .sp-desktop-view { display: none !important; }
+    .sp-mobile-view { display: grid; gap: 10px; }
+
+    .sp-stat-card { padding: 12px 13px; }
+    .sp-stat-val { font-size: 1.15rem; }
+
+    .sp-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .sp-card-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 12.5px;
+      color: #475569;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .sp-touch-btn {
+      min-width: 38px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Thu gọn lề cây danh mục cho vừa màn điện thoại */
+    .sp-tree-wrap { padding: 10px; }
+    .sp-folder-child { margin-left: 10px; }
+    .sp-tree-product {
+      margin-left: 18px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .sp-tree-product-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    /* Tránh Safari iOS tự zoom khi chạm vào ô nhập */
+    .sp-page input,
+    .sp-page select,
+    #mSP input,
+    #mSP select,
+    #mSP textarea,
+    #modalThemDM input,
+    #modalThemDM select,
+    #modalInMaVach input[type="text"],
+    #modalInMaVach input[type="number"] {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Phân lớp modal nổi trên sidebar (1050) và chuông thông báo (1060) */
+  #modalXemChiTiet, #mSP, #modalLichSuNhapLK, #modalInMaVach, #modalXoaSP { z-index: 1080 !important; }
+  #modalThemDM { z-index: 1095 !important; }
+  #modalXemAnhSP { z-index: 1105 !important; }
+
+  #sp-toast-wrap {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .sp-toast {
+    pointer-events: auto;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: spFadeIn 0.2s ease;
+  }
+  .sp-toast.success { background: #059669; }
+  .sp-toast.error { background: #dc2626; }
+  .sp-toast.warning { background: #d97706; }
+  .sp-toast.info { background: #4f46e5; }
+
+  @keyframes spFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="sp-page" id="sp-root">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h4 class="sp-header-title m-0">
+        <i class="fa-solid fa-boxes-stacked me-2" style="color:#4f46e5;"></i>Kho Linh Kiện
+      </h4>
+      <div class="text-muted small">Quản lý sản phẩm theo danh mục phân cấp • Bấm mã LK để sao chép</div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <button type="button" class="btn btn-light border sp-touch-btn" data-sp-action="reload" title="Tải lại">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+      <button type="button" class="btn sp-btn-primary sp-touch-btn px-3" data-sp-action="add">
+        <i class="fa-solid fa-plus me-1"></i>Thêm mới
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 thẻ thống kê 2x2 trên mobile -->
+  <div class="row g-2 g-md-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="sp-stat-card">
+        <div class="sp-stat-label">Tổng SL tồn</div>
+        <div class="sp-stat-val" style="color:#4f46e5;" id="sp_s1">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="sp-stat-card">
+        <div class="sp-stat-label">Sắp hết (1–5)</div>
+        <div class="sp-stat-val text-danger" id="sp_s2">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="sp-stat-card">
+        <div class="sp-stat-label">Vốn tồn kho</div>
+        <div class="sp-stat-val" style="color:#d97706;" id="sp_s3">0 ₫</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="sp-stat-card">
+        <div class="sp-stat-label">Doanh thu dự kiến</div>
+        <div class="sp-stat-val text-success" id="sp_s4">0 ₫</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar: chuyển dạng xem + tìm kiếm + lọc -->
+  <div class="sp-toolbar mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div class="sp-view-switch" role="tablist">
+        <button type="button" class="sp-view-btn active" id="sp_btn_viewTable" data-sp-action="view-table">
+          <i class="fa-solid fa-table-list me-1"></i>Dạng Bảng
+        </button>
+        <button type="button" class="sp-view-btn" id="sp_btn_viewTree" data-sp-action="view-tree">
+          <i class="fa-solid fa-folder-tree me-1"></i>Cây Danh Mục
+        </button>
+      </div>
+      <div class="d-flex gap-2" id="sp_tree_tools" style="display:none !important;">
+        <button type="button" class="btn btn-sm btn-light border fw-semibold" data-sp-action="expand-all">
+          <i class="fa-solid fa-angles-down me-1"></i>Mở hết
+        </button>
+        <button type="button" class="btn btn-sm btn-light border fw-semibold" data-sp-action="collapse-all">
+          <i class="fa-solid fa-angles-up me-1"></i>Thu gọn
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+          <input type="search" id="sp_tim" class="form-control border-start-0" placeholder="Tìm mã LK, tên, SN, danh mục, NCC...">
+        </div>
+      </div>
+      <div class="col-7 col-md-3">
+        <select id="sp_locCha" class="form-select">
+          <option value="">Tất cả danh mục</option>
+        </select>
+      </div>
+      <div class="col-5 col-md-2">
+        <select id="sp_locLoai" class="form-select">
+          <option value="">Mọi loại máy</option>
+          <option value="PC">Máy bàn</option>
+          <option value="Laptop">Laptop</option>
+          <option value="Cả hai">Cả hai</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-grid">
+        <button type="button" class="sp-chip-filter" id="sp_btn_saphet" data-sp-action="toggle-low">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i>Hết / Sắp hết (&le;5)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khu vực Dạng Bảng (PC) & Dạng Thẻ (Mobile) -->
+  <div id="sp_viewTable">
+    <div class="sp-desktop-view sp-table-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width:72px;" class="text-center">Ảnh</th>
+              <th>Thông tin &amp; Danh mục</th>
+              <th>Nhập &amp; Bảo hành</th>
+              <th class="text-end">Giá Nhập</th>
+              <th class="text-end">Giá Bán</th>
+              <th class="text-center" style="width:100px;">Tồn Kho</th>
+              <th class="text-center" style="width:190px;">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="sp_list">
+            <tr><td colspan="7" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sp-mobile-view" id="sp_card_list">
+      <div class="sp-card text-center py-4 text-muted">Đang tải dữ liệu...</div>
+    </div>
+  </div>
+
+  <!-- Khu vực Cây Danh Mục -->
+  <div id="sp_viewTree" class="sp-tree-wrap" style="display:none;">
+    <div class="text-center py-5 text-muted">Đang dựng cây danh mục...</div>
+  </div>
+</div>
+
+<!-- MODAL XEM CHI TIẾT SẢN PHẨM -->
+<div class="modal fade" id="modalXemChiTiet" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color:#fff;">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-circle-info me-2"></i>CHI TIẾT LINH KIỆN</h6>
+        <button type="button" class="btn-close btn-close-white" data-sp-close="modalXemChiTiet"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-white" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-3 border-bottom">
+          <div style="min-width:0;">
+            <h5 class="fw-bold text-dark mb-1" id="sp_dt_tenLK">Tên sản phẩm</h5>
+            <span class="badge bg-dark" id="sp_dt_loai">PC</span>
+            <span class="text-muted small ms-2" id="sp_dt_maLK">Mã: ---</span>
+          </div>
+          <div class="text-end text-nowrap">
+            <div class="sp-detail-label">Tồn kho</div>
+            <h4 class="fw-bold text-primary m-0" id="sp_dt_tonKho">0</h4>
+          </div>
+        </div>
+
+        <div class="row g-2 g-md-3">
+          <div class="col-12" id="sp_dt_khungAnhWrapper" style="display:none;">
+            <div class="sp-detail-label"><i class="fa-regular fa-images me-1"></i>Hình ảnh sản phẩm</div>
+            <div id="sp_dt_hinhAnhList" class="d-flex flex-wrap gap-2 mt-1"></div>
+          </div>
+          <div class="col-12"><div class="sp-detail-box"><div class="sp-detail-label"><i class="fa-solid fa-folder-tree me-1"></i>Danh mục</div><div class="sp-detail-val text-primary" id="sp_dt_danhMuc">---</div></div></div>
+          <div class="d-none"><div class="sp-detail-box"><div class="sp-detail-label">Nhà cung cấp</div><div class="sp-detail-val" id="sp_dt_ncc">---</div></div></div>
+          <div class="col-12 col-md-4"><div class="sp-detail-box"><div class="sp-detail-label"><i class="fa-solid fa-barcode me-1"></i>Serial / Model</div><div class="sp-detail-val text-primary" id="sp_dt_sn">---</div></div></div>
+          <div class="col-6 col-md-4"><div class="sp-detail-box"><div class="sp-detail-label"><i class="fa-regular fa-calendar-check me-1"></i>Ngày nhập</div><div class="sp-detail-val" id="sp_dt_ngayNhap">---</div></div></div>
+          <div class="col-6 col-md-4"><div class="sp-detail-box"><div class="sp-detail-label"><i class="fa-solid fa-shield-halved me-1"></i>Bảo hành</div><div class="sp-detail-val text-info-emphasis" id="sp_dt_baoHanh">---</div></div></div>
+          <div class="col-6"><div class="sp-detail-box border-danger-subtle bg-danger-subtle bg-opacity-10"><div class="sp-detail-label text-danger"><i class="fa-solid fa-arrow-down me-1"></i>Giá nhập (Vốn)</div><div class="sp-detail-val text-danger fs-6" id="sp_dt_giaNhap">0 ₫</div></div></div>
+          <div class="col-6"><div class="sp-detail-box border-success-subtle bg-success-subtle bg-opacity-10"><div class="sp-detail-label text-success"><i class="fa-solid fa-arrow-up me-1"></i>Giá bán lẻ</div><div class="sp-detail-val text-success fs-6" id="sp_dt_giaBan">0 ₫</div></div></div>
+          <div class="col-12"><div class="sp-detail-box"><div class="sp-detail-label"><i class="fa-regular fa-comment-dots me-1"></i>Ghi chú</div><div class="sp-detail-val fw-normal" id="sp_dt_ghiChu" style="white-space:pre-wrap;">Không có ghi chú</div></div></div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <button type="button" class="btn btn-light border px-3" data-sp-close="modalXemChiTiet">Đóng</button>
+        <button type="button" class="btn btn-warning px-4 fw-bold" id="sp_btnChuyenSangSua">
+          <i class="fa-solid fa-pen me-1"></i>Chỉnh sửa
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM / SỬA LINH KIỆN -->
+<div class="modal fade" id="mSP" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color:#fff;">
+        <h6 class="modal-title fw-bold m-0" id="sp_mT">THÔNG TIN LINH KIỆN</h6>
+        <button type="button" class="btn-close btn-close-white" data-sp-close="mSP"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <form id="sp_fSP">
+          <input type="hidden" id="sp_fM">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-bold">Tên Linh Kiện *</label>
+              <input type="text" class="form-control" id="sp_fT" placeholder="VD: Màn hình 15.6 FHD Slim 30 pin">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-bold" style="color:#4f46e5;">Danh Mục Cha</label>
+              <select class="form-select" id="sp_fD_Cha"></select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-bold text-info-emphasis">Danh Mục Con</label>
+              <div class="input-group">
+                <select class="form-select" id="sp_fD_Con"></select>
+                <button class="btn btn-dark" type="button" id="sp_btnMoDM" title="Thêm danh mục mới">+</button>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold" style="color:#4f46e5;">Số Serial (SN) / Model</label>
+              <input type="text" class="form-control font-monospace" id="sp_fSN" placeholder="Quét mã vạch hoặc nhập tay...">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold d-block">Loại máy:</label>
+              <div class="btn-group w-100" role="group">
+                <input type="radio" class="btn-check" name="sp_loai" id="sp_r1" value="PC" checked>
+                <label class="btn btn-outline-secondary fw-semibold" for="sp_r1">MÁY BÀN</label>
+                <input type="radio" class="btn-check" name="sp_loai" id="sp_r2" value="Laptop">
+                <label class="btn btn-outline-secondary fw-semibold" for="sp_r2">LAPTOP</label>
+                <input type="radio" class="btn-check" name="sp_loai" id="sp_r3" value="Cả hai">
+                <label class="btn btn-outline-secondary fw-semibold" for="sp_r3">CẢ HAI</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold text-info-emphasis">Bảo hành mặc định</label>
+              <input type="text" class="form-control" id="sp_fBH" placeholder="VD: 6 Tháng, 12 Tháng...">
+            </div>
+
+            <!-- Giữ ẩn các trường nhập theo phiếu NhapHang để không làm mất dữ liệu gốc khi sửa -->
+            <div class="d-none">
+              <select id="sp_fN"></select>
+              <input type="date" id="sp_fNN">
+              <input type="number" id="sp_fGN" value="0">
+              <input type="number" id="sp_fGB" value="0">
+              <input type="number" id="sp_fTK" value="0">
+              <input type="text" id="sp_fDV" value="Cái">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-bold d-block text-muted">Hình ảnh sản phẩm (Tùy chọn)</label>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <input type="file" class="d-none" id="sp_fFileAnh" accept="image/*" multiple>
+                <button class="btn btn-outline-primary btn-sm fw-bold sp-touch-btn px-3" type="button" id="sp_btnUploadAnh">
+                  <i class="fa-solid fa-camera me-1"></i>Tải ảnh lên
+                </button>
+                <span class="small text-muted" id="sp_uploadStatus">Hỗ trợ chọn/chụp nhiều ảnh.</span>
+              </div>
+              <textarea class="form-control d-none" id="sp_fHA" rows="2"></textarea>
+              <div id="sp_khungAnhThuNho" class="d-flex flex-wrap gap-2 mt-2"></div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-bold">Ghi chú</label>
+              <textarea class="form-control" id="sp_fGC" rows="2" placeholder="Ghi chú kỹ thuật, mã tương đương..."></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 bg-light" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <button type="button" class="btn btn-light border sp-touch-btn px-3" data-sp-close="mSP">Hủy</button>
+        <button type="button" class="btn sp-btn-primary sp-touch-btn px-4" id="sp_btnLuu">
+          <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Kho
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM DANH MỤC MỚI -->
+<div class="modal fade" id="modalThemDM" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0" style="border-radius:14px;">
+      <div class="modal-body p-4">
+        <h6 class="fw-bold mb-3" style="color:#4f46e5;"><i class="fa-solid fa-folder-tree me-2"></i>Thêm Danh Mục Mới</h6>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="radio" name="sp_loaiDM" id="sp_dm_laCha" value="cha" checked>
+          <label class="form-check-label small fw-bold text-dark" for="sp_dm_laCha">Tạo Danh Mục Cha</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="radio" name="sp_loaiDM" id="sp_dm_laCon" value="con">
+          <label class="form-check-label small fw-bold text-dark" for="sp_dm_laCon">Tạo Danh Mục Con</label>
+        </div>
+        <div id="sp_divChonCha" style="display:none;" class="mb-3">
+          <label class="small text-muted mb-1 fw-bold">Thuộc danh mục cha nào?</label>
+          <select class="form-select border-info" id="sp_dmMoi_chonCha"></select>
+        </div>
+        <input type="text" class="form-control mb-3" id="sp_dmMoi_ten" placeholder="Tên danh mục mới...">
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light border px-3" data-sp-close="modalThemDM">Hủy</button>
+          <button type="button" class="btn sp-btn-primary px-3" id="sp_btnLuuDM">Lưu lại</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LỊCH SỬ NHẬP HÀNG -->
+<div class="modal fade" id="modalLichSuNhapLK" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content shadow-lg border-0">
+      <div class="modal-header bg-secondary text-white border-0">
+        <h6 class="modal-title fw-bold m-0" id="sp_titleLichSuNhapLK"><i class="fa-solid fa-clock-rotate-left me-2"></i>LỊCH SỬ NHẬP HÀNG</h6>
+        <button type="button" class="btn-close btn-close-white" data-sp-close="modalLichSuNhapLK"></button>
+      </div>
+      <div class="modal-body p-3" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div class="border rounded-3" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+          <table class="sp-modal-table">
+            <thead>
+              <tr>
+                <th class="text-center">Ngày Nhập</th>
+                <th class="text-center">Mã Phiếu</th>
+                <th>Nhà Cung Cấp</th>
+                <th class="text-center">SL</th>
+                <th class="text-end">Giá Nhập</th>
+                <th class="text-end">Thành Tiền</th>
+              </tr>
+            </thead>
+            <tbody id="sp_bangLichSuNhapLK"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <button type="button" class="btn btn-secondary px-4 fw-bold" data-sp-close="modalLichSuNhapLK">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XÁC NHẬN XÓA -->
+<div class="modal fade" id="modalXoaSP" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:14px;">
+      <div class="modal-body text-center p-4">
+        <div class="text-danger mb-2" style="font-size:2rem;"><i class="fa-solid fa-trash-can"></i></div>
+        <h6 class="fw-bold mb-1">Xóa linh kiện này?</h6>
+        <div class="small text-muted mb-3" id="sp_xoa_desc">---</div>
+        <div class="d-flex justify-content-center gap-2">
+          <button type="button" class="btn btn-light border px-3" data-sp-close="modalXoaSP">Hủy</button>
+          <button type="button" class="btn btn-danger fw-semibold px-3" id="sp_btnXacNhanXoa">Xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XEM ẢNH PHÓNG TO -->
+<div class="modal fade" id="modalXemAnhSP" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 py-2">
+        <h6 class="modal-title text-white m-0" id="sp_lightbox_title">Ảnh linh kiện</h6>
+        <button type="button" class="btn-close btn-close-white" data-sp-close="modalXemAnhSP"></button>
+      </div>
+      <div class="modal-body text-center p-2">
+        <img id="sp_lightbox_img" src="" alt="Ảnh linh kiện phóng to" style="max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CÀI ĐẶT & IN NHÃN MÃ VẠCH -->
+<div class="modal fade" id="modalInMaVach" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content shadow-lg border-0">
+      <div class="modal-header bg-dark text-white border-0 py-3">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-print me-2"></i>Cài Đặt &amp; In Nhãn Mã Vạch</h6>
+        <button type="button" class="btn-close btn-close-white" data-sp-close="modalInMaVach"></button>
+      </div>
+      <div class="modal-body p-0" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div class="row g-0">
+          <div class="col-12 col-md-5 p-3 p-md-4 bg-light border-end">
+            <h6 class="fw-bold mb-2 text-secondary small text-uppercase">Xem trước nhãn</h6>
+            <div class="sp-preview-panel">
+              <div id="spTemPreview">
+                <div class="sp-p-name" id="sp_pre_name">Tên Sản Phẩm</div>
+                <div class="sp-p-barcode" id="sp_pre_barcode_box"><img id="sp_barcodeRender" alt="Barcode"></div>
+                <div class="sp-p-price" id="sp_pre_price">0 ₫</div>
+              </div>
+            </div>
+            <div class="alert alert-info mt-3 small py-2 mb-0">
+              <i class="fa-solid fa-circle-info me-1"></i>Mẹo: Chọn "3 cột" nếu in trên giấy decal A4 thông thường.
+            </div>
+          </div>
+
+          <div class="col-12 col-md-7 p-3 p-md-4 bg-white">
+            <div class="sp-setting-group">
+              <div class="sp-setting-title">Kích Thước &amp; Loại Nhãn (Ngang × Dọc)</div>
+              <div class="row g-2">
+                <div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="radio" name="sp_optSize" id="sp_sz1" value="35x22" checked><label class="form-check-label small fw-bold" for="sp_sz1">35×22 mm</label></div></div>
+                <div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="radio" name="sp_optSize" id="sp_sz2" value="50x30"><label class="form-check-label small fw-bold" for="sp_sz2">50×30 mm</label></div></div>
+                <div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="radio" name="sp_optSize" id="sp_sz3" value="58x30"><label class="form-check-label small fw-bold" for="sp_sz3">58×30 mm</label></div></div>
+                <div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="radio" name="sp_optSize" id="sp_sz4" value="72x22"><label class="form-check-label small fw-bold" for="sp_sz4">72×22 (2 nhãn)</label></div></div>
+                <div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="radio" name="sp_optSize" id="sp_sz5" value="104x22"><label class="form-check-label small fw-bold" for="sp_sz5">104×22 (3 nhãn)</label></div></div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <div class="sp-setting-group">
+                  <div class="sp-setting-title">Nội Dung Hiển Thị</div>
+                  <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="sp_chkName" checked><label class="form-check-label small" for="sp_chkName">Tên sản phẩm</label></div>
+                  <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="sp_chkPrice" checked><label class="form-check-label small" for="sp_chkPrice">Giá bán</label></div>
+                  <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="sp_chkBarcode" checked><label class="form-check-label small" for="sp_chkBarcode">Mã vạch (Barcode)</label></div>
+                </div>
+                <div class="sp-setting-group border-bottom-0 pb-0">
+                  <div class="sp-setting-title" style="color:#4f46e5;"><i class="fa-solid fa-table-columns me-1"></i>Số Cột Khi In</div>
+                  <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optCols" id="sp_col1" value="1" checked><label class="form-check-label small fw-bold" for="sp_col1">1 cột</label></div>
+                  <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optCols" id="sp_col2" value="2"><label class="form-check-label small fw-bold" for="sp_col2">2 cột</label></div>
+                  <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optCols" id="sp_col3" value="3"><label class="form-check-label small fw-bold" for="sp_col3">3 cột</label></div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6">
+                <div class="sp-setting-group">
+                  <div class="sp-setting-title">Định Dạng Văn Bản</div>
+                  <div class="mb-2">
+                    <span class="small text-muted me-2">Cỡ chữ:</span>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optFont" id="sp_fn1" value="small"><label class="form-check-label small" for="sp_fn1">Nhỏ</label></div>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optFont" id="sp_fn2" value="medium" checked><label class="form-check-label small" for="sp_fn2">Vừa</label></div>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optFont" id="sp_fn3" value="large"><label class="form-check-label small" for="sp_fn3">To</label></div>
+                  </div>
+                  <div>
+                    <span class="small text-muted me-2">Căn lề:</span>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optAlign" id="sp_al1" value="left"><label class="form-check-label small" for="sp_al1"><i class="fa-solid fa-align-left"></i> Trái</label></div>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="sp_optAlign" id="sp_al2" value="center" checked><label class="form-check-label small" for="sp_al2"><i class="fa-solid fa-align-center"></i> Giữa</label></div>
+                  </div>
+                </div>
+                <div class="sp-setting-group border-bottom-0 pb-0">
+                  <div class="sp-setting-title">Giá Trị Mã Vạch (Tùy chỉnh)</div>
+                  <input type="text" class="form-control form-control-sm border-info" id="sp_giaTriMaVach" placeholder="Mặc định dùng Mã LK...">
+                  <small class="text-muted" style="font-size:11px;">Đổi giá trị khác nếu muốn in mã riêng.</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-light justify-content-between flex-wrap gap-2" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+        <div class="d-flex align-items-center gap-2">
+          <label class="sp-setting-title mb-0">Số lượng nhãn:</label>
+          <input type="number" class="form-control form-control-sm fw-bold text-center border-dark" id="sp_soLuongTem" value="1" min="1" inputmode="numeric" style="width:80px;">
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border px-3 fw-semibold" data-sp-close="modalInMaVach">Đóng</button>
+          <button type="button" class="btn sp-btn-primary px-4 fw-bold" id="sp_btnInTemNgay">
+            <i class="fa-solid fa-print me-1"></i>In Nhãn
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sp-toast-wrap"></div>
+
+<script>
+(function() {
+  const IMGBB_API_KEY = '86759fdd84adf27e769a6db94ffaef33';
+
+  const state = {
+    ds: [],
+    objDanhMuc: {},
+    viewMode: 'table',
+    onlyLow: false,
+    saving: false,
+    uploading: false,
+    deleteTarget: '',
+    printData: { ma: '', ten: '', gia: 0 }
+  };
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' ₫';
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtDateSafe(val) {
+    if (!val) return '---';
+    const s = String(val).trim();
+    const mISO = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (mISO) return `${mISO[3]}/${mISO[2]}/${mISO[1]}`;
+    const mVN = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (mVN) return `${mVN[1].padStart(2, '0')}/${mVN[2].padStart(2, '0')}/${mVN[3]}`;
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? s : d.toLocaleDateString('vi-VN');
+  }
+
+  function firstImgUrl(raw) {
+    if (!raw) return '';
+    const arr = String(raw).split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    return arr[0] || '';
+  }
+
+  function allImgUrls(raw) {
+    if (!raw) return [];
+    return String(raw).split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+  }
+
+  function renderDMPath(dmStr) {
+    return String(dmStr || 'Khác')
+      .split(' > ')
+      .map(s => esc(s.trim()))
+      .join(' <i class="fa-solid fa-angle-right text-muted mx-1" style="font-size:10px;"></i> ');
+  }
+
+  function loaiBadgeCls(loai) {
+    if (loai === 'PC') return 'bg-dark text-white';
+    if (loai === 'Laptop') return 'bg-info text-dark';
+    return 'bg-warning text-dark';
+  }
+
+  function toast(msg, type) {
+    const wrap = $('sp-toast-wrap');
+    if (!wrap) return;
+    const t = type || 'info';
+    const iconMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-exclamation',
+      warning: 'fa-triangle-exclamation',
+      info: 'fa-circle-info'
+    };
+    const el = document.createElement('div');
+    el.className = 'sp-toast ' + t;
+    el.innerHTML = `<i class="fa-solid ${iconMap[t] || iconMap.info}"></i><span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function copyText(text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => toast('Đã chép: ' + text, 'info'))
+        .catch(() => copyFallback(text));
+    } else {
+      copyFallback(text);
+    }
+  }
+
+  function copyFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('Đã chép: ' + text, 'info');
+    } catch (e) {
+      toast('Không tự sao chép được', 'warning');
+    }
+    ta.remove();
+  }
+
+  function duaPortalRaBody() {
+    [
+      'modalXemChiTiet', 'mSP', 'modalThemDM', 'modalLichSuNhapLK',
+      'modalXoaSP', 'modalXemAnhSP', 'modalInMaVach', 'sp-toast-wrap'
+    ].forEach(id => {
+      const node = $(id);
+      if (node && node.parentElement !== document.body) {
+        document.body.appendChild(node);
+      }
+    });
+  }
+
+  function capNhatBackdropStack() {
+    const openModals = Array.from(document.querySelectorAll('.modal.show'));
+    const backdrops = Array.from(document.querySelectorAll('.modal-backdrop'));
+    openModals.sort((a, b) => (parseInt(getComputedStyle(a).zIndex, 10) || 1055) - (parseInt(getComputedStyle(b).zIndex, 10) || 1055));
+    backdrops.forEach((bd, idx) => {
+      const m = openModals[idx];
+      if (m) bd.style.zIndex = String((parseInt(getComputedStyle(m).zIndex, 10) || 1055) - 5);
+    });
+  }
+
+  function moModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).show();
+      setTimeout(capNhatBackdropStack, 20);
+      return;
+    }
+    el.style.display = 'block';
+    el.classList.add('show');
+    el.removeAttribute('aria-hidden');
+  }
+
+  function dongModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const inst = window.bootstrap.Modal.getInstance(el);
+      if (inst) inst.hide();
+      return;
+    }
+    el.classList.remove('show');
+    el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function moLightbox(url, title) {
+    if (!url) return;
+    $('sp_lightbox_title').textContent = title || 'Ảnh linh kiện';
+    $('sp_lightbox_img').src = url;
+    moModal('modalXemAnhSP');
+  }
+
+  function getFiltered() {
+    const kw = ($('sp_tim').value || '').trim().toLowerCase();
+    const chaFilter = $('sp_locCha').value || '';
+    const loaiFilter = $('sp_locLoai').value || '';
+
+    return state.ds.filter(r => {
+      const ton = Number(r[7]) || 0;
+      if (state.onlyLow && ton > 5) return false;
+
+      if (chaFilter) {
+        const dm = String(r[3] || 'Khác');
+        const cha = dm.split(' > ')[0].trim() || 'Khác';
+        if (cha !== chaFilter) return false;
+      }
+
+      if (loaiFilter && String(r[2] || '').trim() !== loaiFilter) return false;
+
+      if (!kw) return true;
+      const hay = [r[0], r[1], r[2], r[3], r[4], r[11]].map(v => String(v || '')).join(' ').toLowerCase();
+      return hay.includes(kw);
+    });
+  }
+
+  function chuyenCheDoXem(mode) {
+    state.viewMode = mode;
+    const isTable = mode === 'table';
+    $('sp_btn_viewTable').classList.toggle('active', isTable);
+    $('sp_btn_viewTree').classList.toggle('active', !isTable);
+    $('sp_viewTable').style.display = isTable ? 'block' : 'none';
+    $('sp_viewTree').style.display = isTable ? 'none' : 'block';
+    $('sp_tree_tools').style.setProperty('display', isTable ? 'none' : 'flex', 'important');
+    renderHienTai();
+  }
+
+  function renderHienTai() {
+    if (state.viewMode === 'table') veBang();
+    else veCayThuMuc();
+  }
+
+  function taiDuLieu() {
+    const loading = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải dữ liệu...';
+    $('sp_list').innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">${loading}</td></tr>`;
+    $('sp_card_list').innerHTML = `<div class="sp-card text-center py-4 text-muted">${loading}</div>`;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          const msg = (res && res.error) || 'Không tải được dữ liệu kho linh kiện.';
+          $('sp_list').innerHTML = `<tr><td colspan="7" class="text-center py-4 text-danger">${esc(msg)}</td></tr>`;
+          $('sp_card_list').innerHTML = `<div class="sp-card text-center py-4 text-danger">${esc(msg)}</div>`;
+          toast(msg, 'error');
+          return;
+        }
+
+        $('sp_s1').textContent = res.tk ? res.tk.tong : 0;
+        $('sp_s2').textContent = res.tk ? res.tk.het : 0;
+        $('sp_s3').textContent = fmt(res.tk ? res.tk.von : 0);
+        $('sp_s4').textContent = fmt(res.tk ? res.tk.thu : 0);
+
+        const nccArr = Array.isArray(res.ncc) ? res.ncc : [];
+        $('sp_fN').innerHTML = '<option value="">-- Chọn NCC --</option>' +
+          nccArr.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+
+        state.objDanhMuc = res.dm || {};
+        const chaKeys = Object.keys(state.objDanhMuc).sort((a, b) => a.localeCompare(b, 'vi'));
+        const curLocCha = $('sp_locCha').value;
+
+        const optsCha = chaKeys.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        $('sp_fD_Cha').innerHTML = '<option value="">-- Chọn --</option>' + optsCha;
+        $('sp_dmMoi_chonCha').innerHTML = '<option value="">-- Chọn --</option>' + optsCha;
+        $('sp_locCha').innerHTML = '<option value="">Tất cả danh mục</option>' + optsCha + '<option value="Khác">Khác</option>';
+        if ([...chaKeys, 'Khác'].includes(curLocCha)) $('sp_locCha').value = curLocCha;
+
+        renderDMCon();
+        state.ds = Array.isArray(res.dsSP) ? res.dsSP : [];
+        renderHienTai();
+      })
+      .withFailureHandler(err => {
+        const msg = 'Lỗi kết nối: ' + (err && err.message ? err.message : err);
+        $('sp_list').innerHTML = `<tr><td colspan="7" class="text-center py-4 text-danger">${esc(msg)}</td></tr>`;
+        $('sp_card_list').innerHTML = `<div class="sp-card text-center py-4 text-danger">${esc(msg)}</div>`;
+        toast(msg, 'error');
+      })
+      .layTatCaDuLieuKho();
+  }
+
+  function renderDMCon(selectedCon) {
+    const cha = $('sp_fD_Cha').value;
+    const cons = (cha && Array.isArray(state.objDanhMuc[cha])) ? state.objDanhMuc[cha] : [];
+    $('sp_fD_Con').innerHTML = '<option value="">-- Trống --</option>' +
+      cons.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if (selectedCon) {
+      if (!cons.includes(selectedCon)) {
+        const opt = document.createElement('option');
+        opt.value = selectedCon;
+        opt.textContent = selectedCon;
+        $('sp_fD_Con').appendChild(opt);
+      }
+      $('sp_fD_Con').value = selectedCon;
+    }
+  }
+
+  function veBang() {
+    const list = getFiltered();
+    const tbody = $('sp_list');
+    const cards = $('sp_card_list');
+
+    if (!list.length) {
+      const msg = state.ds.length ? 'Không có linh kiện nào khớp bộ lọc.' : 'Kho linh kiện đang trống.';
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">${msg}</td></tr>`;
+      cards.innerHTML = `<div class="sp-card text-center py-4 text-muted">${msg}</div>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(r => {
+      const ma = String(r[0] || '');
+      const ten = String(r[1] || '---');
+      const loai = String(r[2] || 'PC');
+      const ton = Number(r[7]) || 0;
+      const dvt = String(r[8] || 'Cái');
+      const tonCls = ton <= 0 ? 'text-danger' : (ton <= 5 ? 'text-warning-emphasis' : 'text-primary');
+      const img = firstImgUrl(r[13]);
+      const imgHtml = img
+        ? `<img src="${esc(img)}" loading="lazy" class="sp-thumb" data-sp-action="view-img" data-url="${esc(img)}" data-title="${esc(ma + ' — ' + ten)}" alt="${esc(ten)}">`
+        : `<span class="sp-thumb-empty"><i class="fa-solid fa-box-open"></i></span>`;
+
+      return `
+        <tr>
+          <td class="text-center">${imgHtml}</td>
+          <td>
+            <div class="fw-bold text-dark">${esc(ten)}</div>
+            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+              <span class="sp-code-badge" data-sp-action="copy" data-text="${esc(ma)}" title="Sao chép mã LK">${esc(ma)} <i class="fa-regular fa-copy" style="font-size:10px;opacity:.7;"></i></span>
+              ${r[11] ? `<span class="badge bg-light text-primary border font-monospace" style="font-size:11px;">SN: ${esc(r[11])}</span>` : ''}
+              <span class="badge ${loaiBadgeCls(loai)}" style="font-size:10.5px;">${esc(loai)}</span>
+              <span class="badge bg-light border text-muted" style="font-size:10.5px;">${renderDMPath(r[3])}</span>
+            </div>
+          </td>
+          <td class="text-nowrap">
+            <div class="small text-muted">Nhập: ${esc(fmtDateSafe(r[12]))}</div>
+            ${r[10] ? `<div class="small text-info-emphasis fw-semibold"><i class="fa-solid fa-shield-halved me-1"></i>BH: ${esc(r[10])}</div>` : ''}
+          </td>
+          <td class="text-end text-danger fw-semibold text-nowrap">${fmt(r[5])}</td>
+          <td class="text-end text-success fw-bold text-nowrap">${fmt(r[6])}</td>
+          <td class="text-center text-nowrap">
+            <span class="fw-bold fs-6 ${tonCls}">${ton}</span> <small class="text-muted">${esc(dvt)}</small>
+          </td>
+          <td class="text-center text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-sp-action="history" data-ma="${esc(ma)}" title="Lịch sử nhập"><i class="fa-solid fa-clock-rotate-left"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-dark me-1" data-sp-action="barcode" data-ma="${esc(ma)}" title="In mã vạch"><i class="fa-solid fa-barcode"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-info me-1" data-sp-action="view" data-ma="${esc(ma)}" title="Chi tiết"><i class="fa-solid fa-eye"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-warning me-1" data-sp-action="edit" data-ma="${esc(ma)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-sp-action="delete" data-ma="${esc(ma)}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    cards.innerHTML = list.map(r => {
+      const ma = String(r[0] || '');
+      const ten = String(r[1] || '---');
+      const loai = String(r[2] || 'PC');
+      const ton = Number(r[7]) || 0;
+      const dvt = String(r[8] || 'Cái');
+      const tonCls = ton <= 0 ? 'text-danger' : (ton <= 5 ? 'text-warning-emphasis' : 'text-primary');
+      const img = firstImgUrl(r[13]);
+      const imgHtml = img
+        ? `<img src="${esc(img)}" loading="lazy" class="sp-thumb" style="width:60px;height:60px;" data-sp-action="view-img" data-url="${esc(img)}" data-title="${esc(ma + ' — ' + ten)}" alt="${esc(ten)}">`
+        : `<span class="sp-thumb-empty" style="width:60px;height:60px;"><i class="fa-solid fa-box-open fs-5"></i></span>`;
+
+      return `
+        <div class="sp-card">
+          <div class="d-flex gap-3 align-items-start">
+            ${imgHtml}
+            <div class="flex-grow-1" style="min-width:0;">
+              <div class="fw-bold text-dark" style="line-height:1.25;word-break:break-word;">${esc(ten)}</div>
+              <div class="mt-1 d-flex flex-wrap align-items-center gap-1">
+                <span class="sp-code-badge" data-sp-action="copy" data-text="${esc(ma)}">${esc(ma)} <i class="fa-regular fa-copy" style="font-size:10px;"></i></span>
+                <span class="badge ${loaiBadgeCls(loai)}" style="font-size:10px;">${esc(loai)}</span>
+              </div>
+              <div class="small text-muted mt-1">${renderDMPath(r[3])}</div>
+            </div>
+          </div>
+
+          <div class="sp-card-meta">
+            <div><span class="text-muted">Giá nhập:</span> <strong class="text-danger">${fmt(r[5])}</strong></div>
+            <div class="text-end"><span class="text-muted">Giá bán:</span> <strong class="text-success">${fmt(r[6])}</strong></div>
+            <div><span class="text-muted">Nhập:</span> ${esc(fmtDateSafe(r[12]))}</div>
+            <div class="text-end">${r[10] ? `<span class="text-info-emphasis fw-semibold">BH: ${esc(r[10])}</span>` : '<span class="text-muted">Không BH</span>'}</div>
+            ${r[11] ? `<div style="grid-column:span 2;"><span class="text-muted">SN:</span> <span class="font-monospace text-primary">${esc(r[11])}</span></div>` : ''}
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2 pt-2 mt-2 border-top flex-wrap">
+            <div class="fw-bold ${tonCls}">Tồn: ${ton} <small class="text-muted fw-normal">${esc(dvt)}</small></div>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-secondary sp-touch-btn p-0" data-sp-action="history" data-ma="${esc(ma)}" title="Lịch sử nhập"><i class="fa-solid fa-clock-rotate-left"></i></button>
+              <button type="button" class="btn btn-outline-dark sp-touch-btn p-0" data-sp-action="barcode" data-ma="${esc(ma)}" title="In mã vạch"><i class="fa-solid fa-barcode"></i></button>
+              <button type="button" class="btn btn-outline-info sp-touch-btn p-0" data-sp-action="view" data-ma="${esc(ma)}" title="Xem"><i class="fa-solid fa-eye"></i></button>
+              <button type="button" class="btn btn-outline-warning sp-touch-btn p-0" data-sp-action="edit" data-ma="${esc(ma)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" class="btn btn-outline-danger sp-touch-btn p-0" data-sp-action="delete" data-ma="${esc(ma)}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function taoHtmlSanPham(sp) {
+    const ma = String(sp[0] || '');
+    const ten = String(sp[1] || '---');
+    const tonKho = Number(sp[7]) || 0;
+    const dvt = String(sp[8] || 'Cái');
+    const clTon = tonKho <= 0 ? 'text-danger' : (tonKho <= 5 ? 'text-warning-emphasis' : 'text-success');
+    const imgIcon = firstImgUrl(sp[13]) ? '<i class="fa-regular fa-image text-success ms-1" title="Có ảnh"></i>' : '';
+
+    return `
+      <div class="sp-tree-product">
+        <div style="min-width:0;">
+          <div class="fw-bold text-dark">${esc(ten)} ${imgIcon}</div>
+          <small class="text-muted">Mã: <strong>${esc(ma)}</strong> • Tồn: <span class="${clTon} fw-bold">${tonKho} ${esc(dvt)}</span></small>
+        </div>
+        <div class="sp-tree-product-actions">
+          <div class="fw-bold text-success me-md-2 text-nowrap">${fmt(sp[6])}</div>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary sp-touch-btn p-0" style="min-width:34px;min-height:34px;" data-sp-action="history" data-ma="${esc(ma)}" title="Lịch sử nhập"><i class="fa-solid fa-clock-rotate-left"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-dark sp-touch-btn p-0" style="min-width:34px;min-height:34px;" data-sp-action="barcode" data-ma="${esc(ma)}" title="In mã vạch"><i class="fa-solid fa-barcode"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-info sp-touch-btn p-0" style="min-width:34px;min-height:34px;" data-sp-action="view" data-ma="${esc(ma)}" title="Chi tiết"><i class="fa-solid fa-eye"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-warning sp-touch-btn p-0" style="min-width:34px;min-height:34px;" data-sp-action="edit" data-ma="${esc(ma)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger sp-touch-btn p-0" style="min-width:34px;min-height:34px;" data-sp-action="delete" data-ma="${esc(ma)}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function veCayThuMuc() {
+    const container = $('sp_viewTree');
+    const filtered = getFiltered();
+    const hasFilter = Boolean(($('sp_tim').value || '').trim() || $('sp_locCha').value || $('sp_locLoai').value || state.onlyLow);
+
+    if (!filtered.length) {
+      container.innerHTML = `<div class="text-center py-5 text-muted">${state.ds.length ? 'Không có linh kiện nào khớp bộ lọc.' : 'Kho linh kiện đang trống.'}</div>`;
+      return;
+    }
+
+    const treeMap = {};
+    if (!hasFilter) {
+      Object.keys(state.objDanhMuc).forEach(cha => {
+        treeMap[cha] = { _direct: [] };
+        (state.objDanhMuc[cha] || []).forEach(con => { treeMap[cha][con] = []; });
+      });
+    }
+
+    filtered.forEach(sp => {
+      const dmChuoi = String(sp[3] || 'Khác').trim() || 'Khác';
+      const parts = dmChuoi.split(' > ');
+      const cha = parts[0].trim() || 'Khác';
+      const con = parts.length > 1 && parts[1].trim() ? parts[1].trim() : '_direct';
+      if (!treeMap[cha]) treeMap[cha] = { _direct: [] };
+      if (con !== '_direct' && !treeMap[cha][con]) treeMap[cha][con] = [];
+      treeMap[cha][con].push(sp);
+    });
+
+    let html = '';
+    let counter = 0;
+    const openCls = hasFilter ? '' : 'd-none';
+    const arrowOpen = hasFilter ? 'is-open' : '';
+
+    Object.keys(treeMap).sort((a, b) => a.localeCompare(b, 'vi')).forEach(cha => {
+      let tongSPCha = treeMap[cha]._direct.length;
+      Object.keys(treeMap[cha]).forEach(k => { if (k !== '_direct') tongSPCha += treeMap[cha][k].length; });
+      if (hasFilter && tongSPCha === 0) return;
+
+      counter++;
+      const idCha = 'sp_folder_' + counter;
+      const isKhac = cha === 'Khác';
+      const iconCha = isKhac ? 'fa-solid fa-box-archive text-secondary' : 'fa-solid fa-folder-open';
+      const clsCha = isKhac ? 'sp-folder-other' : 'sp-folder-parent';
+      const badgeCha = isKhac ? 'bg-secondary' : 'bg-primary';
+
+      html += `
+        <div class="sp-folder-item ${clsCha} ${arrowOpen}" data-sp-folder="${idCha}">
+          <div style="min-width:0;word-break:break-word;"><i class="${iconCha} me-2"></i>${esc(cha)}</div>
+          <div class="text-nowrap"><span class="badge ${badgeCha} rounded-pill me-2">${tongSPCha}</span><i class="fa-solid fa-chevron-right sp-toggle-icon"></i></div>
+        </div>
+        <div id="${idCha}" class="${openCls} mb-2">`;
+
+      treeMap[cha]._direct.forEach(sp => { html += taoHtmlSanPham(sp); });
+
+      Object.keys(treeMap[cha]).sort((a, b) => a.localeCompare(b, 'vi')).forEach(con => {
+        if (con === '_direct') return;
+        const spCon = treeMap[cha][con];
+        if (hasFilter && !spCon.length) return;
+        counter++;
+        const idCon = 'sp_folder_' + counter;
+        html += `
+          <div class="sp-folder-item sp-folder-child ${arrowOpen}" data-sp-folder="${idCon}">
+            <div style="min-width:0;word-break:break-word;"><i class="fa-regular ${hasFilter ? 'fa-folder-open' : 'fa-folder'} me-2 text-secondary"></i>${esc(con)}</div>
+            <div class="text-nowrap"><span class="badge bg-secondary rounded-pill me-2">${spCon.length}</span><i class="fa-solid fa-chevron-right sp-toggle-icon"></i></div>
+          </div>
+          <div id="${idCon}" class="${openCls} mb-2">`;
+        spCon.forEach(sp => { html += taoHtmlSanPham(sp); });
+        html += '</div>';
+      });
+
+      html += '</div>';
+    });
+
+    container.innerHTML = html || '<div class="text-center py-5 text-muted">Chưa có danh mục nào.</div>';
+  }
+
+  function toggleFolder(folderId, el) {
+    const folder = $(folderId);
+    if (!folder) return;
+    const isHidden = folder.classList.contains('d-none');
+    folder.classList.toggle('d-none', !isHidden);
+    el.classList.toggle('is-open', isHidden);
+    if (el.classList.contains('sp-folder-child')) {
+      const icon = el.querySelector('.fa-folder, .fa-folder-open');
+      if (icon) {
+        icon.classList.toggle('fa-folder', !isHidden);
+        icon.classList.toggle('fa-folder-open', isHidden);
+      }
+    }
+  }
+
+  function setAllFolders(open) {
+    $('sp_viewTree').querySelectorAll('[data-sp-folder]').forEach(el => {
+      const folder = $(el.getAttribute('data-sp-folder'));
+      if (!folder) return;
+      folder.classList.toggle('d-none', !open);
+      el.classList.toggle('is-open', open);
+      if (el.classList.contains('sp-folder-child')) {
+        const icon = el.querySelector('.fa-folder, .fa-folder-open');
+        if (icon) {
+          icon.classList.toggle('fa-folder', !open);
+          icon.classList.toggle('fa-folder-open', open);
+        }
+      }
+    });
+  }
+
+  // === LỊCH SỬ NHẬP HÀNG ===
+  function xemLichSuNhapLK(maLK) {
+    const r = state.ds.find(x => String(x[0]) === String(maLK));
+    const tenLK = r ? String(r[1] || '') : maLK;
+    $('sp_titleLichSuNhapLK').innerHTML = `<i class="fa-solid fa-clock-rotate-left me-2"></i>LỊCH SỬ NHẬP: ${esc(tenLK)} <span class="badge bg-light text-dark ms-1 border">${esc(maLK)}</span>`;
+    $('sp_bangLichSuNhapLK').innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang truy xuất dữ liệu...</td></tr>';
+    moModal('modalLichSuNhapLK');
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          $('sp_bangLichSuNhapLK').innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${esc((res && res.message) || 'Không tải được lịch sử nhập')}</td></tr>`;
+          return;
+        }
+        if (!res.data || !res.data.length) {
+          $('sp_bangLichSuNhapLK').innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Linh kiện này chưa có lịch sử nhập hàng nào!</td></tr>';
+          return;
+        }
+        $('sp_bangLichSuNhapLK').innerHTML = res.data.map(p => `
+          <tr>
+            <td class="text-center text-nowrap">${esc(fmtDateSafe(p.ngayNhap))}</td>
+            <td class="text-center fw-bold text-primary text-nowrap">${esc(p.maPhieu)}</td>
+            <td class="fw-semibold">${esc(p.ncc)}</td>
+            <td class="text-center fw-bold">${Number(p.sl) || 0}</td>
+            <td class="text-end text-success text-nowrap">${fmt(p.giaNhap)}</td>
+            <td class="text-end fw-bold text-nowrap">${fmt(p.thanhTien)}</td>
+          </tr>`).join('');
+      })
+      .withFailureHandler(err => {
+        $('sp_bangLichSuNhapLK').innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Lỗi: ${esc(err && err.message ? err.message : err)}</td></tr>`;
+      })
+      .layLichSuNhapTheoMaLK(maLK);
+  }
+
+  // === NÉN & UPLOAD ẢNH TUẦN TỰ IMGBB ===
+  function nenAnhBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ'));
+        img.onload = () => {
+          const maxSide = 1200;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadAnhSP(files) {
+    if (!files || !files.length || state.uploading) return;
+    const btnUp = $('sp_btnUploadAnh');
+    const btnLuu = $('sp_btnLuu');
+    const statusEl = $('sp_uploadStatus');
+    const oldHtml = btnUp.innerHTML;
+    state.uploading = true;
+    btnUp.disabled = true;
+    btnLuu.disabled = true;
+
+    const urlsMoi = [];
+    let loiCount = 0;
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        btnUp.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>${i + 1}/${files.length}...`;
+        statusEl.textContent = `Đang tải ảnh ${i + 1}/${files.length}...`;
+        try {
+          const b64 = await nenAnhBase64(files[i]);
+          if (typeof window.uploadAnhCloud === 'function') {
+            const up = await window.uploadAnhCloud(b64, files[i].name || ('sp_' + Date.now() + '.jpg'), 'image/jpeg');
+            if (up && up.ok && up.url) urlsMoi.push(up.url);
+            else loiCount++;
+          } else {
+            const fd = new FormData();
+            fd.append('image', b64);
+            const res = await fetch('https://api.imgbb.com/1/upload?key=' + IMGBB_API_KEY, { method: 'POST', body: fd });
+            const json = await res.json();
+            if (json && json.success && json.data && json.data.url) urlsMoi.push(json.data.url);
+            else loiCount++;
+          }
+        } catch (e) {
+          loiCount++;
+        }
+        if (i < files.length - 1) await new Promise(r => setTimeout(r, 400));
+      }
+
+      if (urlsMoi.length) {
+        const cur = $('sp_fHA').value.trim();
+        $('sp_fHA').value = cur ? (cur + ' ' + urlsMoi.join(' ')) : urlsMoi.join(' ');
+        veAnhThuNhoSP();
+        toast(loiCount ? `Tải được ${urlsMoi.length} ảnh (lỗi ${loiCount}).` : `Đã tải ${urlsMoi.length} ảnh!`, loiCount ? 'warning' : 'success');
+        statusEl.textContent = `Đã tải ${urlsMoi.length} ảnh.`;
+      } else {
+        toast('Không tải được ảnh nào.', 'error');
+        statusEl.textContent = 'Tải ảnh lỗi, vui lòng thử lại.';
+      }
+    } finally {
+      state.uploading = false;
+      btnUp.disabled = false;
+      btnLuu.disabled = false;
+      btnUp.innerHTML = oldHtml;
+      $('sp_fFileAnh').value = '';
+    }
+  }
+
+  function veAnhThuNhoSP() {
+    const urls = allImgUrls($('sp_fHA').value);
+    $('sp_khungAnhThuNho').innerHTML = urls.map(url => `
+      <div class="position-relative d-inline-block">
+        <img src="${esc(url)}" class="sp-preview-thumb" data-sp-action="view-img" data-url="${esc(url)}" data-title="Xem ảnh linh kiện" alt="Ảnh linh kiện">
+        <button type="button" class="btn btn-danger p-0 position-absolute d-flex align-items-center justify-content-center"
+          style="width:20px;height:20px;border-radius:50%;top:-6px;right:-6px;"
+          data-sp-action="remove-img" data-url="${esc(url)}" title="Gỡ ảnh">
+          <i class="fa-solid fa-xmark" style="font-size:10px;"></i>
+        </button>
+      </div>`).join('');
+  }
+
+  // === XEM CHI TIẾT / THÊM / SỬA / XÓA ===
+  function xemChiTiet(ma) {
+    const r = state.ds.find(x => String(x[0]) === String(ma));
+    if (!r) return;
+    const loai = String(r[2] || '---');
+    $('sp_dt_tenLK').textContent = r[1] || '---';
+    $('sp_dt_maLK').textContent = 'Mã: ' + r[0];
+    $('sp_dt_loai').textContent = loai;
+    $('sp_dt_loai').className = 'badge ' + loaiBadgeCls(loai);
+
+    const ton = Number(r[7]) || 0;
+    $('sp_dt_tonKho').textContent = `${ton} ${r[8] || 'Cái'}`;
+    $('sp_dt_tonKho').className = 'fw-bold m-0 ' + (ton <= 0 ? 'text-danger' : 'text-success');
+
+    $('sp_dt_danhMuc').textContent = r[3] || 'Khác';
+    $('sp_dt_ncc').textContent = r[4] || 'Chưa xác định';
+    $('sp_dt_sn').textContent = r[11] || 'Không có';
+    $('sp_dt_ngayNhap').textContent = fmtDateSafe(r[12]);
+    $('sp_dt_baoHanh').textContent = r[10] || 'Không bảo hành';
+    $('sp_dt_giaNhap').textContent = fmt(r[5]);
+    $('sp_dt_giaBan').textContent = fmt(r[6]);
+    $('sp_dt_ghiChu').textContent = r[9] || 'Không có ghi chú.';
+
+    const urls = allImgUrls(r[13]);
+    if (urls.length) {
+      $('sp_dt_khungAnhWrapper').style.display = 'block';
+      $('sp_dt_hinhAnhList').innerHTML = urls.map(url =>
+        `<img src="${esc(url)}" class="sp-preview-thumb" data-sp-action="view-img" data-url="${esc(url)}" data-title="${esc(r[0] + ' — ' + r[1])}" alt="Ảnh sản phẩm">`
+      ).join('');
+    } else {
+      $('sp_dt_khungAnhWrapper').style.display = 'none';
+      $('sp_dt_hinhAnhList').innerHTML = '';
+    }
+
+    $('sp_btnChuyenSangSua').onclick = () => {
+      dongModal('modalXemChiTiet');
+      setTimeout(() => sua(r[0]), 200);
+    };
+    moModal('modalXemChiTiet');
+  }
+
+  function moModalThem() {
+    $('sp_fSP').reset();
+    $('sp_fM').value = '';
+    $('sp_fD_Cha').value = '';
+    renderDMCon();
+    $('sp_fN').value = '';
+    $('sp_fNN').value = new Date().toISOString().split('T')[0];
+    $('sp_fGN').value = '0';
+    $('sp_fGB').value = '0';
+    $('sp_fTK').value = '0';
+    $('sp_fDV').value = 'Cái';
+    $('sp_fHA').value = '';
+    $('sp_uploadStatus').textContent = 'Hỗ trợ chọn/chụp nhiều ảnh.';
+    $('sp_khungAnhThuNho').innerHTML = '';
+    $('sp_mT').textContent = 'THÊM LINH KIỆN MỚI';
+    moModal('mSP');
+  }
+
+  function sua(ma) {
+    const r = state.ds.find(x => String(x[0]) === String(ma));
+    if (!r) return;
+    $('sp_fM').value = r[0] || '';
+    $('sp_fT').value = r[1] || '';
+
+    const loaiVal = String(r[2] || 'PC').trim();
+    const loaiRadio = document.querySelector(`input[name="sp_loai"][value="${loaiVal}"]`);
+    if (loaiRadio) loaiRadio.checked = true;
+    else $('sp_r1').checked = true;
+
+    const parts = String(r[3] || '').split(' > ');
+    const cha = parts[0] ? parts[0].trim() : '';
+    const con = parts.length > 1 ? parts[1].trim() : '';
+    if (cha && cha !== 'Khác') {
+      const selCha = $('sp_fD_Cha');
+      const exists = Array.from(selCha.options).some(o => o.value === cha);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = cha;
+        opt.textContent = cha;
+        selCha.appendChild(opt);
+      }
+      selCha.value = cha;
+    } else {
+      $('sp_fD_Cha').value = '';
+    }
+    renderDMCon(con);
+
+    $('sp_fN').value = r[4] || '';
+    $('sp_fGN').value = r[5] || 0;
+    $('sp_fGB').value = r[6] || 0;
+    $('sp_fTK').value = r[7] || 0;
+    $('sp_fDV').value = r[8] || 'Cái';
+    $('sp_fGC').value = r[9] || '';
+    $('sp_fBH').value = r[10] || '';
+    $('sp_fSN').value = r[11] || '';
+    $('sp_fNN').value = /^\d{4}-\d{2}-\d{2}/.test(String(r[12] || '')) ? String(r[12]).slice(0, 10) : '';
+    $('sp_fHA').value = r[13] || '';
+    $('sp_uploadStatus').textContent = 'Hỗ trợ chọn/chụp nhiều ảnh.';
+    veAnhThuNhoSP();
+
+    $('sp_mT').textContent = 'CẬP NHẬT: ' + (r[1] || r[0]);
+    moModal('mSP');
+  }
+
+  function luu() {
+    if (state.saving || state.uploading) return;
+    const cha = $('sp_fD_Cha').value;
+    const con = $('sp_fD_Con').value;
+    const fullDM = cha ? (con ? cha + ' > ' + con : cha) : 'Khác';
+    const loaiChecked = document.querySelector('input[name="sp_loai"]:checked');
+    const d = {
+      maLK: $('sp_fM').value.trim(),
+      tenLK: $('sp_fT').value.trim(),
+      loai: loaiChecked ? loaiChecked.value : 'PC',
+      dm: fullDM,
+      ncc: $('sp_fN').value,
+      gn: Number($('sp_fGN').value) || 0,
+      gb: Number($('sp_fGB').value) || 0,
+      tk: Number($('sp_fTK').value) || 0,
+      dvt: $('sp_fDV').value || 'Cái',
+      gc: $('sp_fGC').value.trim(),
+      bh: $('sp_fBH').value.trim(),
+      sn: $('sp_fSN').value.trim(),
+      nn: $('sp_fNN').value,
+      ha: $('sp_fHA').value.trim()
+    };
+
+    if (!d.tenLK) {
+      toast('Vui lòng nhập tên linh kiện!', 'warning');
+      $('sp_fT').focus();
+      return;
+    }
+
+    state.saving = true;
+    const btn = $('sp_btnLuu');
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang lưu...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        const msg = String(res || 'Đã lưu!');
+        const isErr = msg.includes('❌') || msg.toLowerCase().includes('lỗi');
+        toast(msg, isErr ? 'error' : 'success');
+        if (!isErr) {
+          dongModal('mSP');
+          taiDuLieu();
+        }
+      })
+      .withFailureHandler(err => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        toast('Lỗi kết nối: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .luuLinhKien(d);
+  }
+
+  function moXacNhanXoa(ma) {
+    const r = state.ds.find(x => String(x[0]) === String(ma));
+    if (!r) return;
+    state.deleteTarget = ma;
+    $('sp_xoa_desc').textContent = `${ma} — ${r[1] || ''}`;
+    moModal('modalXoaSP');
+  }
+
+  function thucHienXoa() {
+    const ma = state.deleteTarget;
+    if (!ma) return;
+    const btn = $('sp_btnXacNhanXoa');
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        dongModal('modalXoaSP');
+        state.deleteTarget = '';
+        const msg = String(res || 'Đã xóa!');
+        toast(msg, msg.includes('❌') ? 'error' : 'success');
+        taiDuLieu();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        toast('Lỗi xóa: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .xoaLinhKien(ma);
+  }
+
+  function moModalDM() {
+    $('sp_dmMoi_ten').value = '';
+    $('sp_dm_laCha').checked = true;
+    $('sp_divChonCha').style.display = 'none';
+    moModal('modalThemDM');
+  }
+
+  function luuDanhMucMoi() {
+    const ten = $('sp_dmMoi_ten').value.trim();
+    const isCon = $('sp_dm_laCon').checked;
+    const cha = isCon ? $('sp_dmMoi_chonCha').value : '';
+    if (!ten) { toast('Chưa nhập tên danh mục!', 'warning'); return; }
+    if (isCon && !cha) { toast('Vui lòng chọn danh mục cha!', 'warning'); return; }
+
+    const btn = $('sp_btnLuuDM');
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        const msg = String(res || 'Đã thêm danh mục!');
+        const isErr = msg.includes('❌');
+        toast(msg, isErr ? 'error' : 'success');
+        if (!isErr) {
+          dongModal('modalThemDM');
+          taiDuLieu();
+        }
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        toast('Lỗi thêm danh mục: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .themDanhMucMoi(ten, cha);
+  }
+
+  // === IN NHÃN MÃ VẠCH (JsBarcode) ===
+  function moInMaVach(ma) {
+    const r = state.ds.find(x => String(x[0]) === String(ma));
+    if (!r) return;
+    state.printData = { ma: String(r[0] || ''), ten: String(r[1] || ''), gia: Number(r[6]) || 0 };
+    $('sp_giaTriMaVach').value = '';
+    $('sp_soLuongTem').value = 1;
+    updatePreviewBarcode();
+    updatePreview();
+    moModal('modalInMaVach');
+  }
+
+  function autoCol(num) {
+    const radio = $('sp_col' + num);
+    if (radio) radio.checked = true;
+  }
+
+  function updatePreviewBarcode() {
+    if (typeof JsBarcode === 'undefined') return;
+    const val = $('sp_giaTriMaVach').value.trim();
+    const code = val || state.printData.ma || 'LK001';
+    try {
+      JsBarcode('#sp_barcodeRender', code, {
+        format: 'CODE128',
+        lineColor: '#000',
+        width: 1.5,
+        height: 35,
+        displayValue: true,
+        fontSize: 12,
+        fontOptions: 'bold',
+        margin: 0
+      });
+    } catch (e) {}
+  }
+
+  function updatePreview() {
+    const ten = state.printData.ten;
+    const gia = new Intl.NumberFormat('vi-VN').format(state.printData.gia) + ' đ';
+    const size = document.querySelector('input[name="sp_optSize"]:checked').value;
+    const showName = $('sp_chkName').checked;
+    const showPrice = $('sp_chkPrice').checked;
+    const showBarcode = $('sp_chkBarcode').checked;
+    const font = document.querySelector('input[name="sp_optFont"]:checked').value;
+    const align = document.querySelector('input[name="sp_optAlign"]:checked').value;
+
+    const preName = $('sp_pre_name');
+    const prePrice = $('sp_pre_price');
+    const preBarcode = $('sp_pre_barcode_box');
+
+    preName.textContent = ten;
+    preName.style.display = showName ? 'block' : 'none';
+    prePrice.textContent = gia;
+    prePrice.style.display = showPrice ? 'block' : 'none';
+    preBarcode.style.display = showBarcode ? 'flex' : 'none';
+
+    const tem = $('spTemPreview');
+    tem.style.textAlign = align;
+    if (align === 'left') {
+      tem.style.paddingLeft = '5px';
+      tem.style.paddingRight = '5px';
+      preBarcode.style.justifyContent = 'flex-start';
+    } else {
+      tem.style.paddingLeft = '2px';
+      tem.style.paddingRight = '2px';
+      preBarcode.style.justifyContent = 'center';
+    }
+
+    let fName = '12px', fPrice = '14px';
+    if (font === 'small') { fName = '9px'; fPrice = '11px'; }
+    else if (font === 'large') { fName = '14px'; fPrice = '18px'; }
+    preName.style.fontSize = fName;
+    prePrice.style.fontSize = fPrice;
+
+    let w = 35, h = 22;
+    if (size === '50x30') { w = 50; h = 30; }
+    else if (size === '58x30') { w = 58; h = 30; }
+
+    tem.style.width = (w * 4) + 'px';
+    tem.style.height = (h * 4) + 'px';
+    tem.style.border = '1px solid #94a3b8';
+    tem.style.borderRadius = '4px';
+
+    const imgBc = $('sp_barcodeRender');
+    imgBc.style.height = (h * 1.5) + 'px';
+    imgBc.style.width = '90%';
+  }
+
+  function thucHienInTem() {
+    const btn = $('sp_btnInTemNgay');
+    const oldHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang nạp máy in...';
+    btn.disabled = true;
+
+    const sl = Math.max(1, parseInt($('sp_soLuongTem').value, 10) || 1);
+    const size = document.querySelector('input[name="sp_optSize"]:checked').value;
+    const align = document.querySelector('input[name="sp_optAlign"]:checked').value;
+    const cols = parseInt(document.querySelector('input[name="sp_optCols"]:checked').value, 10) || 1;
+
+    const stampClone = $('spTemPreview').cloneNode(true);
+    const clonedImg = stampClone.querySelector('#sp_barcodeRender');
+    if (clonedImg) clonedImg.removeAttribute('id');
+    const stampHtml = stampClone.innerHTML
+      .replace(/sp-p-name/g, 'p-name')
+      .replace(/sp-p-barcode/g, 'p-barcode')
+      .replace(/sp-p-price/g, 'p-price');
+
+    let w = '35mm', h = '22mm';
+    if (size === '50x30') { w = '50mm'; h = '30mm'; }
+    else if (size === '58x30') { w = '58mm'; h = '30mm'; }
+
+    let finalHtml = '';
+    if (cols === 1) {
+      for (let i = 0; i < sl; i++) finalHtml += `<div class="p-stamp">${stampHtml}</div>`;
+    } else {
+      let count = 0;
+      finalHtml += '<div class="p-row">';
+      for (let i = 0; i < sl; i++) {
+        finalHtml += `<div class="p-stamp">${stampHtml}</div>`;
+        count++;
+        if (count === cols && i < sl - 1) {
+          finalHtml += '</div><div class="p-row">';
+          count = 0;
+        }
+      }
+      finalHtml += '</div>';
+    }
+
+    const oldDiv = $('khuVucInTem');
+    if (oldDiv) oldDiv.remove();
+    const oldStyle = $('styleInTem');
+    if (oldStyle) oldStyle.remove();
+
+    const printDiv = document.createElement('div');
+    printDiv.id = 'khuVucInTem';
+    printDiv.innerHTML = finalHtml;
+    document.body.appendChild(printDiv);
+
+    const style = document.createElement('style');
+    style.id = 'styleInTem';
+    style.textContent = `
+      @media screen { #khuVucInTem { display: none; } }
+      @media print {
+        body > *:not(#khuVucInTem) { display: none !important; }
+        body { margin: 0; padding: 0; background: #fff; }
+        @page { margin: 0; }
+        #khuVucInTem { display: block !important; width: 100%; position: absolute; left: 0; top: 0; }
+        .p-row { display: flex; width: 100%; justify-content: flex-start; margin: 0; padding-bottom: 2mm; page-break-inside: avoid; }
+        .p-stamp { width: ${w}; height: ${h}; padding: 1.5mm; box-sizing: border-box; text-align: ${align}; display: flex; flex-direction: column; justify-content: center; overflow: hidden; ${cols === 1 ? 'page-break-after: always; margin: 0;' : 'margin-right: 2mm; border: 1px dashed #ccc;'} }
+        .p-name { font-weight: bold; color: #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+        .p-barcode { margin: 0; padding: 0; display: flex; justify-content: ${align === 'left' ? 'flex-start' : 'center'}; }
+        .p-barcode img { width: 90% !important; height: ${parseInt(h, 10) * 0.4}mm !important; object-fit: contain; }
+        .p-price { font-weight: 900; color: #000; margin-top: 1px; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    dongModal('modalInMaVach');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        printDiv.remove();
+        style.remove();
+        btn.innerHTML = oldHtml;
+        btn.disabled = false;
+      }, 1000);
+    }, 450);
+  }
+
+  // === MÁY QUÉT MÃ VẠCH TOÀN CỤC (KHÔNG CƯỚP ENTER KHI ĐANG GÕ Ô NHẬP) ===
+  function ganSuKienQuetMaVach() {
+    let chuoiQuet = '';
+    let timer;
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const active = document.activeElement;
+      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+
+      if (e.key === 'Enter' && chuoiQuet.length > 2) {
+        const modalSP = $('mSP');
+        const otherModalOpen = document.querySelector('.modal.show:not(#mSP)');
+        if (otherModalOpen || isTyping) {
+          chuoiQuet = '';
+          return;
+        }
+        e.preventDefault();
+        if (modalSP && modalSP.classList.contains('show')) {
+          $('sp_fSN').value = chuoiQuet;
+          toast('Đã quét SN: ' + chuoiQuet, 'info');
+        } else {
+          $('sp_tim').value = chuoiQuet;
+          chuyenCheDoXem('table');
+        }
+        chuoiQuet = '';
+        return;
+      }
+
+      if (e.key.length === 1 && !isTyping) {
+        chuoiQuet += e.key;
+        clearTimeout(timer);
+        timer = setTimeout(() => { chuoiQuet = ''; }, 50);
+      }
+    });
+  }
+
+  // === KHỞI TẠO ===
+  function khoiTao() {
+    if (!sessionStorage.getItem('userLogin')) return;
+    duaPortalRaBody();
+
+    document.addEventListener('shown.bs.modal', capNhatBackdropStack);
+    document.addEventListener('hidden.bs.modal', () => {
+      capNhatBackdropStack();
+      if (!document.querySelector('.modal.show')) {
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
+      }
+    });
+
+    document.addEventListener('click', e => {
+      const closeBtn = e.target.closest('[data-sp-close]');
+      if (closeBtn) { dongModal(closeBtn.getAttribute('data-sp-close')); return; }
+
+      const imgBtn = e.target.closest('[data-sp-action="view-img"]');
+      if (imgBtn) {
+        moLightbox(imgBtn.getAttribute('data-url'), imgBtn.getAttribute('data-title'));
+        return;
+      }
+
+      const rmBtn = e.target.closest('[data-sp-action="remove-img"]');
+      if (rmBtn) {
+        const target = rmBtn.getAttribute('data-url');
+        const remain = allImgUrls($('sp_fHA').value).filter(u => u !== target);
+        $('sp_fHA').value = remain.join(' ');
+        veAnhThuNhoSP();
+        return;
+      }
+    });
+
+    $('sp-root').addEventListener('click', e => {
+      const folderEl = e.target.closest('[data-sp-folder]');
+      if (folderEl) {
+        toggleFolder(folderEl.getAttribute('data-sp-folder'), folderEl);
+        return;
+      }
+      const btn = e.target.closest('[data-sp-action]');
+      if (!btn) return;
+      const act = btn.getAttribute('data-sp-action');
+      const ma = btn.getAttribute('data-ma');
+
+      if (act === 'reload') taiDuLieu();
+      else if (act === 'add') moModalThem();
+      else if (act === 'view-table') chuyenCheDoXem('table');
+      else if (act === 'view-tree') chuyenCheDoXem('tree');
+      else if (act === 'expand-all') setAllFolders(true);
+      else if (act === 'collapse-all') setAllFolders(false);
+      else if (act === 'toggle-low') {
+        state.onlyLow = !state.onlyLow;
+        btn.classList.toggle('active', state.onlyLow);
+        renderHienTai();
+      } else if (act === 'copy') copyText(btn.getAttribute('data-text'));
+      else if (act === 'history') xemLichSuNhapLK(ma);
+      else if (act === 'barcode') moInMaVach(ma);
+      else if (act === 'view') xemChiTiet(ma);
+      else if (act === 'edit') sua(ma);
+      else if (act === 'delete') moXacNhanXoa(ma);
+    });
+
+    $('sp_tim').addEventListener('input', renderHienTai);
+    $('sp_locCha').addEventListener('change', renderHienTai);
+    $('sp_locLoai').addEventListener('change', renderHienTai);
+    $('sp_fD_Cha').addEventListener('change', () => renderDMCon());
+    $('sp_btnMoDM').addEventListener('click', moModalDM);
+    $('sp_btnUploadAnh').addEventListener('click', () => $('sp_fFileAnh').click());
+    $('sp_fFileAnh').addEventListener('change', e => uploadAnhSP(e.target.files));
+    $('sp_btnLuu').addEventListener('click', luu);
+    $('sp_btnXacNhanXoa').addEventListener('click', thucHienXoa);
+    $('sp_dm_laCha').addEventListener('change', () => { $('sp_divChonCha').style.display = 'none'; });
+    $('sp_dm_laCon').addEventListener('change', () => { $('sp_divChonCha').style.display = 'block'; });
+    $('sp_btnLuuDM').addEventListener('click', luuDanhMucMoi);
+
+    // Sự kiện modal in mã vạch
+    ['sp_sz1', 'sp_sz2', 'sp_sz3', 'sp_sz4', 'sp_sz5'].forEach(id => {
+      $(id).addEventListener('change', () => {
+        if (id === 'sp_sz4') autoCol(2);
+        else if (id === 'sp_sz5') autoCol(3);
+        else autoCol(1);
+        updatePreview();
+      });
+    });
+    ['sp_chkName', 'sp_chkPrice', 'sp_chkBarcode', 'sp_fn1', 'sp_fn2', 'sp_fn3', 'sp_al1', 'sp_al2'].forEach(id => {
+      $(id).addEventListener('change', updatePreview);
+    });
+    $('sp_giaTriMaVach').addEventListener('input', updatePreviewBarcode);
+    $('sp_btnInTemNgay').addEventListener('click', thucHienInTem);
+
+    ganSuKienQuetMaVach();
+    taiDuLieu();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiTao);
+  else khoiTao();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

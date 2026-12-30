@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <script src="../bridge.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { background: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 15px; }
+    
+    .search-container { background: #fff; width: 100%; max-width: 450px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+    .header-box { background: linear-gradient(135deg, #4f46e5, #0ea5e9); padding: 40px 20px; text-align: center; color: white; }
+    .body-box { padding: 30px 20px; }
+    
+    .form-control-custom { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 15px 20px; font-size: 16px; font-weight: 600; text-align: center; letter-spacing: 1px; color: #1e293b; width: 100%; outline: none; transition: 0.3s; }
+    .form-control-custom:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); background: #fff; }
+    
+    .btn-search { width: 100%; background: #4f46e5; color: white; border: none; padding: 15px; border-radius: 12px; font-weight: 700; font-size: 16px; margin-top: 15px; transition: 0.3s; }
+    .btn-search:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3); }
+
+    /* KHUNG KẾT QUẢ & TIẾN ĐỘ */
+    .result-card { display: none; background: #fff; width: 100%; max-width: 450px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); overflow: hidden; animation: slideUp 0.4s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .status-badge { display: inline-block; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: 800; margin-bottom: 15px; border: 1px solid rgba(79,70,229,0.2); }
+    
+    .track-line { display: flex; justify-content: space-between; position: relative; margin: 30px 0 20px 0; }
+    .track-line::before { content: ''; position: absolute; top: 15px; left: 12.5%; width: 75%; height: 3px; background: #e2e8f0; z-index: 1; }
+    .track-line .progress-bar-fill { position: absolute; top: 15px; left: 12.5%; height: 3px; background: #10b981; z-index: 2; transition: 0.5s; width: 0%; }
+    
+    .track-step { position: relative; z-index: 3; text-align: center; width: 25%; }
+    .track-icon { width: 34px; height: 34px; border-radius: 50%; background: #f1f5f9; color: #94a3b8; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 14px; border: 3px solid #fff; transition: 0.3s;}
+    .track-text { font-size: 11px; font-weight: 700; color: #94a3b8; }
+    
+    .track-step.active .track-icon { background: #4f46e5; color: white; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2); animation: pulse 2s infinite; }
+    .track-step.active .track-text { color: #4f46e5; }
+    .track-step.done .track-icon { background: #10b981; color: white; }
+    .track-step.done .track-text { color: #10b981; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); } }
+
+    .info-row { display: flex; justify-content: space-between; border-bottom: 1px dashed #e2e8f0; padding: 12px 0; font-size: 14px; }
+    .info-label { color: #64748b; font-weight: 500; }
+    .info-value { color: #0f172a; font-weight: 700; text-align: right; max-width: 65%; word-break: break-word;}
+    
+    .btn-back { background: #f1f5f9; color: #475569; width: 100%; border: none; padding: 12px; border-radius: 12px; font-weight: 700; margin-top: 20px; transition: 0.2s; }
+
+    /* STYLE CHO CUỘN ẢNH VÀ HIỆU ỨNG ZOOM */
+    .anh-khach { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; border: 2px solid #e2e8f0; box-shadow: 0 4px 8px rgba(0,0,0,0.05); cursor: zoom-in; flex-shrink: 0; transition: 0.2s; }
+    .anh-khach:hover { transform: translateY(-3px); border-color: #4f46e5; }
+    
+    /* MODAL PHÓNG TO ẢNH */
+    #modalXemAnh { display: none; position: fixed; z-index: 1050; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.95); align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+    #modalXemAnh .btn-close-modal { position: absolute; top: 20px; right: 25px; color: white; font-size: 35px; font-weight: bold; cursor: pointer; text-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 1060; }
+    #anhTo { max-width: 95%; max-height: 85vh; object-fit: contain; border-radius: 12px; box-shadow: 0 15px 40px rgba(0,0,0,0.4); animation: zoomIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+    @keyframes zoomIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    /* STYLE CHO THÔNG BÁO TOAST XỊN XÒ */
+    #customToast {
+        position: fixed; top: 20px; right: 20px; z-index: 9999;
+        background: white; border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        display: flex; align-items: center; padding: 15px 20px;
+        min-width: 280px; max-width: 90vw;
+        transform: translateX(150%);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border-left: 5px solid #10b981;
+    }
+    #customToast.show { transform: translateX(0); }
+    
+    /* ẨN THANH CUỘN MẶC ĐỊNH VÀ TẠO NÚT BẤM ẢNH XỊN XÒ */
+    #danhSachAnh::-webkit-scrollbar { display: none; } /* Ẩn cuộn trên Chrome/Safari/Edge */
+    #danhSachAnh { -ms-overflow-style: none; scrollbar-width: none; } /* Ẩn cuộn trên Firefox */
+    
+    #danhSachAnhTest::-webkit-scrollbar { display: none; } /* Ẩn cuộn cho ảnh test trên Chrome/Safari/Edge */
+    #danhSachAnhTest { -ms-overflow-style: none; scrollbar-width: none; } /* Ẩn cuộn cho ảnh test trên Firefox */
+    
+    .btn-scroll-img { position: absolute; z-index: 10; top: 45%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.9); border: 1px solid #cbd5e1; box-shadow: 0 4px 8px rgba(0,0,0,0.15); color: #334155; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s; }
+    .btn-scroll-img:hover { background: #4f46e5; color: white; border-color: #4f46e5; }
+    .btn-scroll-prev { left: 5px; }
+    .btn-scroll-next { right: 5px; }
+/* TỐI ƯU MOBILE CHO TRẠM THEO DÕI THIẾT BỊ */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px !important;
+        align-items: flex-start;
+      }
+
+      .search-container,
+      .result-card {
+        border-radius: 18px;
+      }
+
+      .header-box {
+        padding: 28px 16px;
+      }
+
+      .body-box {
+        padding: 22px 16px;
+      }
+
+      .anh-khach {
+        width: 104px;
+        height: 104px;
+      }
+
+      .track-text {
+        font-size: 10px;
+      }
+
+      .btn-search,
+      .btn-back {
+        padding: 13px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THÔNG BÁO TOAST -->
+  <div id="customToast">
+      <div id="toastIcon" style="font-size: 26px; margin-right: 15px; color: #10b981;">
+          <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <div>
+          <h6 id="toastTitle" style="margin: 0; font-weight: 800; color: #0f172a; font-size: 15px;">Thành công</h6>
+          <p id="toastMessage" style="margin: 4px 0 0 0; font-size: 13px; color: #64748b; line-height: 1.4;">Nội dung thông báo</p>
+      </div>
+  </div>
+
+  <!-- KHUNG TÌM KIẾM -->
+  <div class="search-container" id="boxTimKiem">
+    <div class="header-box">
+      <div style="font-size: 45px; margin-bottom: 10px;"><i class="fa-solid fa-radar"></i></div>
+      <h4 class="fw-bold m-0">Trạm Theo Dõi Thiết Bị</h4>
+      <p style="opacity: 0.9; font-size: 13px; margin-top: 5px;">Kiểm tra tiến độ sửa chữa chuẩn xác từng giây</p>
+    </div>
+    <div class="body-box">
+      <div class="alert alert-danger d-none fw-bold text-center" id="loiMsg" style="font-size: 13px; border-radius: 10px;"></div>
+      <input type="text" id="tuKhoa" class="form-control-custom" placeholder="Nhập Mã phiếu hoặc SĐT" onkeypress="if(event.key==='Enter') thucHienTraCuu()">
+      <button class="btn-search" id="btnTraCuu" onclick="thucHienTraCuu()">
+        <i class="fa-solid fa-magnifying-glass me-2"></i> KIỂM TRA NGAY
+      </button>
+    </div>
+  </div>
+
+  <!-- KHUNG DANH SÁCH NHIỀU KẾT QUẢ -->
+  <div class="result-card" id="boxDanhSach" style="padding: 25px 20px;">
+    <div class="text-center mb-4">
+      <div class="status-badge bg-primary text-white" style="border: none;"><i class="fa-solid fa-list-check me-1"></i> Tìm thấy <span id="kq_soLuongDon" class="fw-bold fs-6">0</span> thiết bị</div>
+      <h6 class="fw-bold mt-2 mb-0" style="color: #0f172a; font-size: 16px;">Khách hàng: <span id="kq_tenKhachList" class="text-primary">---</span></h6>
+      <div style="font-size: 12px; color: #64748b; margin-top: 5px;">Danh sách máy được tự động sắp xếp ưu tiên máy đang xử lý</div>
+    </div>
+    
+    <div id="khungChuaDanhSachDon" style="max-height: 55vh; overflow-y: auto; padding-right: 5px;"></div>
+
+    <div id="khuVucTaiThem" class="text-center mt-3" style="display: none;">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-4 fw-bold" onclick="taiThemDon()"><i class="fa-solid fa-chevron-down me-1"></i> Xem thêm máy cũ</button>
+    </div>
+    
+    <button class="btn-back mt-3" onclick="quayLaiTrangChu()"><i class="fa-solid fa-arrow-rotate-left me-2"></i> Tra cứu SĐT khác</button>
+  </div>
+
+  <!-- KHUNG KẾT QUẢ CHI TIẾT -->
+  <div class="result-card" id="boxKetQua">
+    <div style="padding: 25px 20px 15px 20px; background: #f8fafc; text-align: center; border-bottom: 1px solid #e2e8f0;">
+      <div class="status-badge" id="kq_trangThai"><i class="fa-solid fa-bolt me-1"></i> Đang xử lý</div>
+      <h5 class="fw-bold mb-1" id="kq_thietBi" style="color: #0f172a; font-size: 1.2rem;">Tên thiết bị</h5>
+      <p class="text-danger fw-bold small mb-2" id="kq_loi">Lỗi: ...</p>
+      
+      <!-- KHUNG CHỨA NHIỀU ẢNH (ĐÃ THÊM NÚT NEXT/PREV VÀ GHI CHÚ NGÀY TẢI) -->
+      <div id="khungAnhKhach" class="d-none mt-3 mb-2">
+         <div style="position: relative; display: flex; align-items: center;">
+             <!-- Nút Lùi -->
+             <button class="btn-scroll-img btn-scroll-prev" onclick="cuonAnh('danhSachAnh', -130)"><i class="fa-solid fa-chevron-left"></i></button>
+             
+             <!-- Vùng chứa ảnh -->
+             <div class="d-flex gap-2 pb-2 w-100" style="overflow-x: auto; scroll-behavior: smooth;" id="danhSachAnh"></div>
+             
+             <!-- Nút Tiến -->
+             <button class="btn-scroll-img btn-scroll-next" onclick="cuonAnh('danhSachAnh', 130)"><i class="fa-solid fa-chevron-right"></i></button>
+         </div>
+         <div class="d-flex justify-content-between align-items-center mt-1 px-1">
+             <div style="font-size: 11px; color: #64748b;"><i class="fa-solid fa-hand-pointer me-1"></i>Chạm vào ảnh để xem lớn</div>
+             <div style="font-size: 11px; color: #4f46e5; font-weight: bold;"><i class="fa-regular fa-calendar-check me-1"></i>Tải lên: <span id="ngayTaiAnhKhach">---</span></div>
+         </div>
+      </div>
+    </div>
+    
+    <!-- THANH TIẾN ĐỘ -->
+    <div class="track-line" id="khungTienDo">
+       <div class="progress-bar-fill" id="thanhChay"></div>
+       <div class="track-step" id="step1">
+           <div class="track-icon"><i class="fa-solid fa-inbox"></i></div>
+           <div class="track-text">Nhận Máy</div>
+       </div>
+       <div class="track-step" id="step2">
+           <div class="track-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+           <div class="track-text">Đang Sửa</div>
+       </div>
+       <div class="track-step" id="step3">
+           <div class="track-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+           <div class="track-text">Hoàn Thành</div>
+       </div>
+       <div class="track-step" id="step4">
+           <div class="track-icon"><i class="fa-solid fa-hands-holding-circle"></i></div>
+           <div class="track-text">Đã Giao</div>
+       </div>
+    </div>
+
+    <div style="padding: 0 20px 20px 20px;">
+      <!-- THÔNG TIN CHI TIẾT -->
+      <div class="info-row">
+        <div class="info-label">Mã Phiếu</div>
+        <div class="info-value text-primary" id="kq_maSC">...</div>
+      </div>
+      <div class="info-row">
+        <div class="info-label">Khách hàng</div>
+        <div class="info-value" id="kq_khachHang">...</div>
+      </div>
+      <div class="info-row" id="dongSN">
+        <div class="info-label">S/N (Serial)</div>
+        <div class="info-value text-muted" id="kq_sn">...</div>
+      </div>
+      <div class="info-row">
+        <div class="info-label">Bảo hành sửa chữa</div>
+        <div class="info-value" id="kq_baoHanh">...</div>
+      </div>
+      
+      <!-- KHU VỰC HIỂN THỊ LINH KIỆN THAY THẾ (CŨ) - ẨN ĐI ĐỂ TRÁNH DƯ THỪA -->
+      <div class="info-row align-items-center" id="dongLinhKien" style="display: none; background: #f0fdf4; margin: 0 -20px; padding: 12px 20px;">
+        <div class="info-label text-success fw-bold"><i class="fa-solid fa-microchip me-1"></i>Linh kiện thay</div>
+        <div class="info-value text-success" id="kq_linhKien" style="font-size: 13px; text-align: right; line-height: 1.6;">...</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">Ngày nhận</div>
+        <div class="info-value" id="kq_ngayNhan">...</div>
+      </div>
+      <div class="info-row" id="dongNgayHen">
+        <div class="info-label">Ngày hẹn trả</div>
+        <div class="info-value text-warning" id="kq_ngayHen">...</div>
+      </div>
+      
+      <!-- PHẦN TÀI CHÍNH BÊN TRONG -->
+      <div style="background: #f8fafc; margin: 15px -20px -20px -20px; padding: 20px; border-top: 1px solid #e2e8f0;">
+        <h6 class="fw-bold mb-3" style="color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Chi tiết thanh toán</h6>
+        
+        <!-- KHU VỰC LINH KIỆN -->
+        <div id="khuVucLinhKien" style="display: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+            <div class="fw-bold text-success mb-2" style="font-size: 12px; text-transform: uppercase;"><i class="fa-solid fa-microchip me-1"></i> Linh kiện thay thế</div>
+            <div id="danhSachLinhKienTraCuu"></div>
+        </div>
+
+        <!-- KHU VỰC DỊCH VỤ (NÂNG CẤP) -->
+        <div id="khuVucDichVu" style="display: none; background: #fff; border: 1px dashed #4f46e5; border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+            <div class="fw-bold text-primary mb-2" style="font-size: 12px; text-transform: uppercase;"><i class="fa-solid fa-broom me-1"></i> Dịch vụ phụ đi kèm</div>
+            <div id="danhSachDichVuTraCuu"></div>
+        </div>
+
+        <div class="d-flex justify-content-between mb-3 pb-2 border-bottom" style="font-size: 14px; border-color: #e2e8f0 !important;" id="dongTienCong">
+            <div class="info-label text-dark fw-bold"><i class="fa-solid fa-screwdriver-wrench text-muted me-1"></i> Công KT/Sửa chữa</div>
+            <div class="info-value text-danger fw-bold" id="kq_tienCong">0 ₫</div>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2" style="font-size: 14px;">
+            <div class="info-label">Chi phí ước tính</div>
+            <div class="info-value text-secondary" id="kq_phiUocTinh">0 ₫</div>
+        </div>
+        <div class="d-flex justify-content-between mb-2" style="font-size: 14px;">
+            <div class="info-label text-primary">Chi phí thực tế</div>
+            <div class="info-value text-primary" id="kq_phiThuc">0 ₫</div>
+        </div>
+        <div class="d-flex justify-content-between mb-2" style="font-size: 14px;">
+            <div class="info-label">Đã thanh toán (Cọc)</div>
+            <div class="info-value text-success" id="kq_khachCoc">0 ₫</div>
+        </div>
+        
+        <hr style="border-style: dashed; border-color: #cbd5e1; margin: 12px 0;">
+        
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="info-label fw-bold" style="color: #0f172a; font-size: 15px;">Cần thanh toán</div>
+            <div class="info-value text-danger fw-bold" id="kq_canThanhToan" style="font-size: 18px;">0 ₫</div>
+        </div>
+      </div>
+
+      <!-- KHU VỰC TEST TRƯỚC KHI GIAO -->
+      <div id="khuVucTestTruocGiao" style="display: none; background: #f0fdfa; border: 1px dashed #0d9488; border-radius: 12px; padding: 15px; margin-top: 20px;">
+          <h6 class="fw-bold mb-2" style="color: #0d9488; font-size: 13px; text-transform: uppercase;"><i class="fa-solid fa-vial-circle-check me-1"></i> Bằng chứng Test Máy / Bàn giao</h6>
+          
+          <div style="position: relative; display: flex; align-items: center;">
+             <!-- Nút Lùi -->
+             <button class="btn-scroll-img btn-scroll-prev" onclick="cuonAnh('danhSachAnhTest', -130)"><i class="fa-solid fa-chevron-left"></i></button>
+             
+             <!-- Vùng chứa ảnh test -->
+             <div class="d-flex gap-2 pb-1 w-100" style="overflow-x: auto; scroll-behavior: smooth;" id="danhSachAnhTest"></div>
+             
+             <!-- Nút Tiến -->
+             <button class="btn-scroll-img btn-scroll-next" onclick="cuonAnh('danhSachAnhTest', 130)"><i class="fa-solid fa-chevron-right"></i></button>
+         </div>
+
+          <div style="font-size: 11px; color: #0f766e; margin-top: 5px;"><i class="fa-solid fa-hand-pointer me-1"></i>Chạm vào để xem lớn</div>
+      </div>
+
+      <!-- KHU VỰC LỊCH SỬ BẢO HÀNH -->
+      <div id="khuVucBaoHanh" style="display: none; padding-top: 25px;"></div>
+      
+      <!-- NÚT YÊU CẦU BẢO HÀNH CHỐNG SPAM -->
+      <button class="btn btn-danger w-100 fw-bold py-3 shadow-sm mt-4" style="border-radius: 12px; display: none; background: linear-gradient(135deg, #ef4444, #dc2626); border: none;" id="btnYeuCauBH" onclick="moFormBaoHanh()">
+         <i class="fa-solid fa-headset me-2"></i> YÊU CẦU BẢO HÀNH / HỖ TRỢ
+      </button>
+
+      <!-- NÚT QUAY LẠI -->
+      <button class="btn-back mt-3" onclick="quayLai()"><i class="fa-solid fa-arrow-rotate-left me-2"></i> Tra cứu đơn khác</button>
+      
+    </div>
+  </div>
+
+  <!-- MODAL XEM ẢNH -->
+  <div id="modalXemAnh" onclick="dongModalAnh()">
+    <span class="btn-close-modal" onclick="dongModalAnh()">&times;</span>
+    <img id="anhTo" src="">
+  </div>
+
+  <!-- MODAL YÊU CẦU BẢO HÀNH -->
+  <div class="modal fade" id="modalYeuCauBH" tabindex="-1" style="z-index: 1070;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg" style="border-radius: 16px; border: none; overflow: hidden;">
+        <div class="modal-header bg-danger text-white border-0">
+          <h6 class="modal-title fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i> Gửi Yêu Cầu Hỗ Trợ</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4 bg-white">
+          <div class="alert alert-warning small fw-bold mb-3" style="border-radius: 10px;">
+            Cửa hàng sẽ nhận được thông báo ngay lập tức và gọi lại cho anh/chị.
+          </div>
+          <div class="mb-3">
+              <label class="fw-bold small text-muted mb-1">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="bh_sdtKhach" placeholder="Nhập SĐT để kỹ thuật gọi lại..." style="border-radius: 10px; font-weight: bold;">
+          </div>
+          <div class="mb-2">
+              <label class="fw-bold small text-muted mb-1">Mô tả tình trạng lỗi <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="bh_loiKhachBao" rows="3" placeholder="VD: Máy đang dùng tự nhiên sập nguồn..." style="border-radius: 10px;"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 bg-light">
+          <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal" style="border-radius: 10px;">Hủy</button>
+          <button type="button" class="btn btn-danger fw-bold px-4" id="btnGuiYCBH" onclick="guiYeuCauBH()" style="border-radius: 10px;"><i class="fa-solid fa-paper-plane me-1"></i> Gửi Yêu Cầu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let danhSachDonToanCuc = []; 
+    let trangHienTai = 1;
+    const soMayMotTrang = 5; 
+    window.donHienTaiDangXem = null;
+
+    let toastTimeout;
+   // ====== BẮT ĐẦU: TỰ ĐỘNG NHẬN DIỆN MÃ TỪ QR CODE (CHUẨN APPS SCRIPT) ======
+    document.addEventListener("DOMContentLoaded", function() {
+        // Phải dùng lệnh chuyên dụng của Google mới xuyên qua được Iframe để đọc URL
+        google.script.url.getLocation(function(location) {
+            let maDon = location.parameter.ma;
+            let soDienThoai = location.parameter.sdt;
+            
+            let oNhapKhoa = document.getElementById('tuKhoa');
+            
+            if (maDon) {
+                oNhapKhoa.value = maDon;
+                setTimeout(thucHienTraCuu, 400); // Chờ 0.4s để chắc chắn giao diện load xong
+            } else if (soDienThoai) {
+                oNhapKhoa.value = soDienThoai;
+                setTimeout(thucHienTraCuu, 400);
+            }
+        });
+    });
+    // ====== KẾT THÚC: TỰ ĐỘNG NHẬN DIỆN ======
+    function showToast(title, message, type = 'success') {
+        let toast = document.getElementById('customToast');
+        let icon = document.getElementById('toastIcon');
+        let tTitle = document.getElementById('toastTitle');
+        let tMsg = document.getElementById('toastMessage');
+
+        tTitle.innerText = title;
+        tMsg.innerText = message;
+
+        if (type === 'success') {
+            toast.style.borderLeftColor = '#10b981';
+            icon.style.color = '#10b981';
+            icon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+        } else if (type === 'error') {
+            toast.style.borderLeftColor = '#ef4444';
+            icon.style.color = '#ef4444';
+            icon.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+        } else if (type === 'warning') {
+            toast.style.borderLeftColor = '#f59e0b';
+            icon.style.color = '#f59e0b';
+            icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        }
+
+        toast.classList.add('show');
+        
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3500); 
+    }
+
+    function parseDateVN(dateStr) {
+        if(!dateStr) return 0;
+        let str = String(dateStr);
+        let parts = str.split('/');
+        if(parts.length === 3) return new Date(parts[2], parts[1]-1, parts[0]).getTime();
+        return 0;
+    }
+
+    function thucHienTraCuu() {
+      let tuKhoa = document.getElementById('tuKhoa').value.trim();
+      let msg = document.getElementById('loiMsg');
+      
+      if(!tuKhoa) {
+          msg.innerText = "Vui lòng nhập Mã phiếu hoặc Số điện thoại để tra cứu!";
+          msg.classList.remove('d-none');
+          return;
+      }
+      
+      let btn = document.getElementById('btnTraCuu');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin me-2"></i> Đang quét...';
+      msg.classList.add('d-none');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-2"></i> KIỂM TRA NGAY';
+          if(!res) { msg.innerText = "Lỗi kết nối!"; msg.classList.remove('d-none'); return; }
+          
+          if(res.success) {
+              document.getElementById('boxTimKiem').style.display = 'none';
+              
+              let mangDuLieu = res.data;
+              mangDuLieu.sort((a, b) => {
+                  let ttA = String(a.trangThai).toLowerCase();
+                  let ttB = String(b.trangThai).toLowerCase();
+
+                  let nhomA = (ttA.includes("xong") || ttA.includes("trả") || ttA.includes("tt") || ttA.includes("hủy") || ttA.includes("giao dịch")) ? 1 : 0;
+                  let nhomB = (ttB.includes("xong") || ttB.includes("trả") || ttB.includes("tt") || ttB.includes("hủy") || ttB.includes("giao dịch")) ? 1 : 0;
+
+                  if (nhomA !== nhomB) return nhomA - nhomB; // ĐÃ SỬA LỖI MẤT DẤU TRỪ
+                  return parseDateVN(b.ngayNhan) - parseDateVN(a.ngayNhan);
+              });
+
+              danhSachDonToanCuc = mangDuLieu;
+              
+              if (danhSachDonToanCuc.length === 1) {
+                  hienThiKetQuaChiTiet(0);
+              } else {
+                  trangHienTai = 1;
+                  hienThiMenuDanhSach(true);
+              }
+          } else { msg.innerText = res.message; msg.classList.remove('d-none'); }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-2"></i> KIỂM TRA NGAY';
+          msg.innerText = "Lỗi mạng!"; msg.classList.remove('d-none');
+        }).traCuuDonHang(tuKhoa);
+    }
+
+    function hienThiMenuDanhSach(lamMoiKhung = false) {
+        document.getElementById('boxKetQua').style.display = 'none';
+        document.getElementById('kq_soLuongDon').innerText = danhSachDonToanCuc.length;
+        document.getElementById('kq_tenKhachList').innerText = danhSachDonToanCuc[0].khachHang;
+
+        let viTriBatDau = (trangHienTai - 1) * soMayMotTrang; // ĐÃ SỬA LỖI MẤT DẤU TRỪ
+        let viTriKetThuc = viTriBatDau + soMayMotTrang;
+        let mangCatRa = danhSachDonToanCuc.slice(viTriBatDau, viTriKetThuc);
+
+        let htmlList = "";
+        mangCatRa.forEach((don, i) => {
+            let indexGoc = viTriBatDau + i; 
+            let mauNen = "#f8fafc";
+            let mauChu = "#64748b";
+            let icon = '<i class="fa-solid fa-mobile-screen"></i>';
+            let ttStr = don.trangThai.toLowerCase();
+
+            if (ttStr.includes("đã xong")) { mauChu = "#10b981"; icon = '<i class="fa-solid fa-check-circle text-success"></i>'; }
+            else if (ttStr.includes("đang sửa") || ttStr.includes("chờ")) { mauChu = "#f59e0b"; icon = '<i class="fa-solid fa-screwdriver-wrench text-warning"></i>'; }
+            else if (ttStr.includes("đã trả") || ttStr.includes("giao dịch")) { mauChu = "#4f46e5"; icon = '<i class="fa-solid fa-box-check text-primary"></i>'; mauNen = "#fdfdfd"; }
+            else if (ttStr.includes("hủy")) { mauChu = "#ef4444"; icon = '<i class="fa-solid fa-xmark text-danger"></i>'; mauNen = "#fff5f5"; }
+
+            htmlList += `
+            <div class="border rounded p-3 mb-3 shadow-sm" style="background: ${mauNen}; cursor: pointer; transition: 0.2s;" onclick="hienThiKetQuaChiTiet(${indexGoc})" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="fw-bold text-dark mb-0" style="font-size: 15px; width: 68%; line-height: 1.4;">${don.thietBi}</h6>
+                    <span class="badge text-center" style="background: ${mauChu}1A; color: ${mauChu}; border: 1px solid ${mauChu}4D; width: 30%; white-space: normal;">${don.trangThai}</span>
+                </div>
+                <div class="text-danger fw-bold mb-2" style="font-size: 12px;"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi: ${don.loi}</div>
+                <div class="d-flex justify-content-between align-items-end" style="font-size: 12px; color: #64748b;">
+                    <div>
+                        <div class="mb-1"><i class="fa-regular fa-calendar me-1"></i> Nhận: <strong class="text-dark">${don.ngayNhan}</strong></div>
+                        <div><i class="fa-solid fa-barcode me-1"></i> Mã: <strong class="text-primary">${don.maSC}</strong></div>
+                    </div>
+                    <button class="btn btn-sm btn-primary fw-bold" style="border-radius: 8px; font-size: 11px; padding: 5px 12px;">Chi tiết ${icon}</button>
+                </div>
+            </div>`;
+        });
+
+        let khungChua = document.getElementById('khungChuaDanhSachDon');
+        if (lamMoiKhung) khungChua.innerHTML = htmlList; 
+        else khungChua.innerHTML += htmlList; 
+
+        if (viTriKetThuc < danhSachDonToanCuc.length) {
+            document.getElementById('khuVucTaiThem').style.display = 'block';
+        } else {
+            document.getElementById('khuVucTaiThem').style.display = 'none';
+        }
+
+        document.getElementById('boxDanhSach').style.display = 'block';
+    }
+
+    function taiThemDon() {
+        trangHienTai++;
+        hienThiMenuDanhSach(false); 
+    }
+
+    // =========================================================
+    // HÀM HIỂN THỊ CHI TIẾT
+    // =========================================================
+    function hienThiKetQuaChiTiet(index) {
+      document.getElementById('boxDanhSach').style.display = 'none';
+      let data = danhSachDonToanCuc[index]; 
+      window.donHienTaiDangXem = data;
+
+      document.getElementById('kq_maSC').innerText = data.maSC || "---";
+      document.getElementById('kq_thietBi').innerText = data.thietBi || "Không rõ";
+      document.getElementById('kq_sn').innerText = data.sn || "---";
+      document.getElementById('kq_baoHanh').innerText = data.baoHanh || "Không";
+      document.getElementById('kq_khachHang').innerText = data.khachHang || "Khách hàng";
+      
+      let loiData = String(data.loi || "").trim();
+      document.getElementById('kq_loi').innerText = (loiData !== "" && loiData !== "Lỗi:") ? ("Tình trạng: " + loiData) : "Không có ghi chú lỗi";
+
+      let khungAnh = document.getElementById('khungAnhKhach');
+      let danhSachAnh = document.getElementById('danhSachAnh');
+      danhSachAnh.innerHTML = ''; 
+      
+      if (data.hinhAnh && data.hinhAnh.trim() !== "") {
+          let mangLink = String(data.hinhAnh).split(/[,;\s\n]+/);
+          let coHinhHopLe = false;
+          
+          let thoiGianAnh = data.ngayNhan || "Chưa rõ"; 
+          
+          mangLink.forEach(function(link) {
+             link = link.trim();
+             if(link !== "" && link.includes("http")) {
+                 coHinhHopLe = true;
+                 if (link.includes("drive.google.com/file/d/")) {
+                    let matchId = link.match(/[-\w]{25,}/);
+                    if (matchId) link = "https://drive.google.com/uc?export=view&id=" + matchId[0];
+                 }
+                 
+                 let khungBocAnh = document.createElement('div');
+                 khungBocAnh.style.position = 'relative';
+                 khungBocAnh.style.flexShrink = '0';
+                 
+                 let theAnhMoi = document.createElement('img');
+                 theAnhMoi.src = link;
+                 theAnhMoi.className = 'anh-khach';
+                 theAnhMoi.onclick = function() { moModalAnh(link); };
+                 
+                 let nhanThoiGian = document.createElement('div');
+                 nhanThoiGian.innerHTML = `<i class="fa-regular fa-clock me-1"></i>${thoiGianAnh}`;
+                 nhanThoiGian.style.position = 'absolute';
+                 nhanThoiGian.style.bottom = '8px';
+                 nhanThoiGian.style.right = '8px';
+                 nhanThoiGian.style.backgroundColor = 'rgba(15, 23, 42, 0.7)';
+                 nhanThoiGian.style.color = '#ffffff';
+                 nhanThoiGian.style.fontSize = '10px';
+                 nhanThoiGian.style.fontWeight = '700';
+                 nhanThoiGian.style.padding = '3px 8px';
+                 nhanThoiGian.style.borderRadius = '20px';
+                 nhanThoiGian.style.pointerEvents = 'none'; 
+                 nhanThoiGian.style.backdropFilter = 'blur(4px)'; 
+                 nhanThoiGian.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
+                 
+                 khungBocAnh.appendChild(theAnhMoi);
+                 khungBocAnh.appendChild(nhanThoiGian);
+                 danhSachAnh.appendChild(khungBocAnh);
+             }
+          });
+          if(coHinhHopLe) {
+              khungAnh.classList.remove('d-none');
+              document.getElementById('ngayTaiAnhKhach').innerText = thoiGianAnh;
+          } else {
+              khungAnh.classList.add('d-none');
+          }
+      } else {
+          khungAnh.classList.add('d-none');
+      }
+
+      document.getElementById('kq_ngayNhan').innerText = data.ngayNhan || "Chưa có";
+      if(data.isSuaChua) {
+          document.getElementById('dongNgayHen').style.display = 'flex';
+          document.getElementById('dongSN').style.display = 'flex';
+          document.getElementById('kq_ngayHen').innerText = data.ngayHen || "Đang cập nhật";
+      } else {
+          document.getElementById('dongNgayHen').style.display = 'none';
+          document.getElementById('dongSN').style.display = 'none';
+      }
+
+      // HIỂN THỊ LINH KIỆN & TÍNH TỔNG TIỀN LK
+      let boxLK = document.getElementById('khuVucLinhKien');
+      let listLK = document.getElementById('danhSachLinhKienTraCuu');
+      let tongTienLKHienThi = 0; 
+      if(data.dsLK && data.dsLK.length > 0) {
+          boxLK.style.display = 'block';
+          let htmlLK = '';
+          data.dsLK.forEach(lk => {
+              tongTienLKHienThi += Number(lk.thanhTien) || 0;
+              htmlLK += `
+              <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2" style="border-color: #e2e8f0 !important;">
+                  <div>
+                      <div class="fw-bold" style="color: #0f172a; font-size: 13px;">${lk.ten} <span class="text-muted">(x${lk.sl})</span></div>
+                      <div style="font-size: 11px; color: #10b981; margin-top: 2px;"><i class="fa-solid fa-shield-halved"></i> BH: ${lk.bh}</div>
+                  </div>
+                  <div class="text-end">
+                      <div class="fw-bold text-danger" style="font-size: 14px;">${new Intl.NumberFormat('vi-VN').format(lk.thanhTien)} ₫</div>
+                  </div>
+              </div>`;
+          });
+          listLK.innerHTML = htmlLK;
+      } else {
+          boxLK.style.display = 'none';
+      }
+
+      // HIỂN THỊ DỊCH VỤ PHỤ & TÍNH TỔNG TIỀN DV
+      let boxDV = document.getElementById('khuVucDichVu');
+      let listDV = document.getElementById('danhSachDichVuTraCuu');
+      let tongTienDVHienThi = 0;
+      if(data.dsDV && data.dsDV.length > 0) {
+          boxDV.style.display = 'block';
+          let htmlDV = '';
+          data.dsDV.forEach(dv => {
+              let sl = Number(dv.slDV) || 1;
+              let gia = Number(dv.giaDV) || 0;
+              let tt = sl * gia; // ĐÃ SỬA LỖI MẤT DẤU NHÂN
+              tongTienDVHienThi += tt;
+              htmlDV += `
+              <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2" style="border-color: #e2e8f0 !important;">
+                  <div>
+                      <div class="fw-bold" style="color: #4f46e5; font-size: 13px;"><i class="fa-solid fa-wrench me-1"></i> ${dv.tenDV} <span class="text-muted">(x${sl})</span></div>
+                  </div>
+                  <div class="text-end">
+                      <div class="fw-bold text-primary" style="font-size: 14px;">${new Intl.NumberFormat('vi-VN').format(tt)} ₫</div>
+                  </div>
+              </div>`;
+          });
+          listDV.innerHTML = htmlDV;
+      } else {
+          boxDV.style.display = 'none';
+      }
+      
+      let tienFmt = new Intl.NumberFormat('vi-VN');
+      let phiUoc = Number(data.phiUocTinh) || 0;
+      let phiThuc = Number(data.phiThuc) || 0;
+      let daThu = Number(data.khachCoc) || 0;
+      let tongPhi = phiThuc > 0 ? phiThuc : phiUoc;
+      let canThanhToan = Math.max(0, tongPhi - daThu); // ĐÃ SỬA LỖI MẤT DẤU TRỪ
+
+      // =================================================================================
+      // THUẬT TOÁN "GIẤU TIỀN KÊ": Lấy Tổng phí trừ đi Linh Kiện & Dịch vụ. 
+      // Phần còn dư ép thành "Công Sửa Chữa" để khách không thắc mắc.
+      // =================================================================================
+      let tienCongHienThi = tongPhi - tongTienLKHienThi - tongTienDVHienThi; // ĐÃ SỬA LỖI MẤT DẤU TRỪ
+      if (tienCongHienThi < 0) tienCongHienThi = 0;
+
+      let elementTienCong = document.getElementById('dongTienCong');
+      if (data.isSuaChua && tienCongHienThi > 0) {
+          if (elementTienCong) {
+              elementTienCong.style.display = 'flex';
+              let spanTien = document.getElementById('kq_tienCong');
+              if(spanTien) spanTien.innerText = tienFmt.format(tienCongHienThi) + ' ₫';
+          }
+      } else {
+          if (elementTienCong) elementTienCong.style.display = 'none';
+      }
+
+      document.getElementById('kq_phiUocTinh').innerText = tienFmt.format(phiUoc) + ' ₫';
+      document.getElementById('kq_phiThuc').innerText = phiThuc > 0 ? (tienFmt.format(phiThuc) + ' ₫') : 'Chưa chốt';
+      document.getElementById('kq_khachCoc').innerText = tienFmt.format(daThu) + ' ₫';
+      document.getElementById('kq_canThanhToan').innerText = tienFmt.format(canThanhToan) + ' ₫';
+      
+      let tt = String(data.trangThai || "").toLowerCase();
+      let badge = document.getElementById('kq_trangThai');
+      badge.innerHTML = `<i class="fa-solid fa-bolt me-1"></i> ${data.trangThai || "Đang xử lý"}`;
+      
+      let s1 = document.getElementById('step1'); let s2 = document.getElementById('step2');
+      let s3 = document.getElementById('step3'); let s4 = document.getElementById('step4');
+      let thanhChay = document.getElementById('thanhChay');
+      
+      [s1, s2, s3, s4].forEach(s => { if(s) s.className = 'track-step'; }); 
+      
+      if (!data.isSuaChua) {
+          if(s1) s1.classList.add('done'); if(s2) s2.classList.add('done'); if(s3) s3.classList.add('done'); if(s4) s4.classList.add('done');
+          if(thanhChay) thanhChay.style.width = '75%';
+          if(badge) { badge.style.color = '#16a34a'; badge.style.background = '#dcfce7'; }
+      } else {
+          if(s1) s1.classList.add('done'); 
+          if (tt.includes('đang sửa') || tt.includes('chờ linh kiện') || tt.includes('kiểm tra')) {
+              if(s2) s2.classList.add('active'); if(thanhChay) thanhChay.style.width = '25%';
+              if(badge) { badge.style.color = '#d97706'; badge.style.background = '#fef3c7'; }
+          } else if (tt.includes('đã xong') || tt.includes('hoàn thành')) {
+              if(s2) s2.classList.add('done'); if(s3) s3.classList.add('active'); if(thanhChay) thanhChay.style.width = '50%';
+              if(badge) { badge.style.color = '#16a34a'; badge.style.background = '#dcfce7'; }
+          } else if (tt.includes('đã trả') || tt.includes('đã tt') || tt.includes('đã thanh toán')) {
+              if(s2) s2.classList.add('done'); if(s3) s3.classList.add('done'); if(s4) s4.classList.add('done'); if(thanhChay) thanhChay.style.width = '75%';
+              if(badge) { badge.style.color = '#4f46e5'; badge.style.background = '#eef2ff'; }
+          } else if (tt.includes('hủy')) {
+              if(badge) { badge.style.color = '#dc2626'; badge.style.background = '#fee2e2'; } if(thanhChay) thanhChay.style.width = '0%';
+          } else {
+              if(s1) { s1.classList.remove('done'); s1.classList.add('active'); } if(thanhChay) thanhChay.style.width = '0%';
+              if(badge) { badge.style.color = '#475569'; badge.style.background = '#f1f5f9'; }
+          }
+      }
+
+      // ========================================================
+      // XỬ LÝ ẢNH CHỨNG TỪ TEST MÁY TRƯỚC KHI GIAO
+      // ========================================================
+      let khuVucTest = document.getElementById('khuVucTestTruocGiao');
+      let danhSachAnhTest = document.getElementById('danhSachAnhTest');
+      if (danhSachAnhTest) danhSachAnhTest.innerHTML = ''; 
+      
+      let linkTestDaTai = data.anhTest || data.linkTest || ""; 
+
+      if (khuVucTest && danhSachAnhTest) {
+          if (linkTestDaTai && linkTestDaTai.trim() !== "") {
+              let mangLinkTest = String(linkTestDaTai).split(/[,;\s\n]+/);
+              let coHinhTestHopLe = false;
+              
+              mangLinkTest.forEach(function(link) {
+                 link = link.trim();
+                 if(link !== "" && link.includes("http")) {
+                     coHinhTestHopLe = true;
+                     if (link.includes("drive.google.com/file/d/")) {
+                        let matchId = link.match(/[-\w]{25,}/);
+                        if (matchId) link = "https://drive.google.com/uc?export=view&id=" + matchId[0];
+                     }
+                     
+                     let theAnhMoi = document.createElement('img');
+                     theAnhMoi.src = link;
+                     theAnhMoi.className = 'anh-khach'; 
+                     theAnhMoi.style.border = '2px solid #0d9488'; 
+                     theAnhMoi.onclick = function() { moModalAnh(link); };
+                     danhSachAnhTest.appendChild(theAnhMoi);
+                 }
+              });
+              
+              if(coHinhTestHopLe) {
+                  khuVucTest.style.display = 'block';
+              } else {
+                  khuVucTest.style.display = 'none';
+              }
+          } else {
+              khuVucTest.style.display = 'none';
+          }
+      }
+
+      // =========================================================
+      // NÚT BẢO HÀNH CHỐNG SPAM
+      // =========================================================
+      let btnYCBH = document.getElementById('btnYeuCauBH');
+      if (btnYCBH) {
+          if (tt.includes('đã trả') || tt.includes('đã tt') || tt.includes('đã thanh toán') || tt.includes('hoàn tất')) {
+              btnYCBH.style.display = 'block';
+              
+              let dangChoBH = false;
+              if (data.soLanBH > 0 && data.lichSuBH && data.lichSuBH.length > 0) {
+                  let ttMoiNhat = String(data.lichSuBH[0].trangThaiBH).toLowerCase();
+                  if (!ttMoiNhat.includes('đã trả') && !ttMoiNhat.includes('hoàn') && !ttMoiNhat.includes('hủy')) {
+                      dangChoBH = true;
+                  }
+              }
+
+              if (dangChoBH) {
+                  btnYCBH.disabled = true;
+                  btnYCBH.className = "btn w-100 fw-bold py-3 shadow-sm mt-4";
+                  btnYCBH.style.background = "#94a3b8"; 
+                  btnYCBH.style.color = "white";
+                  btnYCBH.innerHTML = '<i class="fa-solid fa-clock-rotate-left me-2"></i> YÊU CẦU ĐANG ĐƯỢC XỬ LÝ';
+              } else {
+                  btnYCBH.disabled = false;
+                  btnYCBH.className = "btn btn-danger w-100 fw-bold py-3 shadow-sm mt-4";
+                  btnYCBH.style.background = "linear-gradient(135deg, #ef4444, #dc2626)";
+                  btnYCBH.style.color = "white";
+                  btnYCBH.innerHTML = '<i class="fa-solid fa-headset me-2"></i> YÊU CẦU BẢO HÀNH / HỖ TRỢ';
+              }
+          } else {
+              btnYCBH.style.display = 'none';
+          }
+      }
+
+      let boxBaoHanh = document.getElementById('khuVucBaoHanh');
+      if (data.soLanBH > 0 && data.lichSuBH) {
+          let lsList = "";
+          data.lichSuBH.forEach((bh, idx) => {
+              let badgeTT = bh.trangThaiBH === "Đã trả máy" ? "bg-success" : (bh.trangThaiBH.includes("Hoàn") ? "bg-danger" : "bg-warning text-dark");
+              lsList += `
+              <div class="bg-white p-3 rounded mb-3 shadow-sm" style="border: 1px solid #e2e8f0; border-left: 4px solid #f59e0b !important;">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="fw-bold text-dark" style="font-size: 14px;"><i class="fa-solid fa-clock-rotate-left text-warning me-1"></i> Lần ${data.soLanBH - idx}</span> <!-- ĐÃ SỬA LỖI MẤT DẤU TRỪ -->
+                      <span class="badge ${badgeTT}" style="font-size: 11px;">${bh.trangThaiBH}</span>
+                  </div>
+                  <div class="small text-muted mb-1" style="font-size: 12px;">Ngày nhận BH: <strong class="text-dark">${bh.ngayNhanBH}</strong></div>
+                  <div class="small text-muted mb-1" style="font-size: 12px;">Lỗi báo: <span class="text-danger fw-bold">${bh.loiBaoHanh}</span></div>
+                  <div class="small text-muted" style="font-size: 12px;">Xử lý: <strong class="text-primary">${bh.huongXuLy}</strong></div>
+              </div>`;
+          });
+
+          boxBaoHanh.innerHTML = `
+          <h6 class="fw-bold text-warning mb-3" style="font-size: 14px; text-transform: uppercase;">
+              <i class="fa-solid fa-shield-halved me-2"></i>Lịch Sử Bảo Hành 
+              <span class="badge bg-danger ms-2 rounded-pill" style="font-size: 11px;">Đã BH: ${data.soLanBH} lần</span>
+          </h6>
+          ${lsList}`;
+          boxBaoHanh.style.display = 'block';
+      } else {
+          boxBaoHanh.style.display = 'none';
+          boxBaoHanh.innerHTML = '';
+      }
+      
+      document.getElementById('boxKetQua').style.display = 'block';
+    }
+
+    function quayLai() {
+        if (danhSachDonToanCuc && danhSachDonToanCuc.length > 1) {
+            document.getElementById('boxKetQua').style.display = 'none';
+            document.getElementById('boxDanhSach').style.display = 'block';
+        } else {
+            quayLaiTrangChu();
+        }
+    }
+
+    function quayLaiTrangChu() {
+        document.getElementById('tuKhoa').value = '';
+        document.getElementById('boxDanhSach').style.display = 'none';
+        document.getElementById('boxKetQua').style.display = 'none';
+        document.getElementById('boxTimKiem').style.display = 'block';
+    }
+
+    function moFormBaoHanh() {
+        let d = window.donHienTaiDangXem;
+        if (!d) {
+            showToast('Lỗi Dữ Liệu', 'Vui lòng tải lại trang và tra cứu lại!', 'error');
+            return;
+        }
+        
+        try {
+            let tk = document.getElementById('tuKhoa').value.trim();
+            let isPhone = /^\d+$/.test(tk.replace(/\D/g, ''));
+            
+            document.getElementById('bh_sdtKhach').value = isPhone ? tk : '';
+            document.getElementById('bh_loiKhachBao').value = '';
+            
+            let myModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalYeuCauBH'));
+            myModal.show();
+        } catch (e) {
+            showToast('Lỗi Hệ Thống', 'Không thể mở form, vui lòng thử lại!', 'error');
+        }
+    }
+
+    function guiYeuCauBH() {
+        let sdt = document.getElementById('bh_sdtKhach').value.trim();
+        let loi = document.getElementById('bh_loiKhachBao').value.trim();
+        
+        if(!sdt || !loi) {
+            showToast('Thiếu Thông Tin', 'Vui lòng điền đủ Số điện thoại và Tình trạng lỗi nhé anh/chị!', 'warning');
+            return;
+        }
+        
+        let d = window.donHienTaiDangXem;
+        let payload = {
+            maDon: d.maSC,
+            tenKhach: d.khachHang,
+            sdt: sdt,
+            thietBi: d.thietBi,
+            loiKhachBao: loi
+        };
+        
+        let btn = document.getElementById('btnGuiYCBH');
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin me-1"></i> Đang gửi...';
+        btn.disabled = true;
+        
+        google.script.run.withSuccessHandler(res => {
+            showToast('Gửi Thành Công', res.message, 'success');
+            
+            let modalEl = document.getElementById('modalYeuCauBH');
+            let modalObj = bootstrap.Modal.getInstance(modalEl);
+            if(modalObj) modalObj.hide();
+            
+            // --- KHÓA NÚT CHỐNG SPAM ---
+            let btnYCBH = document.getElementById('btnYeuCauBH');
+            if(btnYCBH) {
+                btnYCBH.disabled = true;
+                btnYCBH.className = "btn w-100 fw-bold py-3 shadow-sm mt-4";
+                btnYCBH.style.background = "#94a3b8";
+                btnYCBH.innerHTML = '<i class="fa-solid fa-clock-rotate-left me-2"></i> YÊU CẦU ĐANG ĐƯỢC XỬ LÝ';
+            }
+            
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Gửi Yêu Cầu';
+            btn.disabled = false;
+        }).withFailureHandler(err => {
+            showToast('Mạng Chậm', 'Vui lòng kiểm tra lại kết nối và thử lại!', 'error');
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Gửi Yêu Cầu';
+            btn.disabled = false;
+        }).taoYeuCauBaoHanhTuKhach(payload);
+    }
+
+    function moModalAnh(link) {
+        document.getElementById('anhTo').src = link;
+        document.getElementById('modalXemAnh').style.display = 'flex';
+    }
+    
+    function dongModalAnh() {
+        document.getElementById('modalXemAnh').style.display = 'none';
+        document.getElementById('anhTo').src = '';
+    }
+
+    // HÀM CUỘN ẢNH BẰNG NÚT BẤM (MƯỢT MÀ)
+    // Đã nâng cấp hàm cuộn để dùng chung cho cả Ảnh Nhận và Ảnh Test
+    function cuonAnh(idKhung, khoangCach) {
+        let danhSach = document.getElementById(idKhung);
+        if (danhSach) {
+            danhSach.scrollBy({ left: khoangCach, behavior: 'smooth' });
+        }
+    }
+  </script>
+</body>
+</html>

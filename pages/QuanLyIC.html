@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuanLyIC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+  </style>
+  <script src="../bridge.js"></script>
+</head>
+<body>
+<style>
+  .ic-page {
+    padding: 16px 20px 96px;
+    background: #f1f5f9;
+    min-height: 100%;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .ic-header-title {
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.2px;
+  }
+
+  .ic-btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+  }
+  .ic-btn-primary:hover { color: #fff; opacity: 0.94; }
+
+  .ic-stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    height: 100%;
+  }
+  .ic-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .ic-stat-val {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .ic-toolbar {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  }
+
+  .ic-thumb {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    cursor: zoom-in;
+    flex-shrink: 0;
+  }
+  .ic-thumb-empty {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    border: 1px dashed #cbd5e1;
+    background: #f8fafc;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .ic-code-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+  }
+  .ic-code-badge:hover { background: #e0e7ff; }
+
+  .ic-table-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    overflow: hidden;
+  }
+  .ic-table-card table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: #f8fafc;
+    white-space: nowrap;
+  }
+
+  .ic-chip-filter {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ic-chip-filter.active {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #dc2626;
+  }
+
+  /* Tách riêng PC & Mobile khớp mốc 768px của Index.html */
+  .ic-desktop-view { display: block; }
+  .ic-mobile-view { display: none; }
+
+  @media (max-width: 768px) {
+    .ic-page {
+      padding: 12px 10px calc(98px + env(safe-area-inset-bottom));
+    }
+    .ic-desktop-view { display: none !important; }
+    .ic-mobile-view { display: grid; gap: 10px; }
+
+    .ic-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .ic-card-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 12.5px;
+      color: #475569;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .ic-touch-btn {
+      min-width: 40px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Chặn Safari iOS tự zoom khi chạm vào ô nhập */
+    .ic-page input,
+    .ic-page select,
+    #modalIC input,
+    #modalIC select {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Nổi trên sidebar (1050) và chuông bảo hành (1060) */
+  #modalIC, #modalXacNhanXoaIC, #modalXemAnhIC { z-index: 1080 !important; }
+  .modal-backdrop.ic-backdrop-top { z-index: 1075 !important; }
+
+  #ic-toast-wrap {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .ic-toast {
+    pointer-events: auto;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: icFadeIn 0.2s ease;
+  }
+  .ic-toast.success { background: #059669; }
+  .ic-toast.error { background: #dc2626; }
+  .ic-toast.info { background: #4f46e5; }
+  .ic-toast.warning { background: #d97706; }
+
+  @keyframes icFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="ic-page" id="ic-root">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="ic-header-title m-0">
+        <i class="fa-solid fa-microchip me-2" style="color:#4f46e5;"></i>Quản Lý Kho IC
+      </h4>
+      <div class="text-muted small">Sheet riêng: <code>KhoIC</code> • Bấm vào mã trên lưng để sao chép</div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-light border ic-touch-btn" data-action="reload" title="Tải lại">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+      <button type="button" class="btn ic-btn-primary ic-touch-btn px-3" data-action="add">
+        <i class="fa-solid fa-plus me-1"></i>Thêm IC
+      </button>
+    </div>
+  </div>
+
+  <!-- Thống kê nhanh -->
+  <div class="row g-2 g-md-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="ic-stat-card">
+        <div class="ic-stat-label">Tổng mã IC</div>
+        <div class="ic-stat-val text-dark" id="ic-stat-ma">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ic-stat-card">
+        <div class="ic-stat-label">Tổng SL tồn</div>
+        <div class="ic-stat-val" style="color:#4f46e5;" id="ic-stat-sl">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ic-stat-card">
+        <div class="ic-stat-label">Sắp hết (&le; 2)</div>
+        <div class="ic-stat-val text-danger" id="ic-stat-het">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ic-stat-card">
+        <div class="ic-stat-label">Giá trị tồn kho</div>
+        <div class="ic-stat-val text-success fs-5" id="ic-stat-tien">0 ₫</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thanh tìm kiếm & lọc -->
+  <div class="ic-toolbar mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+          <input type="search" id="ic-search" class="form-control border-start-0" placeholder="Tìm mã IC, tên IC, mã trên lưng, người nhập...">
+        </div>
+      </div>
+      <div class="col-7 col-md-4">
+        <select id="ic-filter-loai" class="form-select">
+          <option value="">Tất cả phân loại</option>
+        </select>
+      </div>
+      <div class="col-5 col-md-2 d-grid">
+        <button type="button" class="ic-chip-filter" id="ic-btn-saphet" data-action="toggle-low">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i>Sắp hết
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bảng dành cho PC (> 768px) -->
+  <div class="ic-desktop-view ic-table-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="text-center" style="width:74px;">Ảnh</th>
+            <th>Mã / Tên IC</th>
+            <th>Mã trên lưng</th>
+            <th>Phân loại</th>
+            <th>Nhập của ai</th>
+            <th class="text-end">Giá nhập</th>
+            <th class="text-center" style="width:140px;">Số lượng</th>
+            <th>Cập nhật</th>
+            <th class="text-center" style="width:106px;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="ic-tbody">
+          <tr><td colspan="9" class="text-center py-4 text-muted">Đang tải danh sách IC...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Danh sách thẻ dành cho điện thoại iOS / Android (≤ 768px) -->
+  <div class="ic-mobile-view" id="ic-card-list">
+    <div class="ic-card text-center py-4 text-muted">Đang tải danh sách IC...</div>
+  </div>
+</div>
+
+<!-- Modal Thêm / Sửa IC -->
+<div class="modal fade" id="modalIC" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalICTitle">Thêm IC mới</h5>
+        <button type="button" class="btn-close" data-ic-close="modalIC" aria-label="Đóng"></button>
+      </div>
+      <form id="formIC" class="d-flex flex-column overflow-hidden" style="flex:1 1 auto;min-height:0;">
+        <div class="modal-body" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+          <div class="row g-3">
+            <div class="col-5 col-md-3">
+              <label class="form-label small fw-bold">Mã IC</label>
+              <input type="text" id="ic-ma" class="form-control bg-light" readonly placeholder="Tự sinh">
+            </div>
+            <div class="col-7 col-md-9">
+              <label class="form-label small fw-bold">Tên IC *</label>
+              <input type="text" id="ic-ten" class="form-control" placeholder="VD: IC nguồn 3V/5V main H510">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-bold">Mã trên lưng *</label>
+              <input type="text" id="ic-ma-lung" class="form-control font-monospace" placeholder="VD: RT6585AGQW, BQ24780S...">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-bold">Phân loại IC</label>
+              <input type="text" id="ic-loai" class="form-control" list="ic-loai-datalist" placeholder="Chọn hoặc tự gõ phân loại...">
+              <datalist id="ic-loai-datalist">
+                <option value="Nguồn 3V/5V"></option>
+                <option value="Nguồn Vcore / RAM"></option>
+                <option value="IC Sạc"></option>
+                <option value="SIO / EC"></option>
+                <option value="Audio / LAN"></option>
+                <option value="BIOS / Flash"></option>
+                <option value="PWM VGA"></option>
+                <option value="MOSFET / Diode"></option>
+                <option value="Khác"></option>
+              </datalist>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-bold">Nhập của ai</label>
+              <input type="text" id="ic-nguon" class="form-control" placeholder="Tên shop / thợ / nhà cung cấp">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-bold">Giá nhập (₫)</label>
+              <input type="number" id="ic-gia" class="form-control" min="0" step="1" value="0" inputmode="numeric">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-bold">Số lượng</label>
+              <input type="number" id="ic-sl" class="form-control" min="0" step="1" value="1" inputmode="numeric">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold">Hình ảnh IC</label>
+              <div class="input-group mb-2">
+                <input type="text" id="ic-anh" class="form-control" inputmode="url" placeholder="Dán link ảnh hoặc bấm Tải ảnh...">
+                <input type="file" id="ic-anh-file" class="d-none" accept="image/*">
+                <button type="button" class="btn btn-outline-primary" id="ic-btn-upload">
+                  <i class="fa-solid fa-camera me-1"></i>Tải ảnh
+                </button>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <div class="border rounded-3 bg-light d-flex align-items-center justify-content-center p-1" style="width:86px;height:86px;flex-shrink:0;">
+                  <img id="ic-preview" src="" alt="Xem trước IC" style="max-width:100%;max-height:100%;object-fit:contain;display:none;border-radius:6px;">
+                  <span id="ic-preview-empty" class="text-muted small text-center">Chưa có<br>ảnh</span>
+                </div>
+                <div class="small">
+                  <div id="ic-upload-status" class="text-muted mb-2">Hỗ trợ chụp trực tiếp từ điện thoại hoặc dán link ảnh.</div>
+                  <button type="button" class="btn btn-sm btn-outline-danger" id="ic-btn-xoa-anh" style="display:none;">
+                    <i class="fa-solid fa-xmark me-1"></i>Gỡ ảnh
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light" style="padding-bottom:calc(12px + env(safe-area-inset-bottom));">
+          <button type="button" class="btn btn-light border ic-touch-btn px-3" data-ic-close="modalIC">Hủy</button>
+          <button type="submit" class="btn ic-btn-primary ic-touch-btn px-4" id="btnLuuIC">
+            <i class="fa-solid fa-floppy-disk me-1"></i>Lưu IC
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xác nhận xóa -->
+<div class="modal fade" id="modalXacNhanXoaIC" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-body text-center p-4">
+        <div class="text-danger mb-2" style="font-size:2rem;"><i class="fa-solid fa-trash-can"></i></div>
+        <h6 class="fw-bold mb-1">Xóa mã IC này?</h6>
+        <div class="small text-muted mb-3" id="ic-xoa-desc">---</div>
+        <div class="d-flex justify-content-center gap-2">
+          <button type="button" class="btn btn-light border px-3" data-ic-close="modalXacNhanXoaIC">Hủy</button>
+          <button type="button" class="btn btn-danger fw-semibold px-3" id="ic-btn-xacnhan-xoa">Xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem ảnh lớn -->
+<div class="modal fade" id="modalXemAnhIC" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 py-2">
+        <h6 class="modal-title text-white m-0" id="ic-lightbox-title">Ảnh IC</h6>
+        <button type="button" class="btn-close btn-close-white" data-ic-close="modalXemAnhIC" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body text-center p-2">
+        <img id="ic-lightbox-img" src="" alt="Ảnh IC phóng to" style="max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="ic-toast-wrap"></div>
+
+<script>
+(function() {
+  const IMGBB_API_KEY = '96a59b2a0360dee066c31e9f9900102a';
+  const PRESET_LOAI = [
+    'Nguồn 3V/5V', 'Nguồn Vcore / RAM', 'IC Sạc',
+    'SIO / EC', 'Audio / LAN', 'BIOS / Flash',
+    'PWM VGA', 'MOSFET / Diode', 'Khác'
+  ];
+
+  const state = {
+    data: [],
+    onlyLow: false,
+    saving: false,
+    uploading: false,
+    busyCodes: new Set(),
+    deleteTarget: ''
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtMoney(n) {
+    return new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' ₫';
+  }
+
+  function toast(msg, type) {
+    const wrap = $('ic-toast-wrap');
+    if (!wrap) return;
+    const iconMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-exclamation',
+      warning: 'fa-triangle-exclamation',
+      info: 'fa-circle-info'
+    };
+    const el = document.createElement('div');
+    el.className = 'ic-toast ' + (type || 'info');
+    el.innerHTML = `<i class="fa-solid ${iconMap[type] || iconMap.info}"></i><span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2800);
+  }
+
+  function duaPortalRaBody() {
+    ['modalIC', 'modalXacNhanXoaIC', 'modalXemAnhIC', 'ic-toast-wrap'].forEach(id => {
+      const node = $(id);
+      if (node && node.parentElement !== document.body) {
+        document.body.appendChild(node);
+      }
+    });
+  }
+
+  function moModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const inst = window.bootstrap.Modal.getOrCreateInstance(el);
+      inst.show();
+      setTimeout(() => {
+        document.querySelectorAll('.modal-backdrop').forEach(b => b.classList.add('ic-backdrop-top'));
+      }, 10);
+      return;
+    }
+    el.style.display = 'block';
+    el.classList.add('show');
+    el.removeAttribute('aria-hidden');
+    if (!document.getElementById('ic-fb-backdrop-' + id)) {
+      const bd = document.createElement('div');
+      bd.id = 'ic-fb-backdrop-' + id;
+      bd.className = 'modal-backdrop fade show ic-backdrop-top';
+      bd.addEventListener('click', () => dongModal(id));
+      document.body.appendChild(bd);
+    }
+  }
+
+  function dongModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const inst = window.bootstrap.Modal.getOrCreateInstance(el);
+      inst.hide();
+      return;
+    }
+    el.classList.remove('show');
+    el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
+    const fb = document.getElementById('ic-fb-backdrop-' + id);
+    if (fb) fb.remove();
+  }
+
+  function taiDanhSach() {
+    const tbody = $('ic-tbody');
+    const cards = $('ic-card-list');
+    const loadingHtml = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải danh sách IC...';
+    if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">${loadingHtml}</td></tr>`;
+    if (cards) cards.innerHTML = `<div class="ic-card text-center py-4 text-muted">${loadingHtml}</div>`;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          const msg = (res && res.error) ? res.error : 'Không tải được dữ liệu KhoIC';
+          if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-danger">${esc(msg)}</td></tr>`;
+          if (cards) cards.innerHTML = `<div class="ic-card text-center py-4 text-danger">${esc(msg)}</div>`;
+          toast(msg, 'error');
+          return;
+        }
+        state.data = Array.isArray(res.data) ? res.data : [];
+        capNhatBoLoc();
+        capNhatThongKe();
+        renderDanhSach();
+      })
+      .withFailureHandler(err => {
+        const msg = 'Lỗi kết nối: ' + (err && err.message ? err.message : err);
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-danger">${esc(msg)}</td></tr>`;
+        if (cards) cards.innerHTML = `<div class="ic-card text-center py-4 text-danger">${esc(msg)}</div>`;
+        toast(msg, 'error');
+      })
+      .layDanhSachIC();
+  }
+
+  function capNhatBoLoc() {
+    const sel = $('ic-filter-loai');
+    const cur = sel ? sel.value : '';
+    const customTypes = [...new Set(state.data.map(x => x.phanLoai).filter(Boolean))].sort();
+
+    if (sel) {
+      sel.innerHTML = '<option value="">Tất cả phân loại</option>' +
+        customTypes.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+      sel.value = customTypes.includes(cur) ? cur : '';
+    }
+
+    const dl = $('ic-loai-datalist');
+    if (dl) {
+      const merged = [...new Set([...PRESET_LOAI, ...customTypes])];
+      dl.innerHTML = merged.map(t => `<option value="${esc(t)}"></option>`).join('');
+    }
+  }
+
+  function capNhatThongKe() {
+    const tongMa = state.data.length;
+    const tongSL = state.data.reduce((s, x) => s + (Number(x.soLuong) || 0), 0);
+    const sapHet = state.data.filter(x => (Number(x.soLuong) || 0) <= 2).length;
+    const giaTri = state.data.reduce((s, x) => s + (Number(x.giaNhap) || 0) * (Number(x.soLuong) || 0), 0);
+
+    $('ic-stat-ma').textContent = tongMa;
+    $('ic-stat-sl').textContent = tongSL;
+    $('ic-stat-het').textContent = sapHet;
+    $('ic-stat-tien').textContent = fmtMoney(giaTri);
+  }
+
+  function getFiltered() {
+    const kw = ($('ic-search').value || '').trim().toLowerCase();
+    const loai = $('ic-filter-loai').value || '';
+
+    return state.data.filter(x => {
+      const sl = Number(x.soLuong) || 0;
+      if (state.onlyLow && sl > 2) return false;
+      if (loai && x.phanLoai !== loai) return false;
+      if (!kw) return true;
+      const hay = [x.maIC, x.tenIC, x.maTrenLung, x.phanLoai, x.nhapCuaAi].join(' ').toLowerCase();
+      return hay.includes(kw);
+    });
+  }
+
+  function renderDanhSach() {
+    const list = getFiltered();
+    const tbody = $('ic-tbody');
+    const cards = $('ic-card-list');
+
+    if (!list.length) {
+      const emptyMsg = state.data.length
+        ? 'Không có IC nào khớp bộ lọc.'
+        : 'Kho IC đang trống. Bấm "Thêm IC" để nhập mã đầu tiên.';
+      if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">${emptyMsg}</td></tr>`;
+      if (cards) cards.innerHTML = `<div class="ic-card text-center py-4 text-muted">${emptyMsg}</div>`;
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = list.map(x => {
+        const sl = Number(x.soLuong) || 0;
+        const busy = state.busyCodes.has(x.maIC);
+        const slClass = sl === 0 ? 'text-danger' : (sl <= 2 ? 'text-warning-emphasis' : 'text-primary');
+        const imgHtml = x.hinhAnh
+          ? `<img src="${esc(x.hinhAnh)}" loading="lazy" class="ic-thumb" data-action="view-img" data-ma="${esc(x.maIC)}" alt="${esc(x.tenIC || x.maIC)}">`
+          : `<span class="ic-thumb-empty"><i class="fa-solid fa-microchip"></i></span>`;
+
+        return `
+          <tr>
+            <td class="text-center">${imgHtml}</td>
+            <td>
+              <div class="fw-bold text-dark">${esc(x.tenIC || '---')}</div>
+              <small class="text-muted">${esc(x.maIC)}</small>
+            </td>
+            <td>
+              ${x.maTrenLung
+                ? `<span class="ic-code-badge" data-action="copy-lung" data-text="${esc(x.maTrenLung)}" title="Bấm để sao chép">${esc(x.maTrenLung)} <i class="fa-regular fa-copy" style="font-size:11px;opacity:.7;"></i></span>`
+                : '<span class="text-muted">---</span>'}
+            </td>
+            <td>${x.phanLoai ? `<span class="badge text-bg-light border">${esc(x.phanLoai)}</span>` : '<span class="text-muted">---</span>'}</td>
+            <td>${esc(x.nhapCuaAi || '---')}</td>
+            <td class="text-end fw-semibold text-nowrap">${fmtMoney(x.giaNhap)}</td>
+            <td class="text-center text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-action="sl-minus" data-ma="${esc(x.maIC)}" ${busy || sl <= 0 ? 'disabled' : ''}>-1</button>
+                <span class="fw-bold px-2 ${slClass}" style="min-width:28px;">${busy ? '<i class="fa-solid fa-spinner fa-spin"></i>' : sl}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-action="sl-plus" data-ma="${esc(x.maIC)}" ${busy ? 'disabled' : ''}>+1</button>
+              </div>
+            </td>
+            <td class="small text-muted text-nowrap">${esc(x.ngayCapNhat || '---')}</td>
+            <td class="text-center text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" data-action="edit" data-ma="${esc(x.maIC)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-ma="${esc(x.maIC)}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    if (cards) {
+      cards.innerHTML = list.map(x => {
+        const sl = Number(x.soLuong) || 0;
+        const busy = state.busyCodes.has(x.maIC);
+        const slClass = sl === 0 ? 'text-danger' : (sl <= 2 ? 'text-warning-emphasis' : 'text-primary');
+        const imgHtml = x.hinhAnh
+          ? `<img src="${esc(x.hinhAnh)}" loading="lazy" class="ic-thumb" style="width:60px;height:60px;" data-action="view-img" data-ma="${esc(x.maIC)}" alt="${esc(x.tenIC || x.maIC)}">`
+          : `<span class="ic-thumb-empty" style="width:60px;height:60px;"><i class="fa-solid fa-microchip fs-5"></i></span>`;
+
+        return `
+          <div class="ic-card">
+            <div class="d-flex gap-3 align-items-start">
+              ${imgHtml}
+              <div class="flex-grow-1" style="min-width:0;">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div class="fw-bold text-dark" style="line-height:1.25;">${esc(x.tenIC || '---')}</div>
+                  <small class="text-muted text-nowrap">${esc(x.maIC)}</small>
+                </div>
+                <div class="mt-1">
+                  ${x.maTrenLung
+                    ? `<span class="ic-code-badge" data-action="copy-lung" data-text="${esc(x.maTrenLung)}">${esc(x.maTrenLung)} <i class="fa-regular fa-copy" style="font-size:11px;"></i></span>`
+                    : '<span class="small text-muted">Chưa có mã lưng</span>'}
+                </div>
+              </div>
+            </div>
+            <div class="ic-card-meta">
+              <div><span class="text-muted">Loại:</span> <strong>${esc(x.phanLoai || '---')}</strong></div>
+              <div class="text-end"><span class="text-muted">Giá:</span> <strong class="text-success">${fmtMoney(x.giaNhap)}</strong></div>
+              <div><span class="text-muted">Nguồn:</span> ${esc(x.nhapCuaAi || '---')}</div>
+              <div class="text-end text-muted">${esc(x.ngayCapNhat || '')}</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary ic-touch-btn" data-action="sl-minus" data-ma="${esc(x.maIC)}" ${busy || sl <= 0 ? 'disabled' : ''}>-1</button>
+                <span class="fw-bold ${slClass}" style="min-width:34px;text-align:center;">${busy ? '<i class="fa-solid fa-spinner fa-spin"></i>' : 'SL: ' + sl}</span>
+                <button type="button" class="btn btn-outline-secondary ic-touch-btn" data-action="sl-plus" data-ma="${esc(x.maIC)}" ${busy ? 'disabled' : ''}>+1</button>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary ic-touch-btn" data-action="edit" data-ma="${esc(x.maIC)}" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn btn-outline-danger ic-touch-btn" data-action="delete" data-ma="${esc(x.maIC)}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function moFormIC(item) {
+    $('modalICTitle').textContent = item ? ('Sửa ' + item.maIC) : 'Thêm IC mới';
+    $('ic-ma').value = item ? item.maIC : '';
+    $('ic-ten').value = item ? item.tenIC : '';
+    $('ic-ma-lung').value = item ? item.maTrenLung : '';
+    $('ic-loai').value = item ? item.phanLoai : '';
+    $('ic-nguon').value = item ? item.nhapCuaAi : '';
+    $('ic-gia').value = item ? (Number(item.giaNhap) || 0) : 0;
+    $('ic-sl').value = item ? (Number(item.soLuong) || 0) : 1;
+    $('ic-anh').value = item ? item.hinhAnh : '';
+    $('ic-anh-file').value = '';
+    $('ic-upload-status').textContent = 'Hỗ trợ chụp trực tiếp từ điện thoại hoặc dán link ảnh.';
+    $('ic-upload-status').className = 'text-muted mb-2';
+    capNhatPreview();
+    moModal('modalIC');
+  }
+
+  function capNhatPreview() {
+    const url = ($('ic-anh').value || '').trim();
+    const img = $('ic-preview');
+    const empty = $('ic-preview-empty');
+    const btnXoa = $('ic-btn-xoa-anh');
+    if (!url) {
+      img.style.display = 'none';
+      img.removeAttribute('src');
+      empty.innerHTML = 'Chưa có<br>ảnh';
+      empty.style.display = 'inline';
+      btnXoa.style.display = 'none';
+      return;
+    }
+    img.src = url;
+    img.style.display = 'block';
+    empty.style.display = 'none';
+    btnXoa.style.display = 'inline-block';
+  }
+
+  function nenAnhBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ'));
+        img.onload = () => {
+          const maxSide = 1200;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(dataUrl.split(',')[1]);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function xuLyUploadAnh(file) {
+    if (!file) return;
+    const statusEl = $('ic-upload-status');
+    const btnUp = $('ic-btn-upload');
+    const btnLuu = $('btnLuuIC');
+    state.uploading = true;
+    btnUp.disabled = true;
+    btnLuu.disabled = true;
+    statusEl.className = 'text-primary mb-2';
+    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang nén & tải ảnh lên Cloud...';
+
+    try {
+      const b64 = await nenAnhBase64(file);
+      let uploadedUrl = '';
+      if (typeof window.uploadAnhCloud === 'function') {
+        const up = await window.uploadAnhCloud(b64, file.name || ('ic_' + Date.now() + '.jpg'), 'image/jpeg');
+        if (up && up.ok && up.url) uploadedUrl = up.url;
+        else throw new Error((up && up.error) || 'Cloud không trả về link ảnh');
+      } else {
+        const fd = new FormData();
+        fd.append('image', b64);
+        const res = await fetch('https://api.imgbb.com/1/upload?key=' + IMGBB_API_KEY, {
+          method: 'POST',
+          body: fd
+        });
+        const json = await res.json();
+        if (json && json.success && json.data && json.data.url) uploadedUrl = json.data.url;
+        else throw new Error((json && json.error && json.error.message) || 'ImgBB không trả về link ảnh');
+      }
+      $('ic-anh').value = uploadedUrl;
+      capNhatPreview();
+      statusEl.className = 'text-success mb-2';
+      statusEl.textContent = 'Đã tải ảnh thành công.';
+      toast('Đã tải ảnh IC lên Cloud', 'success');
+    } catch (e) {
+      statusEl.className = 'text-danger mb-2';
+      statusEl.textContent = 'Tải ảnh lỗi: ' + e.message;
+      toast('Lỗi tải ảnh: ' + e.message, 'error');
+    } finally {
+      state.uploading = false;
+      btnUp.disabled = false;
+      btnLuu.disabled = false;
+      $('ic-anh-file').value = '';
+    }
+  }
+
+  function luuFormIC() {
+    if (state.saving || state.uploading) return;
+    const payload = {
+      maIC: $('ic-ma').value.trim(),
+      tenIC: $('ic-ten').value.trim(),
+      maTrenLung: $('ic-ma-lung').value.trim(),
+      phanLoai: $('ic-loai').value.trim(),
+      nhapCuaAi: $('ic-nguon').value.trim(),
+      giaNhap: Math.max(0, Number($('ic-gia').value) || 0),
+      soLuong: Math.max(0, parseInt($('ic-sl').value, 10) || 0),
+      hinhAnh: $('ic-anh').value.trim()
+    };
+
+    if (!payload.tenIC && !payload.maTrenLung) {
+      toast('Nhập ít nhất Tên IC hoặc Mã trên lưng.', 'warning');
+      $('ic-ten').focus();
+      return;
+    }
+
+    state.saving = true;
+    const btn = $('btnLuuIC');
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang lưu...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        if (!res || !res.success) {
+          toast((res && res.error) || 'Lưu IC thất bại', 'error');
+          return;
+        }
+        dongModal('modalIC');
+        toast(res.message || 'Đã lưu IC', 'success');
+        taiDanhSach();
+      })
+      .withFailureHandler(err => {
+        state.saving = false;
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        toast('Lỗi kết nối khi lưu: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .luuIC(payload);
+  }
+
+  function doiSoLuong(maIC, delta) {
+    if (state.busyCodes.has(maIC)) return;
+    const item = state.data.find(x => x.maIC === maIC);
+    if (!item) return;
+    const slMoi = Math.max(0, (Number(item.soLuong) || 0) + delta);
+    if (slMoi === Number(item.soLuong)) return;
+
+    state.busyCodes.add(maIC);
+    renderDanhSach();
+
+    google.script.run
+      .withSuccessHandler(res => {
+        state.busyCodes.delete(maIC);
+        if (!res || !res.success) {
+          toast((res && res.error) || 'Không cập nhật được số lượng', 'error');
+          renderDanhSach();
+          return;
+        }
+        item.soLuong = slMoi;
+        capNhatThongKe();
+        renderDanhSach();
+        toast(`${maIC}: SL ${slMoi}`, 'success');
+      })
+      .withFailureHandler(err => {
+        state.busyCodes.delete(maIC);
+        toast('Lỗi cập nhật SL: ' + (err && err.message ? err.message : err), 'error');
+        renderDanhSach();
+      })
+      .luuIC({
+        maIC: item.maIC,
+        tenIC: item.tenIC,
+        maTrenLung: item.maTrenLung,
+        phanLoai: item.phanLoai,
+        nhapCuaAi: item.nhapCuaAi,
+        giaNhap: item.giaNhap,
+        soLuong: slMoi,
+        hinhAnh: item.hinhAnh
+      });
+  }
+
+  function moXacNhanXoa(maIC) {
+    const item = state.data.find(x => x.maIC === maIC);
+    if (!item) return;
+    state.deleteTarget = maIC;
+    $('ic-xoa-desc').textContent = `${maIC} — ${item.tenIC || item.maTrenLung}`;
+    moModal('modalXacNhanXoaIC');
+  }
+
+  function thucHienXoa() {
+    const maIC = state.deleteTarget;
+    if (!maIC) return;
+    const btn = $('ic-btn-xacnhan-xoa');
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        dongModal('modalXacNhanXoaIC');
+        state.deleteTarget = '';
+        if (!res || !res.success) {
+          toast((res && res.error) || 'Xóa thất bại', 'error');
+          return;
+        }
+        toast(res.message || ('Đã xóa ' + maIC), 'success');
+        taiDanhSach();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        toast('Lỗi xóa: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .xoaIC(maIC);
+  }
+
+  function copyText(text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => toast('Đã chép: ' + text, 'info'))
+        .catch(() => copyFallback(text));
+    } else {
+      copyFallback(text);
+    }
+  }
+
+  function copyFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('Đã chép: ' + text, 'info');
+    } catch (e) {
+      toast('Không tự sao chép được', 'warning');
+    }
+    ta.remove();
+  }
+
+  function khoiTao() {
+    // Nếu chưa đăng nhập thì để Index.html xử lý màn hình DangNhap
+    if (!sessionStorage.getItem('userLogin')) return;
+
+    duaPortalRaBody();
+
+    document.addEventListener('click', e => {
+      const closeBtn = e.target.closest('[data-ic-close]');
+      if (closeBtn) {
+        dongModal(closeBtn.getAttribute('data-ic-close'));
+      }
+    });
+
+    $('ic-root').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const ma = btn.getAttribute('data-ma');
+
+      if (action === 'add') moFormIC(null);
+      else if (action === 'reload') taiDanhSach();
+      else if (action === 'toggle-low') {
+        state.onlyLow = !state.onlyLow;
+        btn.classList.toggle('active', state.onlyLow);
+        renderDanhSach();
+      } else if (action === 'copy-lung') copyText(btn.getAttribute('data-text'));
+      else if (action === 'sl-minus') doiSoLuong(ma, -1);
+      else if (action === 'sl-plus') doiSoLuong(ma, 1);
+      else if (action === 'edit') {
+        const item = state.data.find(x => x.maIC === ma);
+        if (item) moFormIC(item);
+      } else if (action === 'delete') moXacNhanXoa(ma);
+      else if (action === 'view-img') {
+        const item = state.data.find(x => x.maIC === ma);
+        if (item && item.hinhAnh) {
+          $('ic-lightbox-title').textContent = `${item.maIC} — ${item.maTrenLung || item.tenIC}`;
+          $('ic-lightbox-img').src = item.hinhAnh;
+          moModal('modalXemAnhIC');
+        }
+      }
+    });
+
+    $('ic-search').addEventListener('input', renderDanhSach);
+    $('ic-filter-loai').addEventListener('change', renderDanhSach);
+    $('ic-anh').addEventListener('input', capNhatPreview);
+    $('ic-preview').addEventListener('error', () => {
+      $('ic-preview').style.display = 'none';
+      $('ic-preview-empty').innerHTML = 'Link ảnh<br>lỗi';
+      $('ic-preview-empty').style.display = 'inline';
+    });
+    $('ic-btn-upload').addEventListener('click', () => $('ic-anh-file').click());
+    $('ic-anh-file').addEventListener('change', e => xuLyUploadAnh(e.target.files[0]));
+    $('ic-btn-xoa-anh').addEventListener('click', () => {
+      $('ic-anh').value = '';
+      capNhatPreview();
+    });
+    $('formIC').addEventListener('submit', e => {
+      e.preventDefault();
+      luuFormIC();
+    });
+    $('ic-btn-xacnhan-xoa').addEventListener('click', thucHienXoa);
+
+    taiDanhSach();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', khoiTao);
+  } else {
+    khoiTao();
+  }
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
