@@ -105,7 +105,7 @@
   <!-- THANH 4 TAB CHÍNH -->
   <div class="ai-tab-bar mb-3" id="aiTabBar">
     <button type="button" class="ai-tab-btn active" data-tab="diagnose" onclick="chuyenTabAI('diagnose', this)">
-      <i class="fa-solid fa-stethoscope"></i> Chẩn đoán &amp; Đo đạc AI
+      <i class="fa-solid fa-comments"></i> Trò chuyện &amp; Chẩn đoán AI
     </button>
     <button type="button" class="ai-tab-btn" data-tab="smd" onclick="chuyenTabAI('smd', this)">
       <i class="fa-solid fa-magnifying-glass"></i> Tra SMD &amp; IC (Kho IC)
@@ -203,28 +203,45 @@
         </div>
       </div>
 
-      <!-- Cột kết quả & Hỏi tiếp nhiều lượt -->
+      <!-- Cột Trò chuyện & Hỏi đáp trực tiếp với Trợ lý AI -->
       <div class="col-12 col-lg-7">
-        <div class="ai-card d-flex flex-column" style="min-height:540px;">
-          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-            <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-clipboard-check me-2"></i>Kết Quả Phân Tích &amp; Hướng Dẫn Đo</h6>
-            <span class="small text-muted" id="ai_turnHint">Chưa có phiên chẩn đoán</span>
+        <div class="ai-card d-flex flex-column" style="min-height:580px;">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+            <div>
+              <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-comments me-2"></i>Trò Chuyện &amp; Hỏi Trợ Lý AI</h6>
+              <div class="text-muted" style="font-size:11.5px;" id="ai_turnHint">Hỏi trực tiếp ở ô bên dưới hoặc điền form đo đạc bên trái</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold py-1 px-2" onclick="lamMoiPhienChanDoan()" title="Bắt đầu cuộc trò chuyện mới">
+              <i class="fa-solid fa-rotate-left me-1"></i>Chat mới
+            </button>
           </div>
 
-          <div id="ai_chatArea" class="chat-box flex-grow-1 mb-3" style="max-height:600px;overflow-y:auto;">
-            <div class="text-center text-muted py-5">
-              <i class="fa-solid fa-microchip fs-1 opacity-25 d-block mb-3"></i>
-              <div class="fw-bold mb-1">Sẵn sàng chẩn đoán VGA • Laptop • Mainboard PC</div>
-              <div class="small">Nhập model, triệu chứng, dòng ăn, ảnh mạch hoặc log MATS/MODS bên trái rồi bấm <strong>Chẩn đoán</strong>.<br>Hệ thống tự đối chiếu 4 tầng: <em>Sổ tay Pan → Thư viện Việt–Trung → AI → Internet</em>.</div>
+          <div id="ai_chatArea" class="chat-box flex-grow-1 mb-3" style="max-height:560px;overflow-y:auto;">
+            <div id="ai_welcomePlaceholder" class="text-center text-muted py-4">
+              <i class="fa-solid fa-robot fs-1 text-primary opacity-50 d-block mb-2"></i>
+              <div class="fw-bold text-dark mb-1">Hỏi Trợ lý AI bất cứ câu hỏi sửa chữa nào!</div>
+              <div class="small mb-3">Bạn có thể nhắn hỏi tự do ngay bên dưới, chụp ảnh mạch / gửi PDF, hoặc điền form thông số bên trái.<br>AI luôn ưu tiên tra <em>① Sổ tay Pan → ② Thư viện Việt–Trung → ③ AI → ④ Internet</em>.</div>
+              <div class="d-flex flex-wrap justify-content-center gap-2 px-2">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('RTX 3060 có 5V và 1.8V nhưng mất PEX và Vcore, cần đo những điểm nào theo thứ tự?')">⚡ RTX 3060 mất PEX &amp; Vcore</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Laptop kích nguồn dòng treo 0.05A rồi đứng im, thứ tự đo kiểm các khối nguồn ra sao?')">💻 Laptop dòng treo 0.05A</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" onclick="hoiNhanhMau('Mainboard PC không kích được nguồn, hướng dẫn đo các chân tín hiệu trên SIO và mạch kích nguồn.')">🖥️ Main PC không kích nguồn</button>
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold" onclick="hoiNhanhMau('Tóm tắt các thông tin quan trọng đang có trong Thư viện tài liệu kỹ thuật nội bộ của tôi.')">📚 Hỏi kho tài liệu nội bộ</button>
+              </div>
             </div>
           </div>
 
-          <!-- Ô hỏi tiếp sau khi đo thực tế -->
-          <div id="ai_followUpBox" class="d-none border-top pt-3">
+          <!-- Đính kèm hiển thị nhanh trong khung chat (nếu có) -->
+          <div id="ai_chatAttachPreview" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+          <!-- Ô NHẮN TIN TRÒ CHUYỆN LUÔN HIỂN THỊ -->
+          <div id="ai_followUpBox" class="border-top pt-3">
             <div class="input-group">
-              <input type="text" class="form-control" id="ai_followUpInput" placeholder="Nhập kết quả bạn vừa đo được để AI thu hẹp tiếp... (VD: Đo chân EN U105 có 3.3V nhưng LX = 0V)" onkeydown="if(event.key==='Enter') chayChanDoanAI(true)">
+              <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('ai_fileAttach').click()" title="Đính kèm ảnh mạch / PDF Schematic">
+                <i class="fa-solid fa-paperclip"></i>
+              </button>
+              <input type="text" class="form-control" id="ai_followUpInput" placeholder="Nhắn hỏi trợ lý AI hoặc nhập kết quả vừa đo... (Nhấn Enter để gửi)" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); chayChanDoanAI(true); }">
               <button type="button" class="btn btn-primary fw-bold px-3" id="btnGuiHoiTiep" onclick="chayChanDoanAI(true)">
-                <i class="fa-solid fa-paper-plane me-1"></i>Hỏi tiếp
+                <i class="fa-solid fa-paper-plane me-1"></i>Gửi
               </button>
             </div>
           </div>
@@ -771,40 +788,54 @@
   }
 
   function veDanhSachDinhKem() {
-    const box = document.getElementById('ai_attachList');
-    box.innerHTML = stateAI.attachments.map((a, idx) => `
+    const html = stateAI.attachments.map((a, idx) => `
       <span class="att-chip">
         ${a.type === 'image' ? `<img src="${a.data}">` : '<i class="fa-solid fa-file-pdf text-danger fs-5"></i>'}
         <span class="text-truncate" style="max-width:130px;">${esc(a.name)}</span>
         <i class="fa-solid fa-xmark text-danger" style="cursor:pointer;" onclick="xoaDinhKem(${idx})"></i>
       </span>
     `).join('');
+    document.getElementById('ai_attachList').innerHTML = html;
+    const chatAtt = document.getElementById('ai_chatAttachPreview');
+    if (chatAtt) chatAtt.innerHTML = html;
   }
   function xoaDinhKem(idx) { stateAI.attachments.splice(idx, 1); veDanhSachDinhKem(); }
+
+  function hoiNhanhMau(cauHoi) {
+    document.getElementById('ai_followUpInput').value = cauHoi;
+    chayChanDoanAI(true);
+  }
 
   function lamMoiPhienChanDoan() {
     stateAI.interactionId = '';
     stateAI.attachments = [];
     stateAI.lastAiMarkdown = '';
     veDanhSachDinhKem();
-    document.getElementById('ai_followUpBox').classList.add('d-none');
-    document.getElementById('ai_turnHint').textContent = 'Phiên chẩn đoán mới';
-    document.getElementById('ai_chatArea').innerHTML = `<div class="text-center text-muted py-5"><i class="fa-solid fa-microchip fs-1 opacity-25 d-block mb-2"></i><div class="small">Đã làm mới phiên chẩn đoán. Nhập thông số máy mới bên trái!</div></div>`;
+    document.getElementById('ai_turnHint').textContent = 'Phiên trò chuyện mới — nhắn hỏi trực tiếp bên dưới';
+    document.getElementById('ai_chatArea').innerHTML = `
+      <div id="ai_welcomePlaceholder" class="text-center text-muted py-4">
+        <i class="fa-solid fa-robot fs-1 text-primary opacity-50 d-block mb-2"></i>
+        <div class="fw-bold text-dark mb-1">Đã mở phiên trò chuyện mới!</div>
+        <div class="small">Nhắn câu hỏi ngay ở ô chat bên dưới hoặc điền form thông số bên trái.</div>
+      </div>`;
   }
 
-  async function chayChanDoanAI(isFollowUp) {
+  async function chayChanDoanAI(fromChatBar) {
     if (stateAI.busy) return;
     const modelInput = document.getElementById('ai_model').value.trim();
     const dongAn = document.getElementById('ai_dongAn').value.trim();
     const trieuChung = document.getElementById('ai_trieuChung').value.trim();
     const matsLog = document.getElementById('ai_matsLog').value.trim();
-    const followTxt = document.getElementById('ai_followUpInput').value.trim();
+    const chatTxt = document.getElementById('ai_followUpInput').value.trim();
 
-    if (!isFollowUp && !modelInput && !trieuChung && !matsLog && !stateAI.attachments.length) {
+    if (!fromChatBar && !modelInput && !trieuChung && !matsLog && !stateAI.attachments.length) {
       toastAI('Vui lòng nhập Model, Triệu chứng, Log hoặc đính kèm ảnh!', 'warning');
       return;
     }
-    if (isFollowUp && !followTxt) return;
+    if (fromChatBar && !chatTxt && !stateAI.attachments.length) {
+      toastAI('Nhập câu hỏi hoặc đính kèm ảnh trước khi gửi nhé!', 'warning');
+      return;
+    }
 
     const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
     if (!apiKey) {
@@ -817,9 +848,14 @@
     const enableWeb = document.getElementById('ai_chkWebSearch').checked;
     const selectedModel = document.getElementById('ai_selectModel').value || 'gemini-helium';
 
+    // Nếu người dùng gõ trực tiếp ở ô chat mà CHƯA có phiên (interactionId trống) -> chạy như 1 câu hỏi 4 tầng đầy đủ!
+    const isContinuation = Boolean(fromChatBar && stateAI.interactionId);
     let promptText = '';
     let panContext = '';
-    if (!isFollowUp) {
+    let displayHeader = '';
+    let displayBody = '';
+
+    if (!fromChatBar) {
       stateAI.interactionId = '';
       const matchedPan = useRag ? timPanBenhKhop(`${modelInput} ${trieuChung} ${matsLog}`) : [];
       panContext = formatPanBenhChoPrompt(matchedPan);
@@ -831,22 +867,47 @@
         matsLog ? `Log MATS/MODS / Mã POST:\n\`\`\`\n${matsLog}\n\`\`\`` : '',
         stateAI.attachments.length ? `Đã đính kèm ${stateAI.attachments.length} file ảnh mạch / PDF schematic để phân tích trực tiếp.` : ''
       ].filter(Boolean).join('\n');
+      displayHeader = 'Ca sửa ' + stateAI.category + (modelInput ? (' • ' + modelInput) : '');
+      displayBody = trieuChung || matsLog || 'Phân tích ảnh/PDF đính kèm';
+    } else if (!isContinuation) {
+      const matchedPan = useRag ? timPanBenhKhop(`${modelInput} ${chatTxt}`) : [];
+      panContext = formatPanBenhChoPrompt(matchedPan);
+      promptText = [
+        `Mảng hiện đang chọn: ${stateAI.category}`,
+        modelInput ? `Model / Mã Main đang mở: ${modelInput}` : '',
+        dongAn ? `Dòng ăn: ${dongAn}` : '',
+        `Câu hỏi của kỹ thuật viên:\n${chatTxt || 'Hãy phân tích ảnh/PDF tôi vừa gửi.'}`
+      ].filter(Boolean).join('\n');
+      displayHeader = 'Bạn hỏi Trợ lý AI';
+      displayBody = chatTxt || 'Gửi ảnh / PDF để hỏi AI';
+      document.getElementById('ai_followUpInput').value = '';
     } else {
-      promptText = `Kết quả đo mới từ kỹ thuật viên (hãy cập nhật khoanh vùng & bước đo tiếp theo):\n${followTxt}`;
+      const matchedPan = useRag ? timPanBenhKhop(chatTxt) : [];
+      panContext = formatPanBenhChoPrompt(matchedPan);
+      promptText = chatTxt || 'Hãy phân tích thêm ảnh/PDF tôi vừa đính kèm.';
+      displayHeader = 'Bạn nhắn tiếp';
+      displayBody = chatTxt || 'Gửi thêm ảnh / PDF';
       document.getElementById('ai_followUpInput').value = '';
     }
 
+    const sendAttachments = stateAI.attachments.slice();
     const chatBox = document.getElementById('ai_chatArea');
-    if (!isFollowUp) chatBox.innerHTML = '';
+    const welcome = document.getElementById('ai_welcomePlaceholder');
+    if (welcome) welcome.remove();
+    if (!fromChatBar) chatBox.innerHTML = '';
+
+    const attTagHtml = sendAttachments.length
+      ? `<div class="mt-1 small text-primary"><i class="fa-solid fa-paperclip me-1"></i>Đính kèm ${sendAttachments.length} tệp: ${sendAttachments.map(a => esc(a.name)).join(', ')}</div>`
+      : '';
 
     const userMsg = document.createElement('div');
     userMsg.className = 'chat-msg user small';
-    userMsg.innerHTML = `<div class="fw-bold text-primary mb-1"><i class="fa-solid fa-wrench me-1"></i>${isFollowUp ? 'Kết quả đo tiếp theo' : ('Ca sửa ' + esc(stateAI.category) + (modelInput ? (' • ' + esc(modelInput)) : ''))}</div><div style="white-space:pre-line;">${esc(isFollowUp ? followTxt : (trieuChung || matsLog || 'Phân tích ảnh/PDF đính kèm'))}</div>`;
+    userMsg.innerHTML = `<div class="fw-bold text-primary mb-1"><i class="fa-solid fa-user-gear me-1"></i>${esc(displayHeader)}</div><div style="white-space:pre-line;">${esc(displayBody)}</div>${attTagHtml}`;
     chatBox.appendChild(userMsg);
 
     const loadingEl = document.createElement('div');
     loadingEl.className = 'chat-msg ai';
-    loadingEl.innerHTML = `<div class="d-flex align-items-center gap-2 text-primary fw-bold small"><span class="spinner-border spinner-border-sm"></span>Đang đối chiếu 4 tầng tri thức (Pan bệnh → Tài liệu Việt–Trung → Gemini AI${enableWeb ? ' → Google Search' : ''})...</div>`;
+    loadingEl.innerHTML = `<div class="d-flex align-items-center gap-2 text-primary fw-bold small"><span class="spinner-border spinner-border-sm"></span>Trợ lý AI đang trả lời (Pan bệnh → Tài liệu Việt–Trung → Gemini AI${enableWeb ? ' → Google Search' : ''})...</div>`;
     chatBox.appendChild(loadingEl);
     chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -862,11 +923,17 @@
         category: stateAI.category,
         promptText,
         panBenhContext: panContext,
-        attachments: isFollowUp ? [] : stateAI.attachments,
+        attachments: sendAttachments,
         enableWebSearch: enableWeb,
-        useRag: useRag && !isFollowUp,
-        previousInteractionId: isFollowUp ? stateAI.interactionId : ''
+        useRag: useRag,
+        previousInteractionId: isContinuation ? stateAI.interactionId : ''
       });
+
+      // Xóa đính kèm sau khi đã gửi thành công để không gửi lặp ở tin nhắn tiếp theo
+      if (sendAttachments.length) {
+        stateAI.attachments = [];
+        veDanhSachDinhKem();
+      }
 
       loadingEl.remove();
       if (!res || !res.ok) {

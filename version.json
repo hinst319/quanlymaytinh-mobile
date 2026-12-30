@@ -1,8 +1,8 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "releaseDate": "2026-12-30",
-  "notes": "v3.0.0: Tích hợp Trợ lý AI sửa chữa phần cứng PC / Laptop / VGA (Gemini API 4 tầng: Sổ tay Pan bệnh & Bảng tổng trở cá nhân, Thư viện Tài liệu Việt–Trung RAG, Chẩn đoán đa phương thức + đọc log MATS/MODS + ảnh mạch/PDF schematic, Tra cứu SMD Marking đối chiếu Kho IC & Google Search Grounding).",
+  "notes": "v3.0.1: Mở sẵn khung Trò chuyện & Hỏi đáp tự do trực tiếp với Trợ lý AI (nhắn hỏi ngay không cần điền form, đính kèm ảnh/PDF ngay trong khung chat, nút gợi ý câu hỏi nhanh & nhớ ngữ cảnh nhiều lượt).",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.0.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.1.exe",
   "mandatory": false
 }
