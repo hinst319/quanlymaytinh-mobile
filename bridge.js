@@ -161,13 +161,13 @@
       } catch (_e) {}
       return {};
     },
-    test: (apiKey, model) => {
+    test: (apiKeyOrObj, model, provider) => {
       const api = getDesktopApi();
-      return api && api.aiTest ? api.aiTest(apiKey, model) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+      return api && api.aiTest ? api.aiTest(apiKeyOrObj, model, provider) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
     },
-    ensureStore: (apiKey, storeName) => {
+    ensureStore: (apiKey, storeName, displayName) => {
       const api = getDesktopApi();
-      return api && api.aiEnsureStore ? api.aiEnsureStore(apiKey, storeName) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
+      return api && api.aiEnsureStore ? api.aiEnsureStore(apiKey, storeName, displayName) : Promise.resolve({ ok: false, error: 'Thiếu cầu nối AI API' });
     },
     uploadDoc: (payload) => {
       const api = getDesktopApi();

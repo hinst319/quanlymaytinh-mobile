@@ -126,10 +126,10 @@
       <h4 class="fw-bold mb-0 mb-lg-1 ai-header-title"><i class="fa-solid fa-microchip text-primary me-2"></i>Trợ Lý AI Phần Cứng</h4>
       <div class="small text-muted ai-header-sub">Chẩn đoán 4 tầng tri thức cho <strong>VGA • Laptop • Mainboard PC</strong> • Tra SMD Marking • Sổ tay Pan bệnh • RAG Việt–Trung</div>
     </div>
-    <div class="d-flex align-items-center gap-2">
-      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" id="ai_statusBadge" style="font-size:11.5px;">
-        <i class="fa-solid fa-robot me-1"></i>Đang nạp...
-      </span>
+    <div class="d-flex align-items-center gap-1 gap-md-2">
+      <button type="button" class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle fw-bold px-2 py-1" id="ai_statusBadge" onclick="moModalQuotaAI()" title="Xem hạn mức, lượt dùng hôm nay & các AI đã kết nối" style="font-size:11.5px;">
+        <i class="fa-solid fa-gauge-high me-1"></i>Đang nạp...
+      </button>
       <button type="button" class="btn btn-sm btn-light border fw-bold" onclick="taiToanBoDuLieuAI()" title="Đồng bộ dữ liệu">
         <i class="fa-solid fa-rotate"></i><span class="d-none d-md-inline ms-1">Đồng bộ</span>
       </button>
@@ -222,15 +222,22 @@
             <div id="ai_attachList" class="d-flex flex-wrap gap-2 mt-2"></div>
           </div>
 
-          <!-- Tùy chọn Model & 4 Tầng -->
+          <!-- Tùy chọn Hãng AI, Model & 4 Tầng -->
           <div class="p-2 px-3 rounded-3 border bg-light mb-3 small">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="fw-bold">Chế độ AI:</span>
-              <select class="form-select form-select-sm w-auto fw-bold" id="ai_selectModel">
-                <option value="gemini-helium">⚡ Chuẩn Free Tier (gemini-helium)</option>
-                <option value="gemini-3.5-flash-lite">🚀 Siêu nhanh Free Tier (flash-lite)</option>
-                <option value="gemini-4-neon">🧠 Chuyên sâu (Cần gói trả phí)</option>
-              </select>
+            <div class="row g-2 mb-2">
+              <div class="col-5">
+                <label class="fw-bold mb-1" style="font-size:11.5px;">Hãng AI:</label>
+                <select class="form-select form-select-sm fw-bold" id="ai_selectProvider" onchange="doiProviderAI(this.value)">
+                  <option value="gemini">✨ Gemini</option>
+                  <option value="groq">⚡ Groq</option>
+                  <option value="openrouter">🌐 OpenRouter</option>
+                  <option value="deepseek">🧠 DeepSeek</option>
+                </select>
+              </div>
+              <div class="col-7">
+                <label class="fw-bold mb-1" style="font-size:11.5px;">Model:</label>
+                <select class="form-select form-select-sm fw-bold" id="ai_selectModel" onchange="dongBoModelTuSelect(this.value)"></select>
+              </div>
             </div>
             <div class="form-check form-switch mb-1">
               <input class="form-check-input" type="checkbox" id="ai_chkUseRag" checked>
@@ -238,7 +245,7 @@
             </div>
             <div class="form-check form-switch m-0">
               <input class="form-check-input" type="checkbox" id="ai_chkWebSearch">
-              <label class="form-check-label fw-semibold text-primary" for="ai_chkWebSearch">🌐 Tầng 4: Tìm thêm trên Internet (Google Search + nguồn)</label>
+              <label class="form-check-label fw-semibold text-primary" for="ai_chkWebSearch">🌐 Tầng 4: Tìm thêm trên Internet (Google Search — Gemini)</label>
             </div>
           </div>
 
@@ -256,9 +263,15 @@
               <h6 class="fw-bold m-0 text-primary"><i class="fa-solid fa-comments me-1"></i>Trò Chuyện Trợ Lý AI</h6>
               <div class="text-muted d-none d-md-block" style="font-size:11.5px;" id="ai_turnHint">Hỏi trực tiếp ở ô bên dưới hoặc điền form đo đạc bên trái</div>
             </div>
-            <div class="d-flex align-items-center gap-1">
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              <select class="form-select form-select-sm fw-bold py-1" id="ai_chatProviderQuick" style="width:auto;max-width:132px;font-size:12px;" onchange="doiProviderAI(this.value)" title="Đổi nhanh hãng AI">
+                <option value="gemini">✨ Gemini</option>
+                <option value="groq">⚡ Groq</option>
+                <option value="openrouter">🌐 OpenRouter</option>
+                <option value="deepseek">🧠 DeepSeek</option>
+              </select>
               <button type="button" class="btn btn-sm btn-outline-primary fw-semibold py-1 px-2 d-lg-none" id="btnToggleFormMobile" onclick="toggleFormChanDoanMobile()">
-                <i class="fa-solid fa-sliders me-1"></i>Nhập thông số
+                <i class="fa-solid fa-sliders me-1"></i>Thông số
               </button>
               <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold py-1 px-2" onclick="lamMoiPhienChanDoan()" title="Bắt đầu cuộc trò chuyện mới">
                 <i class="fa-solid fa-rotate-left"></i><span class="d-none d-sm-inline ms-1">Chat mới</span>
@@ -548,6 +561,37 @@
   </div>
 </div>
 
+<!-- MODAL THEO DÕI HẠN MỨC & LƯỢT DÙNG AI -->
+<div class="modal fade" id="modalQuotaAI" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+      <div class="modal-header text-white border-0" style="background:var(--primary-gradient,linear-gradient(135deg,#4f46e5,#7c3aed));">
+        <h6 class="modal-title fw-bold m-0"><i class="fa-solid fa-gauge-high me-2"></i>Hạn Mức &amp; Lượt Dùng AI Hôm Nay</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 bg-light">
+        <div class="alert alert-info py-2 px-3 small mb-3" style="border-radius:10px;line-height:1.45;">
+          <strong>Gói Google AI Pro (Web) ≠ Gemini API:</strong> Gói Pro bạn mua cho web <em>gemini.google.com</em> không cộng vào API Key. Key tạo từ AI Studio dùng <strong>Free Tier</strong> miễn phí (Kho RAG miễn phí <strong>1 GB</strong>). Gắn thêm Groq / OpenRouter / DeepSeek để dự phòng xoay vòng!
+        </div>
+        <div id="quota_providerCards" class="d-grid gap-2 mb-3"></div>
+        <div class="p-2 px-3 bg-white rounded-3 border small">
+          <div class="fw-bold text-primary mb-1"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Xem số dư / hạn mức thực tế tại trang chủ các hãng:</div>
+          <div class="d-flex flex-wrap gap-2 mt-1">
+            <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold">✨ Google AI Studio</a>
+            <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener" class="btn btn-sm btn-outline-warning text-dark py-0 px-2 fw-semibold">⚡ Groq Limits</a>
+            <a href="https://openrouter.ai/credits" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info py-0 px-2 fw-semibold">🌐 OpenRouter</a>
+            <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-semibold">🧠 DeepSeek</a>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-0 py-2 d-flex justify-content-between">
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="xoaDemLuotHomNay()">Reset bộ đếm hôm nay</button>
+        <button type="button" class="btn btn-sm btn-primary fw-bold px-3" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL XEM ẢNH PHÓNG TO -->
 <div class="modal fade" id="modalZoomAnhAI" tabindex="-1">
   <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -567,6 +611,9 @@
 <script>
   const stateAI = {
     settings: {},
+    providersCfg: {},
+    activeProvider: 'gemini',
+    activeModel: 'gemini-helium',
     category: 'VGA',
     panBenh: [],
     docs: [],
@@ -575,10 +622,168 @@
     attachments: [],
     smdImage: null,
     interactionId: '',
+    chatHistory: [],
     linkedMaSC: '',
     lastAiMarkdown: '',
     busy: false
   };
+
+  const AI_MODELS_BY_PROVIDER = {
+    gemini: [
+      { id: 'gemini-helium', label: '⚡ Chuẩn Free Tier (gemini-helium)' },
+      { id: 'gemini-3.5-flash-lite', label: '🚀 Siêu nhanh Free Tier (flash-lite)' },
+      { id: 'gemini-4-neon', label: '🧠 Chuyên sâu Pro (Cần Paid API)' }
+    ],
+    groq: [
+      { id: 'llama-3.3-70b-versatile', label: '⚡ Llama 3.3 70B (Free nhanh)' },
+      { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: '📷 Llama 4 Scout (Đọc ảnh, Free)' },
+      { id: 'qwen/qwen3-32b', label: '🇨🇳 Qwen 3 32B (Giỏi tiếng Trung)' }
+    ],
+    openrouter: [
+      { id: 'google/gemma-3-27b-it:free', label: '🆓 Gemma 3 27B (Free, đọc ảnh)' },
+      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: '🆓 Llama 3.3 70B (Free)' },
+      { id: 'deepseek/deepseek-r1-0528:free', label: '🆓 DeepSeek R1 (Free, suy luận)' },
+      { id: 'qwen/qwen3-235b-a22b:free', label: '🆓 Qwen 3 235B (Free, tiếng Trung)' },
+      { id: 'deepseek/deepseek-chat-v3-0324', label: '💰 DeepSeek V3' },
+      { id: 'openai/gpt-4o-mini', label: '💰 GPT-4o Mini' },
+      { id: 'anthropic/claude-sonnet-4', label: '💎 Claude Sonnet 4' }
+    ],
+    deepseek: [
+      { id: 'deepseek-chat', label: '⚡ DeepSeek V3 (Giỏi tiếng Trung)' },
+      { id: 'deepseek-reasoner', label: '🧠 DeepSeek R1 (Suy luận sâu)' }
+    ]
+  };
+
+  function layKeyTheoProvider(prov) {
+    const s = stateAI.settings || {};
+    const c = stateAI.providersCfg || {};
+    if (prov === 'gemini') return String(s.geminiApiKey || '').trim();
+    if (prov === 'groq') return String(c.groqApiKey || '').trim();
+    if (prov === 'openrouter') return String(c.openrouterApiKey || '').trim();
+    if (prov === 'deepseek') return String(c.deepseekApiKey || '').trim();
+    return '';
+  }
+
+  function layModelMacDinhTheoProvider(prov) {
+    const s = stateAI.settings || {};
+    const c = stateAI.providersCfg || {};
+    if (prov === 'gemini') return s.geminiModel || 'gemini-helium';
+    if (prov === 'groq') return c.groqModel || 'llama-3.3-70b-versatile';
+    if (prov === 'openrouter') return c.openrouterModel || 'google/gemma-3-27b-it:free';
+    if (prov === 'deepseek') return c.deepseekModel || 'deepseek-chat';
+    return 'gemini-helium';
+  }
+
+  function capNhatDropdownProvider() {
+    const labels = { gemini: '✨ Gemini', groq: '⚡ Groq', openrouter: '🌐 OpenRouter', deepseek: '🧠 DeepSeek' };
+    ['ai_selectProvider', 'ai_chatProviderQuick'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      sel.innerHTML = ['gemini', 'groq', 'openrouter', 'deepseek'].map(p => {
+        const ok = Boolean(layKeyTheoProvider(p));
+        return `<option value="${p}">${labels[p]}${ok ? ' ●' : ' (chưa key)'}</option>`;
+      }).join('');
+      sel.value = stateAI.activeProvider;
+    });
+  }
+
+  function doiProviderAI(prov, keepCustomModel) {
+    stateAI.activeProvider = prov || 'gemini';
+    const sel1 = document.getElementById('ai_selectProvider');
+    const sel2 = document.getElementById('ai_chatProviderQuick');
+    if (sel1) sel1.value = stateAI.activeProvider;
+    if (sel2) sel2.value = stateAI.activeProvider;
+
+    const list = (AI_MODELS_BY_PROVIDER[stateAI.activeProvider] || AI_MODELS_BY_PROVIDER.gemini).slice();
+    const savedModel = keepCustomModel || layModelMacDinhTheoProvider(stateAI.activeProvider);
+    if (savedModel && !list.some(x => x.id === savedModel)) {
+      list.unshift({ id: savedModel, label: '⭐ ' + savedModel });
+    }
+    const modelSel = document.getElementById('ai_selectModel');
+    if (modelSel) {
+      modelSel.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
+      modelSel.value = savedModel || list[0].id;
+    }
+    stateAI.activeModel = (modelSel && modelSel.value) || savedModel;
+    capNhatBadgeTrangThaiAI();
+  }
+
+  function dongBoModelTuSelect(val) {
+    stateAI.activeModel = val;
+    capNhatBadgeTrangThaiAI();
+  }
+
+  function getUsageTodayKey() {
+    const d = new Date();
+    return 'ai_usage_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function docThongKeHomNay() {
+    try {
+      return JSON.parse(localStorage.getItem(getUsageTodayKey()) || '{}') || {};
+    } catch (_e) { return {}; }
+  }
+
+  function ghiNhanLuotDungAI(provider, usage) {
+    const data = docThongKeHomNay();
+    const p = provider || 'gemini';
+    if (!data[p]) data[p] = { reqs: 0, tokens: 0 };
+    data[p].reqs += 1;
+    data[p].tokens += Number((usage && usage.totalTokens) || 0);
+    localStorage.setItem(getUsageTodayKey(), JSON.stringify(data));
+    capNhatBadgeTrangThaiAI();
+  }
+
+  function xoaDemLuotHomNay() {
+    localStorage.removeItem(getUsageTodayKey());
+    moModalQuotaAI();
+    capNhatBadgeTrangThaiAI();
+  }
+
+  function capNhatBadgeTrangThaiAI() {
+    const configured = ['gemini', 'groq', 'openrouter', 'deepseek'].filter(p => Boolean(layKeyTheoProvider(p)));
+    document.getElementById('ai_noKeyAlert').classList.toggle('d-none', configured.length > 0);
+    const usage = docThongKeHomNay();
+    const totalReqs = Object.values(usage).reduce((s, x) => s + (Number(x && x.reqs) || 0), 0);
+    const badge = document.getElementById('ai_statusBadge');
+    if (!badge) return;
+    if (!configured.length) {
+      badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>Chưa gắn API Key`;
+    } else {
+      badge.innerHTML = `<i class="fa-solid fa-gauge-high text-success me-1"></i>${configured.length} AI • ${totalReqs} lượt hôm nay`;
+    }
+  }
+
+  function moModalQuotaAI() {
+    const usage = docThongKeHomNay();
+    const meta = [
+      { id: 'gemini', name: '✨ Google Gemini', note: 'Free Tier (RPM/RPD giới hạn theo phút/ngày) • Kho RAG 1 GB miễn phí' },
+      { id: 'groq', name: '⚡ Groq', note: 'Free Tier tốc độ cao (~1.000 lượt/ngày tùy model)' },
+      { id: 'openrouter', name: '🌐 OpenRouter', note: 'Model :free miễn phí (~50–200 lượt/ngày) hoặc theo số dư nạp' },
+      { id: 'deepseek', name: '🧠 DeepSeek', note: 'Tính phí theo số dư nạp (rất rẻ, mạnh tiếng Trung)' }
+    ];
+    const fmtN = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
+    document.getElementById('quota_providerCards').innerHTML = meta.map(m => {
+      const hasKey = Boolean(layKeyTheoProvider(m.id));
+      const st = usage[m.id] || { reqs: 0, tokens: 0 };
+      return `
+        <div class="p-2 px-3 bg-white rounded-3 border d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-bold small">${m.name} ${hasKey ? '<span class="badge bg-success-subtle text-success border">Đã gắn Key</span>' : '<span class="badge bg-light text-muted border">Chưa gắn</span>'}</div>
+            <div class="text-muted" style="font-size:11px;">${m.note}</div>
+          </div>
+          <div class="text-end flex-shrink-0">
+            <div class="fw-bold text-primary small">${fmtN(st.reqs)} lượt</div>
+            <div class="text-muted" style="font-size:11px;">${st.tokens ? (fmtN(st.tokens) + ' tok') : '0 tok'}</div>
+          </div>
+        </div>`;
+    }).join('') + `
+      <div class="p-2 px-3 bg-white rounded-3 border d-flex justify-content-between align-items-center small">
+        <span><i class="fa-solid fa-database text-info me-1"></i><strong>Kho Tài Liệu RAG (Gemini):</strong></span>
+        <span class="fw-bold text-info-emphasis">${stateAI.docs.length} tài liệu đã nạp (Free 1 GB)</span>
+      </div>`;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalQuotaAI')).show();
+  }
 
   const RAIL_PRESETS = {
     'VGA': [
@@ -720,13 +925,15 @@
     google.script.run.withSuccessHandler(res => {
       if (res && res.success && res.data) {
         stateAI.settings = res.data;
-        const hasKey = Boolean(res.data.geminiApiKey && String(res.data.geminiApiKey).trim());
-        document.getElementById('ai_noKeyAlert').classList.toggle('d-none', hasKey);
-        const modelSel = document.getElementById('ai_selectModel');
-        if (modelSel && res.data.geminiModel) modelSel.value = res.data.geminiModel;
-        document.getElementById('ai_statusBadge').innerHTML = hasKey
-          ? `<i class="fa-solid fa-circle-check text-success me-1"></i>Gemini sẵn sàng (${esc(res.data.geminiModel || 'gemini-helium')})`
-          : `<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>Chưa có Gemini API Key`;
+        try {
+          stateAI.providersCfg = res.data.aiProvidersJson
+            ? (typeof res.data.aiProvidersJson === 'string' ? JSON.parse(res.data.aiProvidersJson) : res.data.aiProvidersJson)
+            : {};
+        } catch (_e) { stateAI.providersCfg = {}; }
+        const defProv = stateAI.providersCfg.activeProvider || 'gemini';
+        stateAI.activeProvider = defProv;
+        capNhatDropdownProvider();
+        doiProviderAI(defProv);
       }
     }).layThongTinCaiDat();
 
@@ -886,6 +1093,7 @@
 
   function lamMoiPhienChanDoan() {
     stateAI.interactionId = '';
+    stateAI.chatHistory = [];
     stateAI.attachments = [];
     stateAI.lastAiMarkdown = '';
     veDanhSachDinhKem();
@@ -915,19 +1123,19 @@
       return;
     }
 
-    const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
-    if (!apiKey) {
-      toastAI('Chưa nhập Gemini API Key trong Cài Đặt Hệ Thống!', 'error');
+    const anyKey = ['gemini', 'groq', 'openrouter', 'deepseek'].some(p => Boolean(layKeyTheoProvider(p)));
+    if (!anyKey) {
+      toastAI('Chưa nhập API Key cho bất kỳ AI nào trong Cài Đặt Hệ Thống!', 'error');
       document.getElementById('ai_noKeyAlert').classList.remove('d-none');
       return;
     }
 
     const useRag = document.getElementById('ai_chkUseRag').checked;
     const enableWeb = document.getElementById('ai_chkWebSearch').checked;
-    const selectedModel = document.getElementById('ai_selectModel').value || 'gemini-helium';
+    const selectedProvider = stateAI.activeProvider || 'gemini';
+    const selectedModel = (document.getElementById('ai_selectModel') && document.getElementById('ai_selectModel').value) || layModelMacDinhTheoProvider(selectedProvider);
 
-    // Nếu người dùng gõ trực tiếp ở ô chat mà CHƯA có phiên (interactionId trống) -> chạy như 1 câu hỏi 4 tầng đầy đủ!
-    const isContinuation = Boolean(fromChatBar && stateAI.interactionId);
+    const isContinuation = Boolean(fromChatBar && (stateAI.interactionId || stateAI.chatHistory.length > 0));
     let promptText = '';
     let panContext = '';
     let displayHeader = '';
@@ -935,6 +1143,7 @@
 
     if (!fromChatBar) {
       stateAI.interactionId = '';
+      stateAI.chatHistory = [];
       const matchedPan = useRag ? timPanBenhKhop(`${modelInput} ${trieuChung} ${matsLog}`) : [];
       panContext = formatPanBenhChoPrompt(matchedPan);
       promptText = [
@@ -991,7 +1200,7 @@
 
     const loadingEl = document.createElement('div');
     loadingEl.className = 'chat-msg ai';
-    loadingEl.innerHTML = `<div class="d-flex align-items-center gap-2 text-primary fw-bold small"><span class="spinner-border spinner-border-sm"></span>Trợ lý AI đang trả lời (Pan bệnh → Tài liệu Việt–Trung → Gemini AI${enableWeb ? ' → Google Search' : ''})...</div>`;
+    loadingEl.innerHTML = `<div class="d-flex align-items-center gap-2 text-primary fw-bold small"><span class="spinner-border spinner-border-sm"></span>Đang hỏi <strong>${esc(selectedProvider.toUpperCase())}</strong> (Pan bệnh → Tài liệu Việt–Trung → AI${enableWeb && selectedProvider === 'gemini' ? ' → Google Search' : ''})...</div>`;
     chatBox.appendChild(loadingEl);
     chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -1001,19 +1210,22 @@
 
     try {
       const res = await window.aiApi.diagnose({
-        apiKey,
+        provider: selectedProvider,
         model: selectedModel,
+        geminiApiKey: (stateAI.settings && stateAI.settings.geminiApiKey) || '',
+        providersConfig: stateAI.providersCfg || {},
+        autoFailover: stateAI.providersCfg.autoFailover !== false,
         fileStoreName: useRag ? (stateAI.settings.geminiFileStore || '') : '',
         category: stateAI.category,
         promptText,
         panBenhContext: panContext,
         attachments: sendAttachments,
+        chatHistory: stateAI.chatHistory.slice(-10),
         enableWebSearch: enableWeb,
         useRag: useRag,
-        previousInteractionId: isContinuation ? stateAI.interactionId : ''
+        previousInteractionId: (isContinuation && selectedProvider === 'gemini') ? stateAI.interactionId : ''
       });
 
-      // Xóa đính kèm sau khi đã gửi thành công để không gửi lặp ở tin nhắn tiếp theo
       if (sendAttachments.length) {
         stateAI.attachments = [];
         veDanhSachDinhKem();
@@ -1023,19 +1235,23 @@
       if (!res || !res.ok) {
         const errBox = document.createElement('div');
         errBox.className = 'alert alert-danger small mb-0';
-        errBox.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i><strong>Lỗi Gemini AI:</strong> ${esc((res && res.error) || 'Không nhận được phản hồi')}`;
+        errBox.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i><strong>Lỗi AI:</strong> ${esc((res && res.error) || 'Không nhận được phản hồi')}`;
         chatBox.appendChild(errBox);
         return;
       }
 
-      stateAI.interactionId = res.interactionId || stateAI.interactionId;
+      if (res.interactionId) stateAI.interactionId = res.interactionId;
       stateAI.lastAiMarkdown = res.text || '';
+      stateAI.chatHistory.push({ role: 'user', content: displayBody });
+      stateAI.chatHistory.push({ role: 'assistant', content: res.text || '' });
+      ghiNhanLuotDungAI(res.provider || selectedProvider, res.usage);
 
       const tiers = res.usedTiers || {};
       const badges = [];
       if (tiers.tier1) badges.push('<span class="tier-badge bg-success-subtle text-success border border-success-subtle">① Sổ tay Pan</span>');
       if (tiers.tier2) badges.push('<span class="tier-badge bg-info-subtle text-info-emphasis border border-info-subtle">② Tài liệu Việt–Trung</span>');
-      badges.push(`<span class="tier-badge bg-primary-subtle text-primary border border-primary-subtle">③ ${esc(res.model || selectedModel)}</span>`);
+      badges.push(`<span class="tier-badge bg-primary-subtle text-primary border border-primary-subtle">③ ${esc((res.providerLabel || selectedProvider) + ' • ' + (res.model || selectedModel))}</span>`);
+      if (res.fallbackFrom) badges.push(`<span class="tier-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">🔄 Dự phòng từ ${esc(res.fallbackFrom)}</span>`);
       if (tiers.tier4) badges.push('<span class="tier-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">④ Google Search</span>');
 
       let citeHtml = '';
@@ -1164,8 +1380,8 @@
     const enableWeb = document.getElementById('smd_chkWeb').checked;
     if (!code && !stateAI.smdImage) { toastAI('Nhập mã SMD Marking hoặc chụp ảnh con IC!', 'warning'); return; }
 
-    const apiKey = (stateAI.settings && stateAI.settings.geminiApiKey) || '';
-    if (!apiKey) { toastAI('Chưa nhập Gemini API Key trong Cài Đặt!', 'error'); return; }
+    const anyKey = ['gemini', 'groq', 'openrouter', 'deepseek'].some(p => Boolean(layKeyTheoProvider(p)));
+    if (!anyKey) { toastAI('Chưa nhập API Key AI nào trong Cài Đặt!', 'error'); return; }
 
     const out = document.getElementById('smd_resultArea');
     const btn = document.getElementById('btnTraSMD');
@@ -1173,7 +1389,6 @@
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang giải mã IC...';
     out.innerHTML = '<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2"></span>Đang tra cứu SMD Marking, Pinout &amp; đối chiếu Kho IC của tiệm...</div>';
 
-    // Lấy danh sách tên/mã lưng IC hiện còn tồn > 0 trong kho để AI đối chiếu trực tiếp
     const tonKhoIC = stateAI.khoIC
       .map(layThongTinICRow)
       .filter(ic => ic.ton > 0)
@@ -1188,10 +1403,14 @@
       'Hãy trả lời rõ ràng: (1) Mã linh kiện đầy đủ & hãng sản xuất, (2) Chức năng & thông số điện áp/dòng chính, (3) Các chân Pinout quan trọng cần đo (VIN, EN, FB, LX/SW, PGOOD, GND...), (4) Danh sách IC thay thế tương đương (chỉ rõ mã nào có sẵn trong Kho IC của tiệm nếu trùng khớp!).'
     ].filter(Boolean).join('\n');
 
+    const smdProv = stateAI.activeProvider || 'gemini';
     try {
       const res = await window.aiApi.diagnose({
-        apiKey,
-        model: stateAI.settings.geminiModel || 'gemini-helium',
+        provider: smdProv,
+        model: stateAI.activeModel || layModelMacDinhTheoProvider(smdProv),
+        geminiApiKey: (stateAI.settings && stateAI.settings.geminiApiKey) || '',
+        providersConfig: stateAI.providersCfg || {},
+        autoFailover: stateAI.providersCfg.autoFailover !== false,
         fileStoreName: stateAI.settings.geminiFileStore || '',
         category: 'SMD',
         promptText,
@@ -1201,6 +1420,7 @@
         useRag: true
       });
       if (!res || !res.ok) throw new Error((res && res.error) || 'Không tra được mã IC');
+      ghiNhanLuotDungAI(res.provider || smdProv, res.usage);
 
       let webHtml = '';
       if (res.webCitations && res.webCitations.length) {

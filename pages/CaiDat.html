@@ -379,53 +379,157 @@
         </div>
       </div>
 
-      <!-- 7. CẤU HÌNH TRỢ LÝ AI SỬA CHỮA PHẦN CỨNG (GEMINI API & RAG) -->
+      <!-- 7. CẤU HÌNH TRỢ LÝ AI ĐA NỀN TẢNG (GEMINI • GROQ • OPENROUTER • DEEPSEEK) -->
       <div class="cd-card">
         <div class="cd-card-header" style="color: #7c3aed;">
-          <i class="fa-solid fa-robot" style="color: #7c3aed;"></i> Trợ Lý AI Sửa Chữa Phần Cứng (Gemini API &amp; Kho Tài Liệu RAG)
+          <i class="fa-solid fa-robot" style="color: #7c3aed;"></i> Trợ Lý AI Phần Cứng Đa Nền Tảng (Gemini • Groq • OpenRouter • DeepSeek)
         </div>
         <div class="cd-card-body">
-          <div class="mb-3">
-            <label class="form-label">Gemini API Key <span class="text-danger">*</span></label>
-            <div class="input-group">
-              <input type="password" class="form-control font-monospace" id="cd_geminiApiKey" placeholder="Dán API Key bắt đầu bằng AIza... từ Google AI Studio">
-              <button class="btn btn-outline-secondary" type="button" onclick="toggleHienGeminiKey()" title="Hiện / Ẩn API Key">
-                <i class="fa-solid fa-eye" id="icoToggleGeminiKey"></i>
-              </button>
-            </div>
-            <div class="small text-muted mt-1">
-              <i class="fa-solid fa-circle-info me-1 text-primary"></i>
-              Lấy miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → bấm <strong>Create API Key</strong> → dán vào đây và bấm <strong>LƯU CÀI ĐẶT</strong>.
-            </div>
+          <div class="alert alert-info py-2 px-3 small mb-3" style="border-radius:10px;line-height:1.45;">
+            <i class="fa-solid fa-circle-info me-1"></i>
+            <strong>Lưu ý về gói Google AI Pro:</strong> Gói Google AI Pro (dùng web <em>gemini.google.com</em>) tách riêng với <strong>Gemini API</strong>. Key tạo trên AI Studio mặc định là <strong>Free Tier</strong> — xem hạn mức thực tế tại <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener" class="fw-bold">aistudio.google.com/rate-limit</a>. Gắn thêm <strong>Groq / OpenRouter / DeepSeek</strong> để tự dự phòng không bao giờ bị gián đoạn!
           </div>
 
-          <div class="row g-2 mb-3">
+          <div class="row g-2 align-items-center mb-3">
             <div class="col-md-6">
-              <label class="form-label">Model AI mặc định</label>
-              <select class="form-select fw-semibold" id="cd_geminiModel">
-                <option value="gemini-helium">⚡ Nhanh &amp; Chuẩn (Miễn phí Free Tier — Khuyên dùng)</option>
-                <option value="gemini-3.5-flash-lite">🚀 Siêu nhanh &amp; Tiết kiệm (Miễn phí Free Tier)</option>
-                <option value="gemini-4-neon">🧠 Chuyên sâu Pro (Cần gói trả phí Google AI)</option>
+              <label class="form-label mb-1">AI ưu tiên mặc định khi mở Chat</label>
+              <select class="form-select fw-bold" id="cd_aiActiveProvider">
+                <option value="gemini">✨ Google Gemini (Đọc ảnh + PDF + Kho RAG)</option>
+                <option value="groq">⚡ Groq (Miễn phí siêu nhanh)</option>
+                <option value="openrouter">🌐 OpenRouter (1 Key đa hãng AI)</option>
+                <option value="deepseek">🧠 DeepSeek (Mạnh tiếng Trung &amp; suy luận)</option>
               </select>
             </div>
-            <div class="col-md-6">
-              <label class="form-label">Kho Tài Liệu RAG Việt–Trung (File Search Store)</label>
-              <div class="input-group">
-                <input type="text" class="form-control font-monospace small bg-light" id="cd_geminiFileStore" placeholder="Tự động tạo khi bấm Khởi tạo...">
-                <button class="btn btn-outline-primary fw-bold" type="button" id="btnKhoiTaoStoreAI" onclick="khoiTaoKhoRagAI()" title="Khởi tạo Kho RAG trên Gemini">
-                  <i class="fa-solid fa-database"></i>
-                </button>
+            <div class="col-md-6 pt-md-4">
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="cd_aiAutoFailover" checked>
+                <label class="form-check-label small fw-bold text-success" for="cd_aiAutoFailover">🔄 Tự xoay vòng AI dự phòng khi hết lượt Free Tier</label>
               </div>
             </div>
           </div>
 
-          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-primary fw-bold" id="btnTestGeminiAI" onclick="chayTestGeminiAI()">
-              <i class="fa-solid fa-microchip me-1"></i> Test Kết Nối Gemini AI
-            </button>
-            <span class="small text-muted">Dùng chung đồng bộ cho cả Desktop &amp; Mobile</span>
+          <!-- 4 Tab con chọn hãng AI -->
+          <ul class="nav nav-pills nav-fill gap-1 mb-3 p-1 bg-light rounded-3 border" role="tablist" style="font-size:12.5px;">
+            <li class="nav-item"><button class="nav-link active fw-bold py-1 px-2" data-bs-toggle="pill" data-bs-target="#pane_ai_gemini" type="button">✨ Gemini</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold py-1 px-2" data-bs-toggle="pill" data-bs-target="#pane_ai_groq" type="button">⚡ Groq</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold py-1 px-2" data-bs-toggle="pill" data-bs-target="#pane_ai_openrouter" type="button">🌐 OpenRouter</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold py-1 px-2" data-bs-toggle="pill" data-bs-target="#pane_ai_deepseek" type="button">🧠 DeepSeek</button></li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- 7.1 GOOGLE GEMINI -->
+            <div class="tab-pane fade show active" id="pane_ai_gemini">
+              <div class="mb-2">
+                <label class="form-label">Gemini API Key (Bắt đầu bằng <code>AIza...</code>)</label>
+                <div class="input-group">
+                  <input type="password" class="form-control font-monospace" id="cd_geminiApiKey" placeholder="AIza...">
+                  <button class="btn btn-outline-secondary" type="button" onclick="toggleHienInputKey('cd_geminiApiKey', this)"><i class="fa-solid fa-eye"></i></button>
+                </div>
+                <div class="small text-muted mt-1">Lấy miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> • Xem hạn mức tại <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Rate Limit</a></div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label">Model Gemini</label>
+                  <select class="form-select fw-semibold" id="cd_geminiModel">
+                    <option value="gemini-helium">⚡ Chuẩn Free Tier (gemini-helium)</option>
+                    <option value="gemini-3.5-flash-lite">🚀 Siêu nhanh Free Tier (flash-lite)</option>
+                    <option value="gemini-4-neon">🧠 Chuyên sâu Pro (Gói trả phí API)</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Kho Tài Liệu RAG Việt–Trung (File Search)</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control font-monospace small bg-light" id="cd_geminiFileStore" placeholder="Tự tạo khi bấm nút bên phải...">
+                    <button class="btn btn-outline-primary fw-bold" type="button" id="btnKhoiTaoStoreAI" onclick="khoiTaoKhoRagAI()" title="Khởi tạo Kho RAG"><i class="fa-solid fa-database"></i></button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnTestGeminiAI" onclick="chayTestProviderAI('gemini', this)">
+                <i class="fa-solid fa-microchip me-1"></i> Test Kết Nối Gemini
+              </button>
+            </div>
+
+            <!-- 7.2 GROQ -->
+            <div class="tab-pane fade" id="pane_ai_groq">
+              <div class="mb-2">
+                <label class="form-label">Groq API Key (Miễn phí Free Tier, siêu nhanh — bắt đầu bằng <code>gsk_...</code>)</label>
+                <div class="input-group">
+                  <input type="password" class="form-control font-monospace" id="cd_groqApiKey" placeholder="gsk_...">
+                  <button class="btn btn-outline-secondary" type="button" onclick="toggleHienInputKey('cd_groqApiKey', this)"><i class="fa-solid fa-eye"></i></button>
+                </div>
+                <div class="small text-muted mt-1">Tạo miễn phí tại <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> • Xem hạn mức tại <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener">Groq Limits</a></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Model Groq</label>
+                <select class="form-select fw-semibold" id="cd_groqModel">
+                  <option value="llama-3.3-70b-versatile">⚡ Llama 3.3 70B (Mạnh, Free rất thoáng)</option>
+                  <option value="meta-llama/llama-4-scout-17b-16e-instruct">📷 Llama 4 Scout (Đọc được ảnh mạch, Free)</option>
+                  <option value="qwen/qwen3-32b">🇨🇳 Qwen 3 32B (Giỏi tiếng Trung &amp; kỹ thuật)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="chayTestProviderAI('groq', this)">
+                <i class="fa-solid fa-bolt me-1"></i> Test Kết Nối Groq
+              </button>
+            </div>
+
+            <!-- 7.3 OPENROUTER -->
+            <div class="tab-pane fade" id="pane_ai_openrouter">
+              <div class="mb-2">
+                <label class="form-label">OpenRouter API Key (1 Key dùng đủ mọi AI — bắt đầu bằng <code>sk-or-...</code>)</label>
+                <div class="input-group">
+                  <input type="password" class="form-control font-monospace" id="cd_openrouterApiKey" placeholder="sk-or-v1-...">
+                  <button class="btn btn-outline-secondary" type="button" onclick="toggleHienInputKey('cd_openrouterApiKey', this)"><i class="fa-solid fa-eye"></i></button>
+                </div>
+                <div class="small text-muted mt-1">Lấy miễn phí tại <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> • Xem số dư tại <a href="https://openrouter.ai/credits" target="_blank" rel="noopener">Credits</a></div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label">Chọn nhanh Model mẫu</label>
+                  <select class="form-select fw-semibold" id="cd_openrouterPreset" onchange="if(this.value) document.getElementById('cd_openrouterModel').value=this.value;">
+                    <option value="">-- Chọn mẫu hoặc tự gõ bên phải --</option>
+                    <option value="google/gemma-3-27b-it:free">🆓 Gemma 3 27B (Miễn phí, đọc ảnh)</option>
+                    <option value="meta-llama/llama-3.3-70b-instruct:free">🆓 Llama 3.3 70B (Miễn phí)</option>
+                    <option value="deepseek/deepseek-r1-0528:free">🆓 DeepSeek R1 (Miễn phí, suy luận)</option>
+                    <option value="qwen/qwen3-235b-a22b:free">🆓 Qwen 3 235B (Miễn phí, siêu giỏi tiếng Trung)</option>
+                    <option value="deepseek/deepseek-chat-v3-0324">💰 DeepSeek V3 (Rất rẻ)</option>
+                    <option value="openai/gpt-4o-mini">💰 GPT-4o Mini (Đọc ảnh, rẻ)</option>
+                    <option value="anthropic/claude-sonnet-4">💎 Claude Sonnet 4 (Chuyên sâu)</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Mã Model OpenRouter</label>
+                  <input type="text" class="form-control font-monospace" id="cd_openrouterModel" value="google/gemma-3-27b-it:free" placeholder="VD: deepseek/deepseek-r1-0528:free">
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="chayTestProviderAI('openrouter', this)">
+                <i class="fa-solid fa-globe me-1"></i> Test Kết Nối OpenRouter
+              </button>
+            </div>
+
+            <!-- 7.4 DEEPSEEK -->
+            <div class="tab-pane fade" id="pane_ai_deepseek">
+              <div class="mb-2">
+                <label class="form-label">DeepSeek API Key (Chuyên mạch &amp; tài liệu tiếng Trung — bắt đầu bằng <code>sk-...</code>)</label>
+                <div class="input-group">
+                  <input type="password" class="form-control font-monospace" id="cd_deepseekApiKey" placeholder="sk-...">
+                  <button class="btn btn-outline-secondary" type="button" onclick="toggleHienInputKey('cd_deepseekApiKey', this)"><i class="fa-solid fa-eye"></i></button>
+                </div>
+                <div class="small text-muted mt-1">Tạo tại <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com/api_keys</a> • Xem số dư tại <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener">Usage</a></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Model DeepSeek</label>
+                <select class="form-select fw-semibold" id="cd_deepseekModel">
+                  <option value="deepseek-chat">⚡ DeepSeek Chat V3 (Nhanh, rẻ, giỏi tiếng Trung)</option>
+                  <option value="deepseek-reasoner">🧠 DeepSeek Reasoner R1 (Suy luận pan mạch sâu)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="chayTestProviderAI('deepseek', this)">
+                <i class="fa-solid fa-brain me-1"></i> Test Kết Nối DeepSeek
+              </button>
+            </div>
           </div>
-          <div id="cd_aiTestOut" class="mt-2 small fw-semibold"></div>
+
+          <div id="cd_aiTestOut" class="mt-3 small fw-semibold"></div>
         </div>
       </div>
     </div>
@@ -594,53 +698,82 @@
         capNhatXemTruocVietQR();
         capNhatLinkWebhookSePay();
 
-        // Gemini AI & RAG
+        // Gemini AI & Đa nền tảng (Groq / OpenRouter / DeepSeek)
         document.getElementById('cd_geminiApiKey').value = d.geminiApiKey || '';
         document.getElementById('cd_geminiModel').value = d.geminiModel || 'gemini-helium';
         document.getElementById('cd_geminiFileStore').value = d.geminiFileStore || '';
+        let aiCfg = {};
+        try { aiCfg = d.aiProvidersJson ? (typeof d.aiProvidersJson === 'string' ? JSON.parse(d.aiProvidersJson) : d.aiProvidersJson) : {}; } catch (_e) { aiCfg = {}; }
+        document.getElementById('cd_aiActiveProvider').value = aiCfg.activeProvider || 'gemini';
+        document.getElementById('cd_aiAutoFailover').checked = aiCfg.autoFailover !== false;
+        document.getElementById('cd_groqApiKey').value = aiCfg.groqApiKey || '';
+        document.getElementById('cd_groqModel').value = aiCfg.groqModel || 'llama-3.3-70b-versatile';
+        document.getElementById('cd_openrouterApiKey').value = aiCfg.openrouterApiKey || '';
+        document.getElementById('cd_openrouterModel').value = aiCfg.openrouterModel || 'google/gemma-3-27b-it:free';
+        document.getElementById('cd_deepseekApiKey').value = aiCfg.deepseekApiKey || '';
+        document.getElementById('cd_deepseekModel').value = aiCfg.deepseekModel || 'deepseek-chat';
       }
     }).layThongTinCaiDat();
   }
 
-  function toggleHienGeminiKey() {
-    const inp = document.getElementById('cd_geminiApiKey');
-    const ico = document.getElementById('icoToggleGeminiKey');
+  function toggleHienInputKey(inputId, btnEl) {
+    const inp = document.getElementById(inputId);
+    const ico = btnEl ? btnEl.querySelector('i') : null;
+    if (!inp) return;
     if (inp.type === 'password') {
       inp.type = 'text';
-      ico.className = 'fa-solid fa-eye-slash';
+      if (ico) ico.className = 'fa-solid fa-eye-slash';
     } else {
       inp.type = 'password';
-      ico.className = 'fa-solid fa-eye';
+      if (ico) ico.className = 'fa-solid fa-eye';
     }
   }
 
-  async function chayTestGeminiAI() {
-    const key = document.getElementById('cd_geminiApiKey').value.trim();
+  async function chayTestProviderAI(provider, btnEl) {
     const out = document.getElementById('cd_aiTestOut');
-    const btn = document.getElementById('btnTestGeminiAI');
+    const keyMap = {
+      gemini: document.getElementById('cd_geminiApiKey').value.trim(),
+      groq: document.getElementById('cd_groqApiKey').value.trim(),
+      openrouter: document.getElementById('cd_openrouterApiKey').value.trim(),
+      deepseek: document.getElementById('cd_deepseekApiKey').value.trim()
+    };
+    const modelMap = {
+      gemini: document.getElementById('cd_geminiModel').value || 'gemini-helium',
+      groq: document.getElementById('cd_groqModel').value || 'llama-3.3-70b-versatile',
+      openrouter: document.getElementById('cd_openrouterModel').value.trim() || 'google/gemma-3-27b-it:free',
+      deepseek: document.getElementById('cd_deepseekModel').value || 'deepseek-chat'
+    };
+    const labelMap = { gemini: 'Google Gemini', groq: 'Groq', openrouter: 'OpenRouter', deepseek: 'DeepSeek' };
+    const key = keyMap[provider];
+    const model = modelMap[provider];
     if (!key) {
-      out.innerHTML = '<div class="alert alert-warning py-2 mb-0">Vui lòng dán Gemini API Key trước khi test!</div>';
+      out.innerHTML = `<div class="alert alert-warning py-2 mb-0">Vui lòng dán API Key của <strong>${labelMap[provider]}</strong> trước khi test!</div>`;
       return;
     }
     if (!window.aiApi || typeof window.aiApi.test !== 'function') {
       out.innerHTML = '<div class="alert alert-danger py-2 mb-0">Trình duyệt chưa nạp module AI (vui lòng tải lại trang).</div>';
       return;
     }
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang test kết nối...';
-    out.innerHTML = '<span class="text-muted">Đang gửi tín hiệu kiểm tra tới Gemini API...</span>';
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang test...';
+    }
+    out.innerHTML = `<span class="text-muted">Đang kiểm tra kết nối tới ${labelMap[provider]} (${model})...</span>`;
     try {
-      const res = await window.aiApi.test(key);
+      const res = await window.aiApi.test({ provider, apiKey: key, model });
       if (res && res.ok) {
-        out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Kết nối Gemini AI thành công! (${res.reply || 'OK'}) — Hãy bấm <strong>LƯU CÀI ĐẶT</strong> để đồng bộ.</div>`;
+        out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Kết nối <strong>${labelMap[provider]}</strong> (${res.model || model}) thành công! ${res.reply ? ('— ' + res.reply) : ''} Nhớ bấm <strong>LƯU CÀI ĐẶT</strong>!</div>`;
       } else {
-        out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${(res && res.error) || 'API Key không hợp lệ!'}</div>`;
+        out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${(res && res.error) || 'API Key hoặc Model không hợp lệ!'}</div>`;
       }
     } catch (err) {
       out.innerHTML = `<div class="alert alert-danger py-2 mb-0">${err.message || err}</div>`;
     } finally {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-microchip me-1"></i> Test Kết Nối Gemini AI';
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = oldHtml;
+      }
     }
   }
 
@@ -871,7 +1004,17 @@
       sepayMode: document.getElementById('cd_sepayMode').value || 'notify_only',
       geminiApiKey: document.getElementById('cd_geminiApiKey').value.trim(),
       geminiModel: document.getElementById('cd_geminiModel').value || 'gemini-helium',
-      geminiFileStore: document.getElementById('cd_geminiFileStore').value.trim()
+      geminiFileStore: document.getElementById('cd_geminiFileStore').value.trim(),
+      aiProvidersJson: JSON.stringify({
+        activeProvider: document.getElementById('cd_aiActiveProvider').value || 'gemini',
+        autoFailover: document.getElementById('cd_aiAutoFailover').checked,
+        groqApiKey: document.getElementById('cd_groqApiKey').value.trim(),
+        groqModel: document.getElementById('cd_groqModel').value || 'llama-3.3-70b-versatile',
+        openrouterApiKey: document.getElementById('cd_openrouterApiKey').value.trim(),
+        openrouterModel: document.getElementById('cd_openrouterModel').value.trim() || 'google/gemma-3-27b-it:free',
+        deepseekApiKey: document.getElementById('cd_deepseekApiKey').value.trim(),
+        deepseekModel: document.getElementById('cd_deepseekModel').value || 'deepseek-chat'
+      })
     };
 
     let btn = document.getElementById('btnLuuCaiDat');

@@ -1,8 +1,8 @@
 {
-  "version": "3.0.3",
+  "version": "3.1.0",
   "releaseDate": "2026-12-30",
-  "notes": "v3.0.3: Tự động chuyển sang model Free Tier (gemini-helium / gemini-3.5-flash-lite) khi gặp lỗi giới hạn Free Tier của gemini-4-neon để không bao giờ bị chặn khi trò chuyện với Trợ lý AI.",
+  "notes": "v3.1.0: Nâng cấp Trợ lý AI Đa nền tảng (Gemini + Groq + OpenRouter + DeepSeek) dùng chung Kho tài liệu RAG & Sổ tay Pan bệnh, tự xoay vòng dự phòng khi hết lượt Free Tier, đổi nhanh hãng AI ngay trong khung Chat và thêm Bảng theo dõi Hạn mức & Lượt dùng hôm nay.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.3.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.0.exe",
   "mandatory": false
 }

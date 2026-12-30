@@ -316,11 +316,17 @@
         return { ok: false, error: err.message || String(err) };
       }
     },
-    aiTest: async (apiKey, model) => {
+    aiTest: async (apiKeyOrObj, model, provider) => {
       try {
         const cfg = loadConfigSync();
-        const key = (apiKey && apiKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '';
-        return await window.GeminiHardwareEngine.testApiKey(key, model);
+        const isObj = apiKeyOrObj && typeof apiKeyOrObj === 'object';
+        const prov = String((isObj ? apiKeyOrObj.provider : provider) || 'gemini').toLowerCase();
+        const rawKey = isObj ? apiKeyOrObj.apiKey : apiKeyOrObj;
+        const mdl = isObj ? apiKeyOrObj.model : model;
+        const key = prov === 'gemini'
+          ? ((rawKey && rawKey.trim()) || (cfg.storeSettings && cfg.storeSettings.geminiApiKey) || '')
+          : String(rawKey || '').trim();
+        return await window.GeminiHardwareEngine.testProvider(prov, key, mdl);
       } catch (err) { return { ok: false, error: err.message || String(err) }; }
     },
     aiEnsureStore: async (apiKey, storeName, displayName) => {
@@ -358,10 +364,12 @@
         const p = payload || {};
         const cfg = loadConfigSync();
         const ss = cfg.storeSettings || {};
-        const key = (p.apiKey && p.apiKey.trim()) || ss.geminiApiKey || '';
+        const key = (p.geminiApiKey && p.geminiApiKey.trim()) || (p.apiKey && p.apiKey.trim()) || ss.geminiApiKey || '';
         return await window.GeminiHardwareEngine.diagnose4Tier(Object.assign({}, p, {
+          geminiApiKey: key,
           apiKey: key,
-          model: p.model || ss.geminiModel || 'gemini-helium',
+          geminiModel: p.geminiModel || ss.geminiModel || 'gemini-helium',
+          providersConfig: p.providersConfig || ss.aiProvidersJson || '{}',
           fileStoreName: p.fileStoreName || ss.geminiFileStore || ''
         }));
       } catch (err) { return { ok: false, error: err.message || String(err) }; }
@@ -400,9 +408,9 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return true;
     },
-    getVersion: async () => '3.0.3',
+    getVersion: async () => '3.1.0',
     checkForUpdates: async () => {
-      const currentVersion = '3.0.3';
+      const currentVersion = '3.1.0';
       try {
         const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);

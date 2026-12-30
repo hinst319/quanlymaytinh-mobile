@@ -16,6 +16,144 @@
   const API_REVISION = '2026-05-20';
   const DEFAULT_MODEL = 'gemini-helium';
 
+  const PROVIDER_ENDPOINTS = {
+    groq: 'https://api.groq.com/openai/v1/chat/completions',
+    openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+    deepseek: 'https://api.deepseek.com/chat/completions'
+  };
+
+  const PROVIDER_DEFAULTS = {
+    gemini: 'gemini-helium',
+    groq: 'llama-3.3-70b-versatile',
+    openrouter: 'google/gemma-3-27b-it:free',
+    deepseek: 'deepseek-chat'
+  };
+
+  const PROVIDER_LABELS = {
+    gemini: 'Google Gemini',
+    groq: 'Groq',
+    openrouter: 'OpenRouter',
+    deepseek: 'DeepSeek'
+  };
+
+  function parseProvidersConfig(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(String(raw)); } catch (_e) { return {}; }
+  }
+
+  function supportsVisionModel(provider, model) {
+    const m = String(model || '').toLowerCase();
+    if (provider === 'gemini') return true;
+    if (provider === 'groq') return /llama-4|vision|scout|maverick/.test(m);
+    if (provider === 'openrouter') return /gemma-3|gpt-4o|claude|gemini|vision|llama-4|qwen.*vl/.test(m);
+    return false;
+  }
+
+  async function callOpenAICompatible({ provider, apiKey, model, systemInstruction, messages, attachments, timeoutMs = 110000 }) {
+    const endpoint = PROVIDER_ENDPOINTS[provider];
+    if (!endpoint) throw new Error('Không hỗ trợ nhà cung cấp AI: ' + provider);
+    const cleanKey = String(apiKey || '').trim();
+    if (!cleanKey) throw new Error(`Chưa nhập API Key cho ${PROVIDER_LABELS[provider] || provider} trong Cài Đặt!`);
+
+    const useModel = String(model || PROVIDER_DEFAULTS[provider] || '').trim();
+    const canVision = supportsVisionModel(provider, useModel);
+    const finalMessages = [];
+    if (systemInstruction) {
+      finalMessages.push({ role: 'system', content: systemInstruction });
+    }
+
+    const hist = Array.isArray(messages) ? messages : [];
+    for (let i = 0; i < hist.length; i++) {
+      const m = hist[i];
+      if (!m || !m.content) continue;
+      const isLastUser = (i === hist.length - 1) && m.role === 'user';
+      if (isLastUser && canVision && Array.isArray(attachments) && attachments.some(a => a && a.type === 'image' && a.data)) {
+        const parts = [{ type: 'text', text: String(m.content) }];
+        for (const att of attachments) {
+          if (att && att.type === 'image' && att.data) {
+            const url = String(att.data).startsWith('data:')
+              ? att.data
+              : `data:${att.mimeType || 'image/jpeg'};base64,${stripDataUrlPrefix(att.data)}`;
+            parts.push({ type: 'image_url', image_url: { url } });
+          }
+        }
+        finalMessages.push({ role: 'user', content: parts });
+      } else {
+        finalMessages.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) });
+      }
+    }
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + cleanKey
+    };
+    if (provider === 'openrouter') {
+      headers['HTTP-Referer'] = 'https://hinst319.github.io/quanlymaytinh-mobile/';
+      headers['X-Title'] = 'Tro Ly AI Sua Chua Phan Cung';
+    }
+
+    const body = {
+      model: useModel,
+      messages: finalMessages,
+      temperature: 0.35
+    };
+
+    const json = await apiFetchJson(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    }, timeoutMs);
+
+    const choice = (json && Array.isArray(json.choices) && json.choices[0]) || null;
+    const msgObj = (choice && choice.message) || {};
+    let content = '';
+    if (typeof msgObj.content === 'string') content = msgObj.content;
+    else if (Array.isArray(msgObj.content)) {
+      content = msgObj.content.map(c => (c && c.text) || '').join('\n');
+    }
+    const reasoning = msgObj.reasoning_content || msgObj.reasoning || '';
+    if (reasoning && !content) content = reasoning;
+
+    const u = (json && json.usage) || {};
+    return {
+      text: String(content || '').trim(),
+      model: (json && json.model) || useModel,
+      usage: {
+        inputTokens: Number(u.prompt_tokens) || 0,
+        outputTokens: Number(u.completion_tokens) || 0,
+        totalTokens: Number(u.total_tokens) || ((Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0))
+      }
+    };
+  }
+
+  // 1. Test kết nối cho bất kỳ AI Provider nào (Gemini / Groq / OpenRouter / DeepSeek)
+  async function testProvider(provider, apiKey, model) {
+    const prov = String(provider || 'gemini').toLowerCase().trim();
+    if (prov === 'gemini') {
+      const useModel = (model && String(model).trim()) || DEFAULT_MODEL;
+      const res = await callInteraction(apiKey, {
+        model: useModel,
+        input: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt: Đã kết nối Google Gemini thành công!',
+        store: false
+      }, 30000);
+      return { ok: true, provider: 'gemini', model: useModel, reply: res.text || 'Kết nối thành công!' };
+    }
+    const res = await callOpenAICompatible({
+      provider: prov,
+      apiKey,
+      model: (model && String(model).trim()) || PROVIDER_DEFAULTS[prov],
+      systemInstruction: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt.',
+      messages: [{ role: 'user', content: `Xác nhận đã kết nối ${PROVIDER_LABELS[prov] || prov} thành công!` }],
+      timeoutMs: 30000
+    });
+    return { ok: true, provider: prov, model: res.model, reply: res.text || 'Kết nối thành công!' };
+  }
+
+  async function testApiKey(apiKey, model) {
+    return testProvider('gemini', apiKey, model);
+  }
+
   function decodeBase64ToBytes(b64) {
     const clean = String(b64 || '').replace(/^data:[^;]+;base64,/, '').trim();
     if (typeof Buffer !== 'undefined') {
@@ -127,16 +265,7 @@
     return parseInteractionResponse(json);
   }
 
-  // 1. Test kết nối Gemini API Key
-  async function testApiKey(apiKey, model) {
-    const useModel = (model && String(model).trim()) || DEFAULT_MODEL;
-    const res = await callInteraction(apiKey, {
-      model: useModel,
-      input: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt: Đã kết nối Trợ lý AI sửa chữa phần cứng thành công!',
-      store: false
-    }, 30000);
-    return { ok: true, model: useModel, reply: res.text || 'Kết nối thành công!' };
-  }
+  // (testApiKey đã được gộp vào testProvider ở đầu file)
 
   function buildMultipartRelated(metadataObj, fileBytes, mimeType) {
     const boundary = 'qlmt_rag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -422,8 +551,11 @@
 
   async function diagnose4Tier(params) {
     const p = params || {};
-    const apiKey = String(p.apiKey || '').trim();
-    const model = String(p.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+    const providersCfg = parseProvidersConfig(p.providersConfig);
+    const geminiKey = String(p.geminiApiKey || p.apiKey || providersCfg.geminiApiKey || '').trim();
+    const primaryProvider = String(p.provider || providersCfg.activeProvider || 'gemini').toLowerCase().trim();
+    const autoFailover = p.autoFailover !== false && providersCfg.autoFailover !== false;
+
     const category = String(p.category || 'Laptop');
     const fileStoreName = String(p.fileStoreName || '').trim();
     const enableWebSearch = Boolean(p.enableWebSearch);
@@ -431,13 +563,28 @@
     const panBenhContext = String(p.panBenhContext || '').trim();
     const khoICContext = String(p.khoICContext || '').trim();
     const attachments = Array.isArray(p.attachments) ? p.attachments : [];
+    const chatHistory = Array.isArray(p.chatHistory) ? p.chatHistory : [];
+
+    // Xây dựng danh sách key & model cho 4 hãng AI
+    const keyMap = {
+      gemini: geminiKey,
+      groq: String(p.groqApiKey || providersCfg.groqApiKey || '').trim(),
+      openrouter: String(p.openrouterApiKey || providersCfg.openrouterApiKey || '').trim(),
+      deepseek: String(p.deepseekApiKey || providersCfg.deepseekApiKey || '').trim()
+    };
+    const modelMap = {
+      gemini: String((primaryProvider === 'gemini' && p.model) || providersCfg.geminiModel || p.geminiModel || DEFAULT_MODEL).trim(),
+      groq: String((primaryProvider === 'groq' && p.model) || providersCfg.groqModel || PROVIDER_DEFAULTS.groq).trim(),
+      openrouter: String((primaryProvider === 'openrouter' && p.model) || providersCfg.openrouterModel || PROVIDER_DEFAULTS.openrouter).trim(),
+      deepseek: String((primaryProvider === 'deepseek' && p.model) || providersCfg.deepseekModel || PROVIDER_DEFAULTS.deepseek).trim()
+    };
 
     let ragSummary = '';
     let fileCitations = [];
 
     // CHẶNG A: Truy vấn Tầng 2 (Thư viện Tài liệu Việt - Trung qua Gemini File Search Store)
-    // Tách riêng chặng này để luôn tương thích kể cả khi người dùng bật Google Search ở Chặng B!
-    if (fileStoreName && fileStoreName.startsWith('fileSearchStores/') && p.useRag !== false) {
+    // Dùng chung cho TẤT CẢ các hãng AI (Gemini, Groq, OpenRouter, DeepSeek)!
+    if (geminiKey && fileStoreName && fileStoreName.startsWith('fileSearchStores/') && p.useRag !== false) {
       try {
         const ragQuery = [
           `Hãy tìm kiếm trong kho tài liệu kỹ thuật (bao gồm cả tài liệu tiếng Trung và tiếng Việt) mọi thông tin liên quan đến ca sửa sau:`,
@@ -446,7 +593,7 @@
           `Yêu cầu: Trích xuất chính xác sơ đồ nguồn, giá trị tổng trở, mã IC/SMD, pan bệnh liên quan; dịch thuật ngữ tiếng Trung sang tiếng Việt chuẩn thợ phần cứng và nêu rõ tên tài liệu. Nếu trong kho tài liệu KHÔNG có thông tin liên quan, trả lời duy nhất: "KHONG_CO_TAI_LIEU_KHOP".`
         ].join('\n');
 
-        const ragRes = await callInteraction(apiKey, {
+        const ragRes = await callInteraction(geminiKey, {
           model: DEFAULT_MODEL,
           input: ragQuery,
           tools: [{
@@ -460,13 +607,12 @@
           ragSummary = ragRes.text;
           fileCitations = ragRes.fileCitations || [];
         }
-      } catch (ragErr) {
-        // Không làm sập luồng chẩn đoán nếu File Search tạm lỗi
+      } catch (_ragErr) {
         ragSummary = '';
       }
     }
 
-    // CHẶNG B: Tổng hợp 4 tầng tri thức + Đa phương thức (Ảnh/PDF/Log) + Tùy chọn Google Search Grounding
+    // CHẶNG B: Tổng hợp 4 tầng tri thức
     const contextSections = [];
     if (panBenhContext) {
       contextSections.push('=== [TẦNG 1: SỔ TAY PAN BỆNH & BẢNG TỔNG TRỞ CÁ NHÂN CỦA TIỆM] ===\n' + panBenhContext);
@@ -482,80 +628,158 @@
     }
 
     const fullUserPrompt = (contextSections.length ? (contextSections.join('\n\n') + '\n\n=== [YÊU CẦU CHẨN ĐOÁN HIỆN TẠI] ===\n') : '') + (p.promptText || '');
+    const sysInstruction = buildHardwareSystemInstruction(category);
 
-    const inputParts = [];
-    for (const att of attachments) {
-      if (!att || !att.data) continue;
-      if (att.type === 'document' || String(att.mimeType || '').includes('pdf')) {
-        inputParts.push({
-          type: 'document',
-          mime_type: att.mimeType || 'application/pdf',
-          data: stripDataUrlPrefix(att.data)
-        });
-      } else {
-        inputParts.push({
-          type: 'image',
-          mime_type: att.mimeType || 'image/jpeg',
-          data: stripDataUrlPrefix(att.data)
-        });
-      }
+    // Xác định thứ tự các Provider sẽ thử (ưu tiên provider được chọn -> tự động dự phòng sang các hãng còn lại có Key)
+    const providerOrder = [primaryProvider];
+    if (autoFailover) {
+      ['gemini', 'groq', 'openrouter', 'deepseek'].forEach(pr => {
+        if (!providerOrder.includes(pr) && keyMap[pr]) providerOrder.push(pr);
+      });
     }
-    inputParts.push({ type: 'text', text: fullUserPrompt });
 
-    const reqBody = {
-      model,
-      system_instruction: buildHardwareSystemInstruction(category),
-      input: inputParts,
-      store: true
-    };
-    if (prevId) reqBody.previous_interaction_id = prevId;
-    if (enableWebSearch) reqBody.tools = [{ type: 'google_search' }];
+    // Nếu người dùng đính kèm PDF mà chọn non-Gemini -> cảnh báo nhẹ hoặc tự ưu tiên Gemini nếu có key
+    const hasPdf = attachments.some(a => a && (a.type === 'document' || String(a.mimeType || '').includes('pdf')));
+    if (hasPdf && primaryProvider !== 'gemini' && keyMap.gemini) {
+      providerOrder.unshift('gemini');
+    }
 
-    const fallbackOrder = [model, DEFAULT_MODEL, 'gemini-3.5-flash-lite'].filter((v, i, arr) => v && arr.indexOf(v) === i);
-    let finalRes = null;
-    let usedModel = model;
+    let finalText = '';
+    let finalInteractionId = '';
+    let usedProvider = primaryProvider;
+    let usedModel = modelMap[primaryProvider] || '';
+    let webCitations = [];
+    let usageNorm = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
     let lastErr = null;
 
-    for (const candidateModel of fallbackOrder) {
-      try {
-        const bodyTry = Object.assign({}, reqBody, { model: candidateModel });
-        if (candidateModel !== model && bodyTry.previous_interaction_id) {
-          delete bodyTry.previous_interaction_id;
+    for (const prov of providerOrder) {
+      const provKey = keyMap[prov];
+      if (!provKey) {
+        if (prov === primaryProvider && providerOrder.length === 1) {
+          throw new Error(`Chưa nhập API Key cho ${PROVIDER_LABELS[prov] || prov} trong Cài Đặt Hệ Thống!`);
         }
-        finalRes = await callInteraction(apiKey, bodyTry, 120000);
-        usedModel = candidateModel;
-        lastErr = null;
-        break;
-      } catch (err) {
-        lastErr = err;
-        const msg = String((err && err.message) || err || '');
-        const isQuotaOrTier = /rate limit|limit:\s*0|quota|free tier|resource_exhausted|429/i.test(msg);
-        if (!isQuotaOrTier) throw err;
+        continue;
+      }
+
+      if (prov === 'gemini') {
+        const inputParts = [];
+        for (const att of attachments) {
+          if (!att || !att.data) continue;
+          if (att.type === 'document' || String(att.mimeType || '').includes('pdf')) {
+            inputParts.push({ type: 'document', mime_type: att.mimeType || 'application/pdf', data: stripDataUrlPrefix(att.data) });
+          } else {
+            inputParts.push({ type: 'image', mime_type: att.mimeType || 'image/jpeg', data: stripDataUrlPrefix(att.data) });
+          }
+        }
+        inputParts.push({ type: 'text', text: fullUserPrompt });
+
+        const reqBody = {
+          model: modelMap.gemini,
+          system_instruction: sysInstruction,
+          input: inputParts,
+          store: true
+        };
+        if (prevId && prov === primaryProvider) reqBody.previous_interaction_id = prevId;
+        if (enableWebSearch) reqBody.tools = [{ type: 'google_search' }];
+
+        const gemOrder = [modelMap.gemini, DEFAULT_MODEL, 'gemini-3.5-flash-lite'].filter((v, i, a) => v && a.indexOf(v) === i);
+        let gemOk = false;
+        for (const gm of gemOrder) {
+          try {
+            const bodyTry = Object.assign({}, reqBody, { model: gm });
+            if (gm !== modelMap.gemini && bodyTry.previous_interaction_id) delete bodyTry.previous_interaction_id;
+            const res = await callInteraction(provKey, bodyTry, 120000);
+            finalText = res.text;
+            finalInteractionId = res.id || '';
+            usedProvider = 'gemini';
+            usedModel = gm;
+            webCitations = res.webCitations || [];
+            const u = res.usage || {};
+            usageNorm = {
+              inputTokens: Number(u.total_input_tokens || u.input_tokens || u.prompt_tokens) || 0,
+              outputTokens: Number(u.total_output_tokens || u.output_tokens || u.completion_tokens) || 0,
+              totalTokens: Number(u.total_tokens) || 0
+            };
+            if (!usageNorm.totalTokens) usageNorm.totalTokens = usageNorm.inputTokens + usageNorm.outputTokens;
+            gemOk = true;
+            lastErr = null;
+            break;
+          } catch (err) {
+            lastErr = err;
+            const msg = String((err && err.message) || err || '');
+            if (!/rate limit|limit:\s*0|quota|free tier|resource_exhausted|429|503/i.test(msg)) {
+              if (!autoFailover) throw err;
+              break;
+            }
+          }
+        }
+        if (gemOk) break;
+      } else {
+        // Groq / OpenRouter / DeepSeek (OpenAI-compatible)
+        try {
+          const histMsgs = chatHistory.slice(-10).map(h => ({ role: h.role, content: h.content }));
+          let promptForOAI = fullUserPrompt;
+          if (attachments.length && !supportsVisionModel(prov, modelMap[prov])) {
+            promptForOAI += '\n\n(Lưu ý: Kỹ thuật viên có đính kèm ảnh/PDF nhưng model hiện tại chỉ đọc văn bản — hãy hướng dẫn đo theo mô tả và nhắc chuyển sang Gemini hoặc Groq Llama-4-Scout để đọc trực tiếp ảnh mạch.)';
+          }
+          histMsgs.push({ role: 'user', content: promptForOAI });
+
+          const res = await callOpenAICompatible({
+            provider: prov,
+            apiKey: provKey,
+            model: modelMap[prov],
+            systemInstruction: sysInstruction,
+            messages: histMsgs,
+            attachments,
+            timeoutMs: 110000
+          });
+          finalText = res.text;
+          finalInteractionId = '';
+          usedProvider = prov;
+          usedModel = res.model || modelMap[prov];
+          usageNorm = res.usage || usageNorm;
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (!autoFailover) throw err;
+        }
       }
     }
-    if (!finalRes) {
-      throw lastErr || new Error('Vượt quá giới hạn miễn phí (Free Tier) của Google AI. Vui lòng thử lại sau 1 phút!');
+
+    if (!finalText && lastErr) {
+      throw lastErr;
     }
+
+    const fallbackFrom = (usedProvider !== primaryProvider || usedModel !== modelMap[primaryProvider])
+      ? `${PROVIDER_LABELS[primaryProvider] || primaryProvider} (${modelMap[primaryProvider]})`
+      : '';
 
     return {
       ok: true,
-      text: finalRes.text,
-      interactionId: finalRes.id,
+      text: finalText,
+      interactionId: finalInteractionId,
+      provider: usedProvider,
+      providerLabel: PROVIDER_LABELS[usedProvider] || usedProvider,
       model: usedModel,
-      fallbackFrom: usedModel !== model ? model : '',
+      fallbackFrom,
+      usage: usageNorm,
       fileCitations,
-      webCitations: finalRes.webCitations || [],
+      webCitations,
       usedTiers: {
         tier1: Boolean(panBenhContext),
         tier2: Boolean(ragSummary),
         tier3: true,
-        tier4: enableWebSearch && ((finalRes.webCitations && finalRes.webCitations.length > 0) || enableWebSearch)
+        tier4: usedProvider === 'gemini' && enableWebSearch
       }
     };
   }
 
   return {
     DEFAULT_MODEL,
+    PROVIDER_DEFAULTS,
+    PROVIDER_LABELS,
+    testProvider,
     testApiKey,
     ensureFileSearchStore,
     uploadDocumentToStore,
