@@ -640,12 +640,9 @@
       { id: 'qwen/qwen3-32b', label: '🇨🇳 Qwen 3 32B (Giỏi tiếng Trung)' }
     ],
     openrouter: [
-      { id: 'google/gemma-3-27b-it:free', label: '🆓 Gemma 3 27B (Free, đọc ảnh)' },
-      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: '🆓 Llama 3.3 70B (Free)' },
-      { id: 'deepseek/deepseek-r1-0528:free', label: '🆓 DeepSeek R1 (Free, suy luận)' },
-      { id: 'qwen/qwen3-235b-a22b:free', label: '🆓 Qwen 3 235B (Free, tiếng Trung)' },
-      { id: 'deepseek/deepseek-chat-v3-0324', label: '💰 DeepSeek V3' },
-      { id: 'openai/gpt-4o-mini', label: '💰 GPT-4o Mini' },
+      { id: 'openrouter/free', label: '🆓 Auto Free Router (openrouter/free — Luôn sống!)' },
+      { id: 'deepseek/deepseek-chat-v3-0324', label: '💰 DeepSeek V3 (Rẻ)' },
+      { id: 'openai/gpt-4o-mini', label: '💰 GPT-4o Mini (Đọc ảnh)' },
       { id: 'anthropic/claude-sonnet-4', label: '💎 Claude Sonnet 4' }
     ],
     deepseek: [
@@ -669,7 +666,7 @@
     const c = stateAI.providersCfg || {};
     if (prov === 'gemini') return s.geminiModel || 'gemini-helium';
     if (prov === 'groq') return c.groqModel || 'llama-3.3-70b-versatile';
-    if (prov === 'openrouter') return c.openrouterModel || 'google/gemma-3-27b-it:free';
+    if (prov === 'openrouter') return c.openrouterModel || 'openrouter/free';
     if (prov === 'deepseek') return c.deepseekModel || 'deepseek-chat';
     return 'gemini-helium';
   }

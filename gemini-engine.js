@@ -25,7 +25,7 @@
   const PROVIDER_DEFAULTS = {
     gemini: 'gemini-helium',
     groq: 'llama-3.3-70b-versatile',
-    openrouter: 'google/gemma-3-27b-it:free',
+    openrouter: 'openrouter/free',
     deepseek: 'deepseek-chat'
   };
 
@@ -46,7 +46,7 @@
     const m = String(model || '').toLowerCase();
     if (provider === 'gemini') return true;
     if (provider === 'groq') return /llama-4|vision|scout|maverick/.test(m);
-    if (provider === 'openrouter') return /gemma-3|gpt-4o|claude|gemini|vision|llama-4|qwen.*vl/.test(m);
+    if (provider === 'openrouter') return /openrouter\/free|gemma-3|gpt-4o|claude|gemini|vision|llama-4|qwen.*vl|-vl/.test(m);
     return false;
   }
 
@@ -139,15 +139,38 @@
       }, 30000);
       return { ok: true, provider: 'gemini', model: useModel, reply: res.text || 'Kết nối thành công!' };
     }
-    const res = await callOpenAICompatible({
-      provider: prov,
-      apiKey,
-      model: (model && String(model).trim()) || PROVIDER_DEFAULTS[prov],
-      systemInstruction: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt.',
-      messages: [{ role: 'user', content: `Xác nhận đã kết nối ${PROVIDER_LABELS[prov] || prov} thành công!` }],
-      timeoutMs: 30000
-    });
-    return { ok: true, provider: prov, model: res.model, reply: res.text || 'Kết nối thành công!' };
+    const reqModel = (model && String(model).trim()) || PROVIDER_DEFAULTS[prov];
+    try {
+      const res = await callOpenAICompatible({
+        provider: prov,
+        apiKey,
+        model: reqModel,
+        systemInstruction: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt.',
+        messages: [{ role: 'user', content: `Xác nhận đã kết nối ${PROVIDER_LABELS[prov] || prov} thành công!` }],
+        timeoutMs: 30000
+      });
+      return { ok: true, provider: prov, model: res.model, reply: res.text || 'Kết nối thành công!' };
+    } catch (err) {
+      // Nếu model OpenRouter cũ không còn miễn phí -> tự thử ngay router chính thức openrouter/free
+      if (prov === 'openrouter' && reqModel !== 'openrouter/free' && /unavailable for free|no endpoints|not a valid model|404|402/i.test(String(err && err.message))) {
+        const res2 = await callOpenAICompatible({
+          provider: 'openrouter',
+          apiKey,
+          model: 'openrouter/free',
+          systemInstruction: 'Trả lời ngắn gọn 1 câu bằng tiếng Việt.',
+          messages: [{ role: 'user', content: 'Xác nhận đã kết nối OpenRouter (openrouter/free) thành công!' }],
+          timeoutMs: 30000
+        });
+        return {
+          ok: true,
+          provider: 'openrouter',
+          model: 'openrouter/free',
+          suggestedModel: 'openrouter/free',
+          reply: `(Model cũ không còn miễn phí — đã tự chuyển sang openrouter/free!) ${res2.text || 'Kết nối thành công!'}`
+        };
+      }
+      throw err;
+    }
   }
 
   async function testApiKey(apiKey, model) {
@@ -724,15 +747,32 @@
           }
           histMsgs.push({ role: 'user', content: promptForOAI });
 
-          const res = await callOpenAICompatible({
-            provider: prov,
-            apiKey: provKey,
-            model: modelMap[prov],
-            systemInstruction: sysInstruction,
-            messages: histMsgs,
-            attachments,
-            timeoutMs: 110000
-          });
+          let res;
+          try {
+            res = await callOpenAICompatible({
+              provider: prov,
+              apiKey: provKey,
+              model: modelMap[prov],
+              systemInstruction: sysInstruction,
+              messages: histMsgs,
+              attachments,
+              timeoutMs: 110000
+            });
+          } catch (orErr) {
+            if (prov === 'openrouter' && modelMap[prov] !== 'openrouter/free' && /unavailable for free|no endpoints|not a valid model|404|402|429/i.test(String(orErr && orErr.message))) {
+              res = await callOpenAICompatible({
+                provider: 'openrouter',
+                apiKey: provKey,
+                model: 'openrouter/free',
+                systemInstruction: sysInstruction,
+                messages: histMsgs,
+                attachments,
+                timeoutMs: 110000
+              });
+            } else {
+              throw orErr;
+            }
+          }
           finalText = res.text;
           finalInteractionId = '';
           usedProvider = prov;

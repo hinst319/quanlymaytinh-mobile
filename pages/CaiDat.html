@@ -484,21 +484,23 @@
               </div>
               <div class="row g-2 mb-3">
                 <div class="col-md-6">
-                  <label class="form-label">Chọn nhanh Model mẫu</label>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label m-0">Chọn nhanh Model</label>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold" id="btnTaiModelOR" onclick="taiDanhSachModelFreeOpenRouter()">
+                      <i class="fa-solid fa-rotate me-1"></i>Tải DS Free đang sống
+                    </button>
+                  </div>
                   <select class="form-select fw-semibold" id="cd_openrouterPreset" onchange="if(this.value) document.getElementById('cd_openrouterModel').value=this.value;">
-                    <option value="">-- Chọn mẫu hoặc tự gõ bên phải --</option>
-                    <option value="google/gemma-3-27b-it:free">🆓 Gemma 3 27B (Miễn phí, đọc ảnh)</option>
-                    <option value="meta-llama/llama-3.3-70b-instruct:free">🆓 Llama 3.3 70B (Miễn phí)</option>
-                    <option value="deepseek/deepseek-r1-0528:free">🆓 DeepSeek R1 (Miễn phí, suy luận)</option>
-                    <option value="qwen/qwen3-235b-a22b:free">🆓 Qwen 3 235B (Miễn phí, siêu giỏi tiếng Trung)</option>
+                    <option value="openrouter/free">🆓 openrouter/free (Tự chọn model Free đang sống — Khuyên dùng!)</option>
                     <option value="deepseek/deepseek-chat-v3-0324">💰 DeepSeek V3 (Rất rẻ)</option>
                     <option value="openai/gpt-4o-mini">💰 GPT-4o Mini (Đọc ảnh, rẻ)</option>
+                    <option value="google/gemma-3-27b-it">💰 Gemma 3 27B (Trả phí rẻ)</option>
                     <option value="anthropic/claude-sonnet-4">💎 Claude Sonnet 4 (Chuyên sâu)</option>
                   </select>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Mã Model OpenRouter</label>
-                  <input type="text" class="form-control font-monospace" id="cd_openrouterModel" value="google/gemma-3-27b-it:free" placeholder="VD: deepseek/deepseek-r1-0528:free">
+                  <input type="text" class="form-control font-monospace" id="cd_openrouterModel" value="openrouter/free" placeholder="Khuyên dùng: openrouter/free">
                 </div>
               </div>
               <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="chayTestProviderAI('openrouter', this)">
@@ -709,7 +711,7 @@
         document.getElementById('cd_groqApiKey').value = aiCfg.groqApiKey || '';
         document.getElementById('cd_groqModel').value = aiCfg.groqModel || 'llama-3.3-70b-versatile';
         document.getElementById('cd_openrouterApiKey').value = aiCfg.openrouterApiKey || '';
-        document.getElementById('cd_openrouterModel').value = aiCfg.openrouterModel || 'google/gemma-3-27b-it:free';
+        document.getElementById('cd_openrouterModel').value = aiCfg.openrouterModel || 'openrouter/free';
         document.getElementById('cd_deepseekApiKey').value = aiCfg.deepseekApiKey || '';
         document.getElementById('cd_deepseekModel').value = aiCfg.deepseekModel || 'deepseek-chat';
       }
@@ -740,7 +742,7 @@
     const modelMap = {
       gemini: document.getElementById('cd_geminiModel').value || 'gemini-helium',
       groq: document.getElementById('cd_groqModel').value || 'llama-3.3-70b-versatile',
-      openrouter: document.getElementById('cd_openrouterModel').value.trim() || 'google/gemma-3-27b-it:free',
+      openrouter: document.getElementById('cd_openrouterModel').value.trim() || 'openrouter/free',
       deepseek: document.getElementById('cd_deepseekModel').value || 'deepseek-chat'
     };
     const labelMap = { gemini: 'Google Gemini', groq: 'Groq', openrouter: 'OpenRouter', deepseek: 'DeepSeek' };
@@ -763,6 +765,9 @@
     try {
       const res = await window.aiApi.test({ provider, apiKey: key, model });
       if (res && res.ok) {
+        if (provider === 'openrouter' && res.suggestedModel) {
+          document.getElementById('cd_openrouterModel').value = res.suggestedModel;
+        }
         out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-circle-check me-1"></i>Kết nối <strong>${labelMap[provider]}</strong> (${res.model || model}) thành công! ${res.reply ? ('— ' + res.reply) : ''} Nhớ bấm <strong>LƯU CÀI ĐẶT</strong>!</div>`;
       } else {
         out.innerHTML = `<div class="alert alert-danger py-2 mb-0"><i class="fa-solid fa-circle-exclamation me-1"></i>${(res && res.error) || 'API Key hoặc Model không hợp lệ!'}</div>`;
@@ -774,6 +779,34 @@
         btnEl.disabled = false;
         btnEl.innerHTML = oldHtml;
       }
+    }
+  }
+
+  async function taiDanhSachModelFreeOpenRouter() {
+    const btn = document.getElementById('btnTaiModelOR');
+    const sel = document.getElementById('cd_openrouterPreset');
+    const out = document.getElementById('cd_aiTestOut');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang tải...'; }
+    try {
+      const resp = await fetch('https://openrouter.ai/api/v1/models');
+      const json = await resp.json();
+      const freeList = (json && Array.isArray(json.data) ? json.data : [])
+        .filter(m => m && m.id && (m.id.endsWith(':free') || (m.pricing && String(m.pricing.prompt) === '0' && String(m.pricing.completion) === '0')))
+        .slice(0, 40);
+      const opts = ['<option value="openrouter/free">🆓 openrouter/free (Tự động chọn model Free đang sống — Khuyên dùng!)</option>'];
+      freeList.forEach(m => {
+        if (m.id !== 'openrouter/free') {
+          opts.push(`<option value="${m.id}">🆓 ${m.name || m.id} (${m.id})</option>`);
+        }
+      });
+      opts.push('<option value="deepseek/deepseek-chat-v3-0324">💰 DeepSeek V3 (Trả phí rẻ)</option>');
+      opts.push('<option value="openai/gpt-4o-mini">💰 GPT-4o Mini (Trả phí rẻ)</option>');
+      sel.innerHTML = opts.join('');
+      out.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="fa-solid fa-check me-1"></i>Đã tải <strong>${freeList.length} model miễn phí đang hoạt động</strong> trực tiếp từ OpenRouter!</div>`;
+    } catch (err) {
+      out.innerHTML = `<div class="alert alert-warning py-2 mb-0">Không tải được danh sách live (${err.message || err}). Bạn cứ dùng <code>openrouter/free</code> là luôn hoạt động nhé!</div>`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate me-1"></i>Tải DS Free đang sống'; }
     }
   }
 
@@ -1011,7 +1044,7 @@
         groqApiKey: document.getElementById('cd_groqApiKey').value.trim(),
         groqModel: document.getElementById('cd_groqModel').value || 'llama-3.3-70b-versatile',
         openrouterApiKey: document.getElementById('cd_openrouterApiKey').value.trim(),
-        openrouterModel: document.getElementById('cd_openrouterModel').value.trim() || 'google/gemma-3-27b-it:free',
+        openrouterModel: document.getElementById('cd_openrouterModel').value.trim() || 'openrouter/free',
         deepseekApiKey: document.getElementById('cd_deepseekApiKey').value.trim(),
         deepseekModel: document.getElementById('cd_deepseekModel').value || 'deepseek-chat'
       })

@@ -1,8 +1,8 @@
 {
-  "version": "3.1.0",
+  "version": "3.1.1",
   "releaseDate": "2026-12-30",
-  "notes": "v3.1.0: Nâng cấp Trợ lý AI Đa nền tảng (Gemini + Groq + OpenRouter + DeepSeek) dùng chung Kho tài liệu RAG & Sổ tay Pan bệnh, tự xoay vòng dự phòng khi hết lượt Free Tier, đổi nhanh hãng AI ngay trong khung Chat và thêm Bảng theo dõi Hạn mức & Lượt dùng hôm nay.",
+  "notes": "v3.1.1: Chuyển mặc định OpenRouter sang router chính thức openrouter/free (tự chọn model miễn phí đang sống, tự fallback khi model cũ ngừng free) và thêm nút Tải danh sách model Free trực tiếp từ OpenRouter.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.0.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.1.exe",
   "mandatory": false
 }
