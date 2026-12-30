@@ -1,8 +1,8 @@
 {
-  "version": "3.0.2",
+  "version": "3.0.3",
   "releaseDate": "2026-12-30",
-  "notes": "v3.0.2: Sửa triệt để lỗi Internal error encountered khi nạp tài liệu vào Kho RAG (chuyển sang uploadToFileSearchStore multipart/related + dự phòng chờ file ACTIVE + bỏ metadata lỗi Unicode) và tối ưu lại giao diện Trợ lý AI trên Mobile kiểu app chat chuyên dụng (khung chat lên đầu màn hình, form thông số thu gọn 1 chạm).",
+  "notes": "v3.0.3: Tự động chuyển sang model Free Tier (gemini-helium / gemini-3.5-flash-lite) khi gặp lỗi giới hạn Free Tier của gemini-4-neon để không bao giờ bị chặn khi trò chuyện với Trợ lý AI.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.2.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.0.3.exe",
   "mandatory": false
 }

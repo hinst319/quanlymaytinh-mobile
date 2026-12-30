@@ -400,9 +400,9 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return true;
     },
-    getVersion: async () => '3.0.2',
+    getVersion: async () => '3.0.3',
     checkForUpdates: async () => {
-      const currentVersion = '3.0.2';
+      const currentVersion = '3.0.3';
       try {
         const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);

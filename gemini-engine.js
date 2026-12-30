@@ -511,13 +511,38 @@
     if (prevId) reqBody.previous_interaction_id = prevId;
     if (enableWebSearch) reqBody.tools = [{ type: 'google_search' }];
 
-    const finalRes = await callInteraction(apiKey, reqBody, 120000);
+    const fallbackOrder = [model, DEFAULT_MODEL, 'gemini-3.5-flash-lite'].filter((v, i, arr) => v && arr.indexOf(v) === i);
+    let finalRes = null;
+    let usedModel = model;
+    let lastErr = null;
+
+    for (const candidateModel of fallbackOrder) {
+      try {
+        const bodyTry = Object.assign({}, reqBody, { model: candidateModel });
+        if (candidateModel !== model && bodyTry.previous_interaction_id) {
+          delete bodyTry.previous_interaction_id;
+        }
+        finalRes = await callInteraction(apiKey, bodyTry, 120000);
+        usedModel = candidateModel;
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        const msg = String((err && err.message) || err || '');
+        const isQuotaOrTier = /rate limit|limit:\s*0|quota|free tier|resource_exhausted|429/i.test(msg);
+        if (!isQuotaOrTier) throw err;
+      }
+    }
+    if (!finalRes) {
+      throw lastErr || new Error('Vượt quá giới hạn miễn phí (Free Tier) của Google AI. Vui lòng thử lại sau 1 phút!');
+    }
 
     return {
       ok: true,
       text: finalRes.text,
       interactionId: finalRes.id,
-      model,
+      model: usedModel,
+      fallbackFrom: usedModel !== model ? model : '',
       fileCitations,
       webCitations: finalRes.webCitations || [],
       usedTiers: {
