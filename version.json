@@ -1,8 +1,8 @@
 {
-  "version": "3.1.2",
+  "version": "3.1.3",
   "releaseDate": "2026-12-30",
-  "notes": "v3.1.2: Tự động dò và chọn model đang bật trên tài khoản Groq của bạn khi model cũ báo không có quyền truy cập, thêm nút Tải danh sách model Groq trực tiếp trong Cài đặt.",
+  "notes": "v3.1.3: Bỏ giới hạn cắt chữ 1200 ký tự khi lưu kết quả AI vào Sổ tay (lưu đầy đủ 100% tới 45.000 ký tự), thêm phân loại Chung / Kiến thức cho câu hỏi riêng, thêm nút Tải file Word (.doc) & TXT trên mọi câu trả lời AI và Sổ tay Pan bệnh, kèm hộp xem đầy đủ đẹp mắt.",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.2.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.3.exe",
   "mandatory": false
 }
