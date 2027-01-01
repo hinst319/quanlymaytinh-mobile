@@ -290,7 +290,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
       <div>
         <h6 class="fw-bold text-primary m-0"><i class="fa-solid fa-building-columns me-1"></i> Danh Sách Biến Động Tài Khoản Ngân Hàng</h6>
-        <small class="text-muted">Biến động từ MB Bank / SePay &amp; Sao kê lưu riêng tại đây — <strong>chưa cộng/trừ vào Thu Chi</strong> cho đến khi bạn bấm chọn duyệt.</small>
+        <small class="text-muted">Biến động lưu riêng tại đây: bấm <strong>🔗 Gán đơn</strong> nếu khách CK thanh toán đơn Sửa chữa/Bán lẻ (<em>chống cộng dồn 2 lần</em>), hoặc bấm <strong>+ Ghi Thu / - Ghi Chi</strong> cho khoản thu/chi ngoài.</small>
       </div>
       <div class="d-flex gap-2 flex-wrap">
         <button type="button" class="btn btn-sm btn-success fw-bold d-none" id="btnDuyetNhieuBank" onclick="duyetHangLoatBank()">
@@ -303,8 +303,9 @@
     </div>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-      <div class="btn-group btn-group-sm" id="bankFilterBtns">
+      <div class="btn-group btn-group-sm flex-wrap" id="bankFilterBtns">
         <button type="button" class="btn btn-primary fw-bold" data-bf="pending" onclick="locBienDongBank('pending', this)">Chờ duyệt (<span id="cnt_bf_pending">0</span>)</button>
+        <button type="button" class="btn btn-outline-info fw-semibold" data-bf="linked" onclick="locBienDongBank('linked', this)">🔗 Đã gán đơn (<span id="cnt_bf_linked">0</span>)</button>
         <button type="button" class="btn btn-outline-secondary fw-semibold" data-bf="all" onclick="locBienDongBank('all', this)">Tất cả (<span id="cnt_bf_all">0</span>)</button>
         <button type="button" class="btn btn-outline-success fw-semibold" data-bf="in" onclick="locBienDongBank('in', this)">Tiền vào (+)</button>
         <button type="button" class="btn btn-outline-danger fw-semibold" data-bf="out" onclick="locBienDongBank('out', this)">Tiền ra (-)</button>
@@ -1196,7 +1197,10 @@
 
   function capNhatDemBank() {
     const pendingCount = dsBienDongBank.filter(x => x.trangThai === 'Chờ duyệt').length;
+    const linkedCount = dsBienDongBank.filter(x => x.trangThai === 'Đã gán đơn').length;
     document.getElementById('cnt_bf_pending').textContent = pendingCount;
+    const elLinked = document.getElementById('cnt_bf_linked');
+    if (elLinked) elLinked.textContent = linkedCount;
     document.getElementById('cnt_bf_all').textContent = dsBienDongBank.length;
     const badge = document.getElementById('badgeChoDuyetBank');
     if (badge) {
@@ -1212,7 +1216,7 @@
       if (!b.className.includes('btn-outline-')) b.classList.add('btn-outline-secondary');
     });
     if (btnEl) {
-      btnEl.classList.remove('btn-outline-secondary', 'btn-outline-success', 'btn-outline-danger', 'btn-outline-primary');
+      btnEl.classList.remove('btn-outline-secondary', 'btn-outline-success', 'btn-outline-danger', 'btn-outline-primary', 'btn-outline-info');
       btnEl.classList.add('btn-primary', 'fw-bold');
     }
     veBangBienDongBank();
@@ -1226,6 +1230,7 @@
 
     const list = dsBienDongBank.filter(item => {
       if (boLocBankHienTai === 'pending' && item.trangThai !== 'Chờ duyệt') return false;
+      if (boLocBankHienTai === 'linked' && item.trangThai !== 'Đã gán đơn') return false;
       if (boLocBankHienTai === 'in' && item.loai !== 'Thu') return false;
       if (boLocBankHienTai === 'out' && item.loai !== 'Chi') return false;
       if (boLocBankHienTai === 'done' && !(item.trangThai === 'Đã ghi Thu' || item.trangThai === 'Đã ghi Chi')) return false;
@@ -1246,6 +1251,7 @@
     tbody.innerHTML = list.map(item => {
       const isThu = item.loai !== 'Chi';
       const isPending = item.trangThai === 'Chờ duyệt';
+      const isLinked = item.trangThai === 'Đã gán đơn';
       const isIgnored = item.trangThai === 'Bỏ qua';
 
       let tagHtml = '<span class="badge bg-light text-secondary border me-1">Giao dịch ngoài</span>';
@@ -1258,7 +1264,8 @@
       }
 
       let ttBadge = '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Chờ duyệt</span>';
-      if (item.trangThai === 'Đã ghi Thu') ttBadge = '<span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Đã ghi Thu</span>';
+      if (isLinked) ttBadge = '<span class="badge bg-info text-dark"><i class="fa-solid fa-link me-1"></i>Đã gán đơn</span><div style="font-size:10px;" class="text-muted mt-1">Không cộng trùng</div>';
+      else if (item.trangThai === 'Đã ghi Thu') ttBadge = '<span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Đã ghi Thu</span>';
       else if (item.trangThai === 'Đã ghi Chi') ttBadge = '<span class="badge bg-danger"><i class="fa-solid fa-check me-1"></i>Đã ghi Chi</span>';
       else if (isIgnored) ttBadge = '<span class="badge bg-secondary">Đã bỏ qua</span>';
 
@@ -1266,15 +1273,24 @@
       if (isPending) {
         actionsHtml = `
           <div class="d-flex justify-content-end gap-1 flex-wrap">
-            <button type="button" class="btn btn-sm ${isThu ? 'btn-success' : 'btn-danger'} fw-bold" onclick="moModalDuyetBank('${escBank(item.maGD)}')">
+            ${isThu ? `<button type="button" class="btn btn-sm btn-primary fw-bold" onclick="moModalGanDonBank('${escBank(item.maGD)}')" title="Gán vào đơn hàng đã thanh toán — KHÔNG cộng trùng vào Thu Chi"><i class="fa-solid fa-link me-1"></i>Gán đơn</button>` : ''}
+            <button type="button" class="btn btn-sm ${isThu ? 'btn-outline-success' : 'btn-danger'} fw-bold" onclick="moModalDuyetBank('${escBank(item.maGD)}')">
               <i class="fa-solid ${isThu ? 'fa-plus' : 'fa-minus'} me-1"></i>${isThu ? 'Ghi Thu' : 'Ghi Chi'}
             </button>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="xuLyBoQuaBank('${escBank(item.maGD)}', 'Bỏ qua')" title="Bỏ qua (không ghi vào Thu Chi)">
               Bỏ qua
             </button>
           </div>`;
+      } else if (isLinked) {
+        actionsHtml = `
+          <div class="d-flex justify-content-end gap-1 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="moModalGanDonBank('${escBank(item.maGD)}')" title="Đổi sang đơn khác"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="xuLyBoQuaBank('${escBank(item.maGD)}', 'Chờ duyệt')" title="Gỡ gán đơn về Chờ duyệt"><i class="fa-solid fa-link-slash me-1"></i>Gỡ gán</button>
+          </div>`;
       } else if (isIgnored) {
         actionsHtml = `<button type="button" class="btn btn-sm btn-outline-primary" onclick="xuLyBoQuaBank('${escBank(item.maGD)}', 'Chờ duyệt')"><i class="fa-solid fa-rotate-left me-1"></i>Khôi phục</button>`;
+      } else if (item.trangThai === 'Đã ghi Thu') {
+        actionsHtml = `<button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" onclick="moModalGanDonBank('${escBank(item.maGD)}')" title="Nếu bị cộng trùng 2 lần với đơn hàng, bấm để gỡ dòng trùng & gán đơn"><i class="fa-solid fa-link me-1"></i>Gán đơn (Gỡ trùng)</button>`;
       } else {
         actionsHtml = `<small class="text-muted fst-italic">Đã cộng/trừ sổ</small>`;
       }
@@ -1426,7 +1442,204 @@
       })
       .boQuaBienDongBank(maGD, trangThaiMoi);
   }
+  // ==================== ĐỐI SOÁT: GÁN BIẾN ĐỘNG BANK VÀO ĐƠN HÀNG (CHỐNG CỘNG DỒN 2 LẦN) ====================
+  let itemBankDangGanDon = null;
+  let dsDonDeGanBank = [];
+
+  function moModalGanDonBank(maGD) {
+    const item = dsBienDongBank.find(x => x.maGD === maGD);
+    if (!item) return;
+    itemBankDangGanDon = item;
+    document.getElementById('gd_soTienHien').textContent = '+' + fmt(item.soTien);
+    document.getElementById('gd_ngayHien').textContent = `${item.nganHang} • ${item.ngayGio}`;
+    document.getElementById('gd_noiDungHien').textContent = item.noiDung || '---';
+    document.getElementById('gd_timDon').value = '';
+    const dupWarn = document.getElementById('gd_canhBaoGoTrung');
+    if (dupWarn) dupWarn.classList.toggle('d-none', item.trangThai !== 'Đã ghi Thu');
+
+    document.getElementById('gd_dsDonWrap').innerHTML = `<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Đang tải danh sách đơn Sửa chữa &amp; Bán lẻ...</div>`;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalGanDonBank')).show();
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          document.getElementById('gd_dsDonWrap').innerHTML = `<div class="alert alert-danger small mb-0">${escBank((res && res.error) || 'Chưa cập nhật Ma_NangCap.gs bản mới nhất!')}</div>`;
+          return;
+        }
+        dsDonDeGanBank = Array.isArray(res.items) ? res.items : [];
+        veDanhSachDonDeGan();
+      })
+      .withFailureHandler(function (err) {
+        document.getElementById('gd_dsDonWrap').innerHTML = `<div class="alert alert-danger small mb-0">Lỗi tải danh sách đơn: ${escBank(err && err.message ? err.message : err)}</div>`;
+      })
+      .layDanhSachDonChuyenKhoanDeGan();
+  }
+
+  function veDanhSachDonDeGan() {
+    if (!itemBankDangGanDon) return;
+    const wrap = document.getElementById('gd_dsDonWrap');
+    const q = boDauSK(document.getElementById('gd_timDon').value);
+    const loaiLoc = document.getElementById('gd_locLoaiDon').value;
+    const amtBank = Number(itemBankDangGanDon.soTien) || 0;
+    const memoUpper = String((itemBankDangGanDon.noiDung || '') + ' ' + (itemBankDangGanDon.maDonKhop || '')).toUpperCase();
+
+    const scored = dsDonDeGanBank
+      .filter(d => {
+        if (loaiLoc !== 'all' && d.loaiDon !== loaiLoc) return false;
+        if (q) {
+          const hay = boDauSK([d.maDon, d.loaiDon, d.khachHang, d.moTa, d.soTien, d.trangThai, d.ngay].join(' '));
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map(d => {
+        const khopMa = Boolean(d.maDon && memoUpper.includes(d.maDon.toUpperCase()));
+        const khopTien = amtBank > 0 && Math.abs((Number(d.soTien) || 0) - amtBank) <= 1000;
+        const isCK = String(d.phuongThuc || '').toLowerCase().includes('chuyển khoản');
+        let score = 0;
+        if (khopMa) score += 100;
+        if (khopTien) score += 40;
+        if (isCK) score += 10;
+        if (!d.daGanBank) score += 5;
+        return { d, khopMa, khopTien, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 60);
+
+    if (!scored.length) {
+      wrap.innerHTML = `<div class="text-center py-4 text-muted small">Không tìm thấy đơn hàng nào khớp từ khóa.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = scored.map(({ d, khopMa, khopTien }) => {
+      const badgeLoai = d.loaiDon === 'Sửa chữa'
+        ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">Sửa chữa</span>'
+        : '<span class="badge bg-success-subtle text-success border border-success-subtle">Bán lẻ</span>';
+      const matchBadges = [
+        khopMa ? '<span class="badge bg-danger">🎯 Khớp mã trong CK</span>' : '',
+        khopTien ? '<span class="badge bg-success">✅ Khớp đúng số tiền</span>' : '',
+        d.daGanBank ? `<span class="badge bg-secondary">Đã gán ${escBank(d.daGanBank)}</span>` : ''
+      ].filter(Boolean).join(' ');
+
+      return `
+        <div class="p-2 px-3 bg-white rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2 ${khopMa || khopTien ? 'border-primary shadow-sm' : ''}">
+          <div style="min-width:0;flex:1;">
+            <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+              ${badgeLoai}
+              <strong class="text-dark">${escBank(d.maDon)}</strong>
+              <span class="badge bg-light text-secondary border" style="font-size:10.5px;">${escBank(d.trangThai || '')}</span>
+              ${d.phuongThuc ? `<span class="badge bg-light text-primary border" style="font-size:10.5px;">${escBank(d.phuongThuc)}</span>` : ''}
+              ${matchBadges}
+            </div>
+            <div class="small fw-semibold text-dark">${escBank(d.khachHang || 'Khách lẻ')} <span class="text-muted fw-normal">• ${escBank(d.ngay || '')}</span></div>
+            ${d.moTa ? `<div class="small text-muted text-truncate" style="max-width:440px;">${escBank(d.moTa)}</div>` : ''}
+          </div>
+          <div class="text-end flex-shrink-0">
+            <div class="fw-bold text-success mb-1">${fmt(d.soTien)}</div>
+            <button type="button" class="btn btn-sm btn-primary fw-bold px-3 btn-pick-gan-don" data-madon="${escBank(d.maDon)}" data-loai="${escBank(d.loaiDon)}" data-kh="${escBank(d.khachHang)}">
+              <i class="fa-solid fa-link me-1"></i>Gán đơn này
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+
+    wrap.querySelectorAll('.btn-pick-gan-don').forEach(btn => {
+      btn.addEventListener('click', function () {
+        thucHienGanBienDongVaoDon(
+          this.getAttribute('data-madon'),
+          this.getAttribute('data-loai'),
+          this.getAttribute('data-kh'),
+          this
+        );
+      });
+    });
+  }
+
+  function thucHienGanBienDongVaoDon(maDon, loaiDon, khachHang, btnEl) {
+    if (!itemBankDangGanDon) return;
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
+
+    const payload = {
+      maGD: itemBankDangGanDon.maGD,
+      maDon,
+      loaiDon,
+      khachHang,
+      ghiVaoPhieuSC: document.getElementById('gd_chkGhiChuPhieu') ? document.getElementById('gd_chkGhiChuPhieu').checked : true
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }
+        if (res && res.success) {
+          bootstrap.Modal.getOrCreateInstance(document.getElementById('modalGanDonBank')).hide();
+          showToast('Đối Soát Thành Công', res.message || ('Đã gán vào đơn ' + maDon), 'success');
+          taiDanhSachBienDongBank();
+          taiDanhSach();
+        } else {
+          showToast('Không gán được', (res && res.error) || 'Lỗi hệ thống', 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }
+        showToast('Lỗi kết nối', err && err.message ? err.message : String(err), 'error');
+      })
+      .ganBienDongVaoDonHang(payload);
+  }
 </script>
+
+<!-- MODAL GÁN BIẾN ĐỘNG BANK VÀO ĐƠN HÀNG (ĐỐI SOÁT CHỐNG CỘNG DỒN 2 LẦN) -->
+<div class="modal fade" id="modalGanDonBank" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:14px;">
+      <div class="modal-header bg-primary text-white border-0">
+        <h5 class="modal-title fw-bold m-0"><i class="fa-solid fa-link me-2"></i>Gán Biến Động Bank Vào Đơn Hàng (Chống Cộng Trùng)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 bg-light">
+        <div class="p-3 bg-white rounded-3 border mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <div class="small text-muted fw-bold" id="gd_ngayHien">MB Bank</div>
+            <div class="small text-dark fw-semibold mt-1" id="gd_noiDungHien" style="word-break:break-word;">---</div>
+          </div>
+          <div class="fs-4 fw-bold text-success" id="gd_soTienHien">+0 ₫</div>
+        </div>
+
+        <div class="alert alert-success py-2 px-3 small mb-2" style="border-radius:10px;">
+          <i class="fa-solid fa-shield-check me-1"></i>
+          <strong>Chống cộng dồn 2 lần:</strong> Khi gán vào đơn hàng khách đã thanh toán, giao dịch này chỉ đánh dấu <strong>Đã gán đơn (đối soát)</strong> và <strong>KHÔNG cộng thêm tiền</strong> vào Sổ Thu Chi nữa.
+        </div>
+        <div id="gd_canhBaoGoTrung" class="alert alert-warning py-2 px-3 small mb-2 d-none" style="border-radius:10px;">
+          <i class="fa-solid fa-broom me-1"></i>
+          Giao dịch này trước đó đã lỡ bấm <strong>Ghi Thu</strong> — khi chọn gán vào đơn hàng bên dưới, hệ thống sẽ <strong>tự động xóa dòng cộng trùng</strong> trong Sổ Thu Chi giúp bạn!
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-md-8">
+            <input type="text" class="form-control form-control-sm fw-semibold" id="gd_timDon" placeholder="Tìm nhanh theo mã đơn (SC/BL), tên khách, SĐT, tên máy, số tiền..." oninput="veDanhSachDonDeGan()">
+          </div>
+          <div class="col-md-4">
+            <select class="form-select form-select-sm fw-bold" id="gd_locLoaiDon" onchange="veDanhSachDonDeGan()">
+              <option value="all">Tất cả (Sửa chữa + Bán lẻ)</option>
+              <option value="Sửa chữa">Chỉ đơn Sửa chữa</option>
+              <option value="Bán lẻ">Chỉ đơn Bán lẻ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="gd_chkGhiChuPhieu" checked>
+          <label class="form-check-label small fw-semibold text-secondary" for="gd_chkGhiChuPhieu">Tự ghi dấu <code>[Đã đối soát Bank]</code> vào Ghi chú nội bộ của phiếu Sửa chữa</label>
+        </div>
+
+        <div id="gd_dsDonWrap" class="d-grid gap-2" style="max-height:360px;overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer bg-white border-0 py-2">
+        <button type="button" class="btn btn-light border fw-semibold" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL XÁC NHẬN GHI BIẾN ĐỘNG BANK VÀO THU / CHI -->
 <div class="modal fade" id="modalDuyetBank" tabindex="-1">

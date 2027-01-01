@@ -1,8 +1,8 @@
 {
-  "version": "3.1.4",
-  "releaseDate": "2026-12-30",
-  "notes": "v3.1.4: Nâng cấp Tab Tra cứu IC/SMD phân tích sâu 6 mục (Nguyên lý hoạt động chi tiết, điều kiện mở nguồn, bảng chân đo Pinout & áp chuẩn, cách kiểm tra sống/chết, IC tương đương đối chiếu Kho IC), thêm phân loại Tra cứu IC để lưu thẳng vào Sổ tay & tải file Word.",
+  "version": "3.1.5",
+  "releaseDate": "2027-01-01",
+  "notes": "v3.1.5: Thêm tính năng Gán Biến Động Ngân Hàng vào Đơn Hàng Sửa chữa / Bán lẻ để đối soát chống cộng dồn 2 lần vào Sổ Thu Chi (tự gợi ý đơn khớp mã & khớp đúng số tiền, tự gỡ dòng trùng nếu trước đó lỡ bấm Ghi Thu, và tự ghi dấu đối soát vào Ghi chú nội bộ phiếu).",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.4.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.5.exe",
   "mandatory": false
 }
