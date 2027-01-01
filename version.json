@@ -1,8 +1,8 @@
 {
-  "version": "3.3.0",
+  "version": "3.3.1",
   "releaseDate": "2027-01-01",
-  "notes": "v3.3.0: Quản lý Sửa Ngoài chuyên sâu — Phân kiện theo ngày gửi (đếm số cây & tính tiền từng kiện), thanh toán từng cây / trả 1 phần / trả cả kiện, Dashboard công nợ thợ (bấm xem ngay cây còn thiếu), nút Chốt sổ năm cũ (trước 01/01/2027) 1 chạm, và chuyển Ảnh test dán tem về riêng cho chủ tiệm (chỉ hiện khi đã đăng ảnh & giao trả khách)!",
+  "notes": "v3.3.1: Nâng cấp Chốt sổ Sửa Ngoài hỗ trợ chốt hàng loạt các đơn từ/sau ngày 01/01/2027 đã thanh toán khách hàng (Đã trả / Đã TT) thành Đã trả đủ thợ & Hoàn thành, kèm bộ đếm xem trước trực tiếp!",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.3.0.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.3.1.exe",
   "mandatory": false
 }

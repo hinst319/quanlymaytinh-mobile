@@ -663,8 +663,8 @@
         <button type="button" class="btn btn-sm btn-outline-success fw-bold" data-sn-mode="paid"><i class="fa-solid fa-check-double me-1"></i>Đã trả đủ</button>
         <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="sn_btnLocNamMoi" title="Chỉ xem đơn từ 01/01/2027 trở đi"><i class="fa-regular fa-calendar-check me-1"></i>Từ 01/01/2027</button>
       </div>
-      <button type="button" class="btn btn-sm btn-warning fw-bold text-dark" id="sn_btnChotSoCu" title="Đánh dấu tất cả đơn sửa ngoài trước 01/01/2027 (và đơn đã giao khách) là Đã trả đủ thợ & Hoàn thành">
-        <i class="fa-solid fa-broom me-1"></i>Chốt sổ năm cũ (trước 01/01/2027)
+      <button type="button" class="btn btn-sm btn-warning fw-bold text-dark" id="sn_btnChotSoCu" title="Tự động chốt các đơn đã thanh toán khách hàng từ sau 01/01/2027 (và đơn cũ) thành Đã trả đủ thợ & Hoàn thành">
+        <i class="fa-solid fa-broom me-1"></i>Chốt sổ đã trả thợ (từ 01/01/2027)
       </button>
     </div>
 
@@ -2055,59 +2055,109 @@ function khopTuKhoa(vanBan, tuKhoa) {
       .filter(sc => sc[26] === true || sc[26] === 'TRUE' || sc[26] === 'true')
       .map(layThongTinSNItem);
     const mocMacDinh = '2027-01-01';
-    const truocMoc = allSN.filter(it => it.ngayGuiIso < mocMacDinh);
-    const daTraKhach = allSN.filter(it => safeStr(it.sc[5]).toLowerCase().includes('đã trả'));
-    const chuaDongSCTruocMoc = truocMoc.filter(it => {
-      const t = safeStr(it.sc[5]).toLowerCase();
-      return !t.includes('đã trả') && !t.includes('hủy');
-    });
+
+    const demTheoTuyChon = (phamVi, ngayMoc, chiDaTT, baoGomTruoc) => {
+      let count = 0, tongNo = 0;
+      allSN.forEach(it => {
+        const t = safeStr(it.sc[5]).toLowerCase();
+        if (t.includes('hủy')) return;
+        const isDaTT = t.includes('đã trả') && (t.includes('đã tt') || t.includes('đã thanh toán'));
+        const isTruoc = it.ngayGuiIso && it.ngayGuiIso < ngayMoc;
+        const isSau = it.ngayGuiIso && it.ngayGuiIso >= ngayMoc;
+        let ok = false;
+        if (phamVi === 'sau') {
+          if (isSau && (!chiDaTT || isDaTT)) ok = true;
+          if (baoGomTruoc && isTruoc) ok = true;
+        } else if (phamVi === 'truoc') {
+          if (isTruoc && (!chiDaTT || isDaTT)) ok = true;
+        } else {
+          if (!chiDaTT || isDaTT) ok = true;
+        }
+        if (ok && !it.isPaid) {
+          count++;
+          tongNo += it.conNo;
+        }
+      });
+      return { count, tongNo };
+    };
 
     if (!window.Swal || typeof window.Swal.fire !== 'function') return;
+    const initCount = demTheoTuyChon('sau', mocMacDinh, true, true);
     const res = await Swal.fire({
-      title: '🧹 Chốt sổ Sửa Ngoài năm cũ',
+      title: '🧹 Chốt sổ Đã Trả Thợ Sửa Ngoài',
       html: `
         <div class="text-start small">
-          <p class="mb-2">Tự động đánh dấu <b>Đã thanh toán hết cho thợ &amp; Hoàn thành</b> cho các đơn cũ để qua năm mới làm việc theo cách quản lý mới gọn gàng (Công nợ cũ về 0₫).</p>
-          <div class="mb-2">
-            <label class="fw-bold mb-1">Chốt toàn bộ đơn sửa ngoài TRƯỚC ngày:</label>
-            <input type="date" id="swal_moc_ngay" class="form-control form-control-sm fw-bold" value="${mocMacDinh}">
-            <div class="text-muted mt-1" style="font-size:11.5px;">Hiện có <b>${truocMoc.length} cây</b> trước 01/01/2027 và <b>${daTraKhach.length} cây</b> đã giao trả khách.</div>
+          <p class="mb-2">Tự động chuyển các đơn đã thanh toán khách hàng sang <b>Đã trả đủ thợ &amp; Hoàn thành</b> (không cần bấm sửa tay từng cây).</p>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <label class="fw-bold mb-1">Phạm vi áp dụng:</label>
+              <select id="swal_pham_vi" class="form-select form-select-sm fw-bold">
+                <option value="sau" selected>Từ / Sau ngày mốc (≥)</option>
+                <option value="truoc">Trước ngày mốc (&lt;)</option>
+                <option value="tat_ca">Tất cả mọi ngày</option>
+              </select>
+            </div>
+            <div class="col-5">
+              <label class="fw-bold mb-1">Ngày mốc:</label>
+              <input type="date" id="swal_moc_ngay" class="form-control form-control-sm fw-bold" value="${mocMacDinh}">
+            </div>
           </div>
           <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="swal_inc_datra" checked>
-            <label class="form-check-label fw-semibold" for="swal_inc_datra">Chốt luôn các cây đã sửa giao khách (Đã trả) là đã thanh toán xong cho thợ</label>
+            <input class="form-check-input" type="checkbox" id="swal_chi_datt" checked>
+            <label class="form-check-label fw-semibold text-success" for="swal_chi_datt">Chỉ chốt những đơn đã thanh toán khách hàng (Đã trả / Đã TT) → Đã trả hết cho thợ</label>
           </div>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="swal_update_sc" checked>
-            <label class="form-check-label fw-semibold text-primary" for="swal_update_sc">Chuyển luôn ${chuaDongSCTruocMoc.length} phiếu Sửa Chữa cũ (trước 01/01/2027) đang mở sang <b>Đã trả / Đã TT</b></label>
+          <div class="form-check mb-2" id="swal_wrap_truoc">
+            <input class="form-check-input" type="checkbox" id="swal_inc_truoc" checked>
+            <label class="form-check-label fw-semibold" for="swal_inc_truoc">Chốt luôn toàn bộ đơn năm cũ (trước ngày mốc) là Đã trả đủ thợ</label>
+          </div>
+          <div class="p-2 rounded bg-danger-subtle border border-danger-subtle fw-bold text-danger" id="swal_preview_count">
+            👉 Sẽ chốt ngay: ${initCount.count} cây chưa thanh toán thợ (tổng ${fmt(initCount.tongNo)})
           </div>
         </div>
       `,
-      icon: 'warning',
+      icon: 'question',
       showCancelButton: true,
-      confirmButtonText: '✅ Chốt sổ ngay',
+      confirmButtonText: '✅ Cập nhật ngay',
       cancelButtonText: 'Hủy',
       confirmButtonColor: '#e11d48',
+      didOpen: () => {
+        const refreshPreview = () => {
+          const pv = document.getElementById('swal_pham_vi').value;
+          const nm = document.getElementById('swal_moc_ngay').value || mocMacDinh;
+          const cd = document.getElementById('swal_chi_datt').checked;
+          const bt = document.getElementById('swal_inc_truoc').checked;
+          const wrapT = document.getElementById('swal_wrap_truoc');
+          if (wrapT) wrapT.style.display = pv === 'sau' ? 'block' : 'none';
+          const c = demTheoTuyChon(pv, nm, cd, bt);
+          document.getElementById('swal_preview_count').textContent = `👉 Sẽ chốt ngay: ${c.count} cây chưa thanh toán thợ (tổng ${fmt(c.tongNo)})`;
+        };
+        ['swal_pham_vi', 'swal_moc_ngay', 'swal_chi_datt', 'swal_inc_truoc'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('change', refreshPreview);
+        });
+      },
       preConfirm: () => ({
-        ngayMoc: document.getElementById('swal_moc_ngay').value || mocMacDinh,
-        baoGomDaTra: document.getElementById('swal_inc_datra').checked,
-        capNhatSC: document.getElementById('swal_update_sc').checked
+        phamViNgay: document.getElementById('swal_pham_vi').value,
+        ngayMocIso: document.getElementById('swal_moc_ngay').value || mocMacDinh,
+        chiDonDaTTKhach: document.getElementById('swal_chi_datt').checked,
+        baoGomTruocMoc: document.getElementById('swal_inc_truoc').checked,
+        capNhatTrangThaiSC: false
       })
     });
     if (!res.isConfirmed) return;
 
-    showToast('Đang chốt sổ toàn bộ đơn sửa ngoài cũ...', 'info');
+    showToast('Đang cập nhật hàng loạt đơn sửa ngoài...', 'info');
     google.script.run
       .withSuccessHandler(out => {
         if (out && out.success) {
-          showToast(out.message || 'Chốt sổ thành công!', 'success');
+          showToast(out.message || 'Cập nhật chốt sổ thành công!', 'success');
           taiDanhSach();
         } else {
           showToast((out && out.error) || 'Lỗi chốt sổ!', 'error');
         }
       })
       .withFailureHandler(err => showToast('Lỗi chốt sổ: ' + (err.message || err), 'error'))
-      .chotSoSuaNgoaiCu(res.value.ngayMoc, res.value.capNhatSC, res.value.baoGomDaTra);
+      .chotSoSuaNgoaiCu(res.value);
   }
 
   function hienThiTrang() {
