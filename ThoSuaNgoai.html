@@ -74,6 +74,21 @@
     .sn-batch-card {
       background: #fff; border-radius: 16px; border: 1.5px solid #e2e8f0;
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04); margin-bottom: 14px; overflow: hidden;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .sn-batch-card.is-batch-paid {
+      opacity: 0.56;
+      filter: grayscale(28%);
+      border-color: #cbd5e1 !important;
+      box-shadow: none;
+    }
+    .sn-batch-card.is-batch-paid:hover {
+      opacity: 0.96;
+      filter: none;
+    }
+    .sn-batch-card.is-batch-paid .sn-batch-head {
+      background: #f1f5f9 !important;
+      border-bottom-color: #e2e8f0 !important;
     }
     .sn-batch-head {
       background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
@@ -81,6 +96,19 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
     .sn-batch-body { padding: 10px 12px; }
+    .sn-pg-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 14px;
+      margin-top: 6px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .sn-pg-btn {
+      min-width: 34px; height: 34px; border-radius: 9px; border: 1px solid #cbd5e1;
+      background: #fff; color: #334155; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 10px;
+    }
+    .sn-pg-btn:hover:not(:disabled) { border-color: #4f46e5; color: #4f46e5; background: #eef2ff; }
+    .sn-pg-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .sn-pg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     #sn_toastWrap {
       position: fixed; top: 14px; right: 14px; z-index: 2500;
       display: flex; flex-direction: column; gap: 8px; max-width: 340px;
@@ -159,7 +187,7 @@
       <div class="d-flex gap-2 mb-2">
         <div class="input-group input-group-sm">
           <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-          <input type="search" class="form-control border-start-0" id="pd_search" placeholder="Tìm mã SC, tên linh kiện, S/N, mã vận đơn..." oninput="renderPartnerList()">
+          <input type="search" class="form-control border-start-0" id="pd_search" placeholder="Tìm mã SC, tên linh kiện, S/N, mã vận đơn..." oninput="PARTNER_PAGE=1;renderPartnerList()">
         </div>
         <button type="button" class="btn btn-sm btn-outline-primary fw-bold text-nowrap" onclick="taiLaiDanhSachDoiTac()" title="Tải lại">
           <i class="fa-solid fa-rotate"></i>
@@ -175,6 +203,18 @@
     </div>
 
     <div id="pd_listWrap"></div>
+    <div id="pd_paginationBar" class="sn-pg-bar d-none">
+      <div class="small text-muted fw-semibold d-flex align-items-center gap-2 flex-wrap">
+        <span id="pd_pgInfo">Trang 1/1</span>
+        <select id="pd_perPage" class="form-select form-select-sm d-inline-block w-auto fw-bold text-primary border-primary-subtle" onchange="doiSoKienMoiTrang(this.value)">
+          <option value="5" selected>5 kiện / trang</option>
+          <option value="10">10 kiện / trang</option>
+          <option value="20">20 kiện / trang</option>
+          <option value="all">Tất cả kiện</option>
+        </select>
+      </div>
+      <div id="pd_pgButtons" class="d-flex flex-wrap gap-1 align-items-center"></div>
+    </div>
   </div>
 
   <div id="snMain" class="d-none">
@@ -337,6 +377,8 @@
   let ACTIVE_MA_SC = MA_SC;
   let PARTNER_ITEMS = [];
   let PARTNER_FILTER = 'all';
+  let PARTNER_PAGE = 1;
+  let PARTNER_PER_PAGE = 5;
   let SHOP_INFO = {};
   let fpNgayThoNhan = null;
 
@@ -668,9 +710,22 @@
 
   function chonLocDoiTac(f, btn) {
     PARTNER_FILTER = f;
+    PARTNER_PAGE = 1;
     document.querySelectorAll('#pd_filterBar .sn-filter-pill').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     renderPartnerList();
+  }
+
+  function doiSoKienMoiTrang(val) {
+    PARTNER_PER_PAGE = val === 'all' ? 'all' : (parseInt(val, 10) || 5);
+    PARTNER_PAGE = 1;
+    renderPartnerList();
+  }
+
+  function chuyenTrangDoiTac(page) {
+    PARTNER_PAGE = Math.max(1, parseInt(page, 10) || 1);
+    renderPartnerList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function fmtVND(n) {
@@ -734,8 +789,10 @@
     });
 
     const wrap = document.getElementById('pd_listWrap');
+    const pgBar = document.getElementById('pd_paginationBar');
     if (!filtered.length) {
       wrap.innerHTML = `<div class="sn-card text-center py-4 text-muted"><i class="fa-solid fa-box-open fs-2 mb-2 opacity-50 d-block"></i>${PARTNER_ITEMS.length ? 'Không có máy nào khớp bộ lọc.' : 'Cửa hàng chưa gửi máy nào cho bạn.'}</div>`;
+      if (pgBar) pgBar.classList.add('d-none');
       return;
     }
 
@@ -755,7 +812,48 @@
       if (openA !== openB) return openA - openB;
       return b.localeCompare(a);
     });
-    wrap.innerHTML = sortedDates.map(dateKey => {
+
+    // NGẮT TRANG THEO KIỆN HÀNG (không bị cắt lẻ 1 kiện sang 2 trang)
+    const totalBatches = sortedDates.length;
+    let totalPages = 1;
+    let visibleDates = sortedDates;
+    if (PARTNER_PER_PAGE !== 'all') {
+      totalPages = Math.max(1, Math.ceil(totalBatches / PARTNER_PER_PAGE));
+      if (PARTNER_PAGE > totalPages) PARTNER_PAGE = totalPages;
+      if (PARTNER_PAGE < 1) PARTNER_PAGE = 1;
+      const startIdx = (PARTNER_PAGE - 1) * PARTNER_PER_PAGE;
+      visibleDates = sortedDates.slice(startIdx, startIdx + PARTNER_PER_PAGE);
+    } else {
+      PARTNER_PAGE = 1;
+    }
+
+    if (pgBar) {
+      pgBar.classList.remove('d-none');
+      document.getElementById('pd_pgInfo').textContent = `Trang ${PARTNER_PAGE}/${totalPages} (${totalBatches} kiện • ${filtered.length} cây)`;
+      const btnBox = document.getElementById('pd_pgButtons');
+      if (totalPages <= 1) {
+        btnBox.innerHTML = '';
+      } else {
+        let pHtml = `<button type="button" class="sn-pg-btn" onclick="chuyenTrangDoiTac(${PARTNER_PAGE - 1})" ${PARTNER_PAGE <= 1 ? 'disabled' : ''}>«</button>`;
+        const st = Math.max(1, PARTNER_PAGE - 2);
+        const en = Math.min(totalPages, PARTNER_PAGE + 2);
+        if (st > 1) {
+          pHtml += `<button type="button" class="sn-pg-btn" onclick="chuyenTrangDoiTac(1)">1</button>`;
+          if (st > 2) pHtml += `<span class="px-1 text-muted">…</span>`;
+        }
+        for (let i = st; i <= en; i++) {
+          pHtml += `<button type="button" class="sn-pg-btn ${i === PARTNER_PAGE ? 'active' : ''}" onclick="chuyenTrangDoiTac(${i})">${i}</button>`;
+        }
+        if (en < totalPages) {
+          if (en < totalPages - 1) pHtml += `<span class="px-1 text-muted">…</span>`;
+          pHtml += `<button type="button" class="sn-pg-btn" onclick="chuyenTrangDoiTac(${totalPages})">${totalPages}</button>`;
+        }
+        pHtml += `<button type="button" class="sn-pg-btn" onclick="chuyenTrangDoiTac(${PARTNER_PAGE + 1})" ${PARTNER_PAGE >= totalPages ? 'disabled' : ''}>»</button>`;
+        btnBox.innerHTML = pHtml;
+      }
+    }
+
+    wrap.innerHTML = visibleDates.map(dateKey => {
       const list = groups[dateKey].slice().sort((a, b) => {
         const openA = phanLoaiTrangThaiItem(a).isPaid ? 1 : 0;
         const openB = phanLoaiTrangThaiItem(b).isPaid ? 1 : 0;
@@ -810,12 +908,13 @@
           </div>`;
       }).join('');
 
+      const isBatchPaid = kSoCayChuaXong === 0 && list.length > 0;
       return `
-        <div class="sn-batch-card" style="${kSoCayChuaXong > 0 ? 'border-color:#fca5a5;' : ''}">
+        <div class="sn-batch-card ${isBatchPaid ? 'is-batch-paid' : ''}" style="${kSoCayChuaXong > 0 ? 'border-color:#fca5a5;' : ''}">
           <div class="sn-batch-head" style="${kSoCayChuaXong > 0 ? 'background:linear-gradient(135deg,#fff1f2 0%,#eef2ff 100%);' : ''}">
             <div>
-              <span class="fw-bold ${kSoCayChuaXong > 0 ? 'text-danger' : 'text-primary'}"><i class="fa-solid fa-boxes-stacked me-1"></i>Kiện ngày ${esc(dateVN)}</span>
-              <span class="badge ${kSoCayChuaXong > 0 ? 'bg-danger' : 'bg-primary'} ms-1">${list.length} cây</span>
+              <span class="fw-bold ${kSoCayChuaXong > 0 ? 'text-danger' : 'text-secondary'}"><i class="fa-solid fa-boxes-stacked me-1"></i>Kiện ngày ${esc(dateVN)}</span>
+              <span class="badge ${kSoCayChuaXong > 0 ? 'bg-danger' : 'bg-secondary'} ms-1">${list.length} cây</span>
             </div>
             <div class="small fw-bold text-end">
               <span class="text-dark">Tổng: ${fmtVND(kTong)}</span>
