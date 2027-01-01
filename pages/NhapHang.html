@@ -7,7 +7,50 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
+    /* THÔNG BÁO TOAST HIỆN ĐẠI CHO NHẬP HÀNG */
+    #nh_toastWrap {
+      position: fixed; top: 18px; right: 18px; z-index: 2400;
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: 380px; width: calc(100vw - 32px); pointer-events: none;
+    }
+    .nh-toast {
+      pointer-events: auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 13px 15px;
+      display: flex; align-items: flex-start; gap: 12px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #10b981;
+      animation: nhToastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .nh-toast.is-error { border-left-color: #ef4444; }
+    .nh-toast.is-warning { border-left-color: #f59e0b; }
+    .nh-toast.is-info { border-left-color: #3b82f6; }
+    .nh-toast-ico {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      background: #ecfdf5; color: #10b981;
+    }
+    .nh-toast.is-error .nh-toast-ico { background: #fef2f2; color: #ef4444; }
+    .nh-toast.is-warning .nh-toast-ico { background: #fffbeb; color: #d97706; }
+    .nh-toast.is-info .nh-toast-ico { background: #eff6ff; color: #2563eb; }
+    .nh-toast-title { font-weight: 800; font-size: 13.5px; color: #0f172a; line-height: 1.25; }
+    .nh-toast-msg { font-size: 12.5px; color: #475569; margin-top: 2px; line-height: 1.4; word-break: break-word; }
+    .nh-toast-close { background: none; border: none; color: #94a3b8; font-size: 15px; cursor: pointer; padding: 0 2px; line-height: 1; }
+    .nh-toast-close:hover { color: #0f172a; }
+    @keyframes nhToastIn {
+      from { opacity: 0; transform: translateX(28px) scale(0.96); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    html.dark-mode .nh-toast { background: #1e293b; border-color: #334155; }
+    html.dark-mode .nh-toast-title { color: #f8fafc; }
+    html.dark-mode .nh-toast-msg { color: #cbd5e1; }
+    .swal2-popup { border-radius: 16px !important; font-family: 'Segoe UI', sans-serif !important; }
     body { background-color: #f8fafc; font-family: 'Segoe UI', sans-serif; }
     .wrapper { padding: 20px; }
     .card-stat { background: white; border-radius: 10px; padding: 15px; border: 1px solid #e2e8f0; border-left: 4px solid #0d6efd; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
@@ -387,6 +430,42 @@
     new bootstrap.Modal(document.getElementById('modalThanhToanNo')).show();
   }
 
+  function showToastNH(title, message, type) {
+    let wrap = document.getElementById('nh_toastWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'nh_toastWrap';
+      document.body.appendChild(wrap);
+    }
+    const cleanMsg = String(message || '').replace(/^[✅❌⚠️]\s*/, '').trim();
+    let t = type || 'success';
+    if (!type && (/lỗi|❌|không thể|thất bại/i.test(String(message || '')))) t = 'error';
+    const icoMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-xmark',
+      warning: 'fa-triangle-exclamation',
+      info: 'fa-circle-info'
+    };
+    const toast = document.createElement('div');
+    toast.className = 'nh-toast is-' + t;
+    toast.innerHTML = `
+      <div class="nh-toast-ico"><i class="fa-solid ${icoMap[t] || icoMap.info}"></i></div>
+      <div style="flex:1;min-width:0;">
+        <div class="nh-toast-title">${title || (t === 'error' ? 'Có lỗi xảy ra' : 'Thành công')}</div>
+        ${cleanMsg ? `<div class="nh-toast-msg">${cleanMsg}</div>` : ''}
+      </div>
+      <button type="button" class="nh-toast-close" aria-label="Đóng">&times;</button>
+    `;
+    const removeToast = () => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(20px)';
+      setTimeout(() => toast.remove(), 240);
+    };
+    toast.querySelector('.nh-toast-close').onclick = removeToast;
+    wrap.appendChild(toast);
+    setTimeout(removeToast, t === 'error' ? 5500 : 3800);
+  }
+
   function xuLyThanhToanNo() {
     let payload = {
         maPhieu: document.getElementById('pay_maPhieu').value,
@@ -394,14 +473,26 @@
         soTienTra: parseTienInput(document.getElementById('pay_soTien').value) || 0
     };
 
-    if (payload.soTienTra <= 0) return alert("Vui lòng nhập số tiền hợp lệ!");
+    if (payload.soTienTra <= 0) {
+      showToastNH('Chưa nhập số tiền', 'Vui lòng nhập số tiền thanh toán hợp lệ lớn hơn 0₫.', 'warning');
+      return;
+    }
 
     document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-success py-4"><span class="spinner-border spinner-border-sm"></span> Đang xử lý thanh toán...</td></tr>';
-    bootstrap.Modal.getInstance(document.getElementById('modalThanhToanNo')).hide();
+    const mPay = bootstrap.Modal.getInstance(document.getElementById('modalThanhToanNo'));
+    if (mPay) mPay.hide();
 
-    google.script.run.withSuccessHandler(res => {
-        alert(res); khoiTaoDuLieu();
-    }).thanhToanNo(JSON.stringify(payload));
+    google.script.run
+      .withSuccessHandler(res => {
+        const isErr = /lỗi|❌/i.test(String(res || ''));
+        showToastNH(isErr ? 'Thanh toán thất bại' : 'Thanh toán công nợ thành công', res, isErr ? 'error' : 'success');
+        khoiTaoDuLieu();
+      })
+      .withFailureHandler(err => {
+        showToastNH('Lỗi kết nối', err && err.message ? err.message : 'Không thể xử lý thanh toán!', 'error');
+        khoiTaoDuLieu();
+      })
+      .thanhToanNo(JSON.stringify(payload));
   }
 
   // --- GIAO DIỆN XEM CHI TIẾT (HÓA ĐƠN CŨ) ---
@@ -507,25 +598,62 @@ function moFormSua(idx) {
         pThuc: document.getElementById('edit_pThuc').value 
     };
     document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-warning py-4">Đang xử lý...</td></tr>';
-    bootstrap.Modal.getInstance(document.getElementById('modalSuaPhieu')).hide();
-    google.script.run.withSuccessHandler(res => { alert(res); khoiTaoDuLieu(); }).suaLichSuNhap(JSON.stringify(payload));
+    const mSua = bootstrap.Modal.getInstance(document.getElementById('modalSuaPhieu'));
+    if (mSua) mSua.hide();
+    google.script.run
+      .withSuccessHandler(res => {
+        const isErr = /lỗi|❌/i.test(String(res || ''));
+        showToastNH(isErr ? 'Cập nhật thất bại' : 'Đã cập nhật phiếu nhập', res, isErr ? 'error' : 'success');
+        khoiTaoDuLieu();
+      })
+      .withFailureHandler(err => {
+        showToastNH('Lỗi kết nối', err && err.message ? err.message : 'Không lưu được thay đổi!', 'error');
+        khoiTaoDuLieu();
+      })
+      .suaLichSuNhap(JSON.stringify(payload));
   }
 
-  function xoaDong(maPhieu, maLK) {
-    if(!confirm("XÓA lịch sử nhập này sẽ bị trừ lại kho tương ứng!")) return;
-    document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-danger py-4">Đang xóa...</td></tr>';
-    google.script.run.withSuccessHandler(res => { alert(res); khoiTaoDuLieu(); }).xoaLichSuNhap(maPhieu, maLK);
+  async function xoaDong(maPhieu, maLK) {
+    let dongY = false;
+    if (typeof Swal !== 'undefined') {
+      const kq = await Swal.fire({
+        title: 'Xóa lịch sử nhập hàng?',
+        html: `Xóa dòng nhập <strong>${maPhieu}</strong> (${maLK}) sẽ <strong>tự động trừ lại tồn kho</strong> tương ứng!`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: '<i class="fa-solid fa-trash me-1"></i>Xóa & Trừ kho',
+        cancelButtonText: 'Hủy'
+      });
+      dongY = Boolean(kq && kq.isConfirmed);
+    } else {
+      dongY = confirm("Xóa lịch sử nhập này sẽ bị trừ lại kho tương ứng!");
+    }
+    if (!dongY) return;
+    document.getElementById('bangNhapHang').innerHTML = '<tr><td colspan="12" class="text-center text-danger py-4"><span class="spinner-border spinner-border-sm me-1"></span>Đang xóa...</td></tr>';
+    google.script.run
+      .withSuccessHandler(res => {
+        const isErr = /lỗi|❌/i.test(String(res || ''));
+        showToastNH(isErr ? 'Không thể xóa' : 'Đã xóa phiếu nhập', res, isErr ? 'error' : 'success');
+        khoiTaoDuLieu();
+      })
+      .withFailureHandler(err => {
+        showToastNH('Lỗi kết nối', err && err.message ? err.message : 'Không xóa được phiếu!', 'error');
+        khoiTaoDuLieu();
+      })
+      .xoaLichSuNhap(maPhieu, maLK);
   }
 
   function moFormNhap() {
     try {
       gioHang = []; document.getElementById('pn_vat').value = 0; document.getElementById('pn_ghiChu').value = ""; 
       document.getElementById('timLKNhap').value = ""; document.getElementById('pn_ncc').value = ""; 
-      document.getElementById('pn_phuongThuc').value = "Chuyển khoản"; // Mặc định chuyển khoản
+      document.getElementById('pn_phuongThuc').value = "Chuyển khoản";
       thayDoiPhuongThuc(); 
       veGioHang(); 
-      new bootstrap.Modal(document.getElementById('modalNhapHang')).show();
-    } catch (e) { alert("Lỗi: " + e.message); }
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNhapHang')).show();
+    } catch (e) { showToastNH('Lỗi mở form', e.message, 'error'); }
   }
 
 
@@ -652,15 +780,24 @@ function thayDoiPhuongThuc() {
   }
 
   function luuPhieuNhap() {
-    if(!document.getElementById('pn_ncc').value) return alert("❌ Bác chưa chọn Nhà Cung Cấp kìa!");
-    if(gioHang.length === 0) return alert("❌ Chọn linh kiện vào phiếu đã chứ!");
+    if(!document.getElementById('pn_ncc').value) {
+      showToastNH('Thiếu Nhà Cung Cấp', 'Vui lòng chọn Nhà Cung Cấp trước khi xuất phiếu nhập!', 'warning');
+      return;
+    }
+    if(gioHang.length === 0) {
+      showToastNH('Phiếu chưa có linh kiện', 'Vui lòng chọn ít nhất 1 linh kiện vào phiếu nhập!', 'warning');
+      return;
+    }
     
     let tienTra = parseTienInput(document.getElementById('pn_daTra').value) || 0;
     if(document.getElementById('pn_phuongThuc').value === "Trả trước 1 ít" && tienTra <= 0) {
-        return alert("❌ Bác chọn 'Trả trước 1 ít' thì phải nhập số tiền lớn hơn 0 nhé!");
+      showToastNH('Thiếu số tiền trả trước', "Khi chọn 'Trả trước 1 ít', vui lòng nhập số tiền lớn hơn 0₫!", 'warning');
+      return;
     }
 
-    let btn = document.getElementById('btnLuuPN'); btn.disabled = true; btn.innerHTML = "Đang lưu...";
+    let btn = document.getElementById('btnLuuPN');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu phiếu...';
     let payload = { 
         ngay: document.getElementById('pn_ngay').value, 
         ncc: document.getElementById('pn_ncc').value, 
@@ -671,10 +808,26 @@ function thayDoiPhuongThuc() {
         dsLinhKien: gioHang 
     };
     
-    google.script.run.withSuccessHandler(res => {
-        alert(res); bootstrap.Modal.getInstance(document.getElementById('modalNhapHang')).hide();
-        btn.disabled = false; btn.innerHTML = "XUẤT PHIẾU"; khoiTaoDuLieu(); 
-    }).xuLyNhapHang(JSON.stringify(payload)); 
+    google.script.run
+      .withSuccessHandler(res => {
+        const isErr = /lỗi|❌/i.test(String(res || ''));
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check-circle me-1"></i>XUẤT PHIẾU';
+        if (!isErr) {
+          const mNhap = bootstrap.Modal.getInstance(document.getElementById('modalNhapHang'));
+          if (mNhap) mNhap.hide();
+          showToastNH('Nhập hàng thành công', res || 'Đã lưu phiếu nhập kho và cập nhật tồn kho!', 'success');
+          khoiTaoDuLieu();
+        } else {
+          showToastNH('Không thể lưu phiếu nhập', res, 'error');
+        }
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check-circle me-1"></i>XUẤT PHIẾU';
+        showToastNH('Lỗi kết nối', err && err.message ? err.message : 'Không thể gửi phiếu nhập lên Google Sheet!', 'error');
+      })
+      .xuLyNhapHang(JSON.stringify(payload)); 
   }
 // ================= TÍNH NĂNG GỢI Ý SỐ TIỀN THÔNG MINH ĐÃ FIX =================
   function taoSuKienGoiYTien(inputId, boxId) {
@@ -724,11 +877,11 @@ function thayDoiPhuongThuc() {
     try {
       gioHang = []; document.getElementById('pn_vat').value = 0; document.getElementById('pn_ghiChu').value = ""; 
       document.getElementById('timLKNhap').value = ""; document.getElementById('pn_ncc').value = ""; 
-      document.getElementById('pn_phuongThuc').value = "Chuyển khoản"; // Mặc định chuyển khoản
-      thayDoiPhuongThuc(); // Khởi tạo ẩn ô nhập tiền
+      document.getElementById('pn_phuongThuc').value = "Chuyển khoản";
+      thayDoiPhuongThuc();
       veGioHang(); 
-      new bootstrap.Modal(document.getElementById('modalNhapHang')).show();
-    } catch (e) { alert("Lỗi: " + e.message); }
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNhapHang')).show();
+    } catch (e) { showToastNH('Lỗi mở form', e.message, 'error'); }
   }
   // ================= TÍNH NĂNG GỢI Ý SỐ TIỀN THÔNG MINH =================
   function taoSuKienGoiYTien(inputId, boxId) {
