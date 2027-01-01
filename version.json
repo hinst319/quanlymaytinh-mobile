@@ -1,8 +1,8 @@
 {
-  "version": "3.3.2",
+  "version": "3.3.3",
   "releaseDate": "2027-01-01",
-  "notes": "v3.3.2: Sửa triệt để lỗi ngày gửi kiện hàng (đọc chuẩn chuỗi dd/MM/yyyy không bị gộp nhầm vào 01/01/2027), ưu tiên đẩy kiện/cây chưa xong & mới gửi lên ĐẦU TIÊN trên cả SuaChua & trang Cổng Thợ, tự khôi phục đơn đang mở bị Chốt sổ nhầm, và thêm trạng thái 'Đang gửi sửa ngoài' vào danh sách trạng thái!",
+  "notes": "v3.3.3: Chuẩn hóa toàn bộ ô chọn ngày của Thợ sửa ngoài (trang ThoSuaNgoai.html & mục Sửa ngoài trong SuaChua.html) sang lịch tiếng Việt dd/mm/yyyy!",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.3.2.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.3.3.exe",
   "mandatory": false
 }

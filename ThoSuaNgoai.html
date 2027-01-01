@@ -6,6 +6,9 @@
   <title>Phiếu Gửi Sửa Ngoài — Đối Tác Kỹ Thuật</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     body {
@@ -231,9 +234,9 @@
       <div class="row g-3">
         <!-- Ngày thợ nhận & Trạng thái -->
         <div class="col-12 col-sm-6">
-          <label class="small fw-bold text-muted mb-1">Ngày thợ nhận được hàng</label>
+          <label class="small fw-bold text-muted mb-1">Ngày thợ nhận được hàng (dd/mm/yyyy)</label>
           <div class="input-group">
-            <input type="date" class="form-control fw-bold" id="f_ngayThoNhan">
+            <input type="text" class="form-control fw-bold" id="f_ngayThoNhan" placeholder="dd/mm/yyyy">
             <button type="button" class="btn btn-outline-success fw-bold" onclick="xacNhanNhanHomNay()" title="Điền ngày hôm nay">Hôm nay</button>
           </div>
         </div>
@@ -335,6 +338,18 @@
   let PARTNER_ITEMS = [];
   let PARTNER_FILTER = 'all';
   let SHOP_INFO = {};
+  let fpNgayThoNhan = null;
+
+  function setNgayThoNhanUI(isoVal) {
+    const v = String(isoVal || '').trim();
+    if (fpNgayThoNhan) {
+      if (v) fpNgayThoNhan.setDate(v, false, 'Y-m-d');
+      else fpNgayThoNhan.clear();
+    } else {
+      const el = document.getElementById('f_ngayThoNhan');
+      if (el) el.value = v;
+    }
+  }
 
   function resolveGasUrl() {
     const gParam = (params.get('g') || '').trim();
@@ -465,7 +480,7 @@
   function xacNhanNhanHomNay() {
     const d = new Date();
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    document.getElementById('f_ngayThoNhan').value = iso;
+    setNgayThoNhanUI(iso);
     const st = document.getElementById('f_trangThaiTho');
     if (st.value === 'Chờ thợ nhận') st.value = 'Thợ đã nhận hàng';
     toast('Đã chọn ngày nhận hôm nay — nhớ bấm Lưu cập nhật ở dưới cùng!', 'ok');
@@ -617,7 +632,7 @@
     }
 
     // Điền sẵn dữ liệu thợ đã nhập trước đó (nếu có)
-    document.getElementById('f_ngayThoNhan').value = pt.ngayThoNhan || '';
+    setNgayThoNhanUI(pt.ngayThoNhan || '');
     document.getElementById('f_trangThaiTho').value = pt.trangThaiTho || 'Chờ thợ nhận';
     const giaInit = pt.giaThoBao || tk.giaDoiTac || 0;
     document.getElementById('f_giaTho').value = giaInit > 0 ? new Intl.NumberFormat('vi-VN').format(giaInit) : '';
@@ -877,7 +892,20 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', khoiChay);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof flatpickr === 'function') {
+      fpNgayThoNhan = flatpickr('#f_ngayThoNhan', {
+        locale: 'vn',
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd/m/Y',
+        altInputClass: 'form-control fw-bold',
+        allowInput: true,
+        disableMobile: true
+      });
+    }
+    khoiChay();
+  });
 </script>
 </body>
 </html>

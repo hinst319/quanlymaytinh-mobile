@@ -875,11 +875,11 @@
 
                     <div class="col-6 col-md-4">
                       <label class="small fw-bold text-secondary mb-1"><i class="fa-regular fa-calendar-arrow-up me-1"></i>Ngày gửi thợ</label>
-                      <input type="date" class="form-control form-control-sm" id="sc_snNgayGui">
+                      <input type="text" class="form-control form-control-sm" id="sc_snNgayGui" placeholder="dd/mm/yyyy">
                     </div>
                     <div class="col-6 col-md-4">
                       <label class="small fw-bold text-secondary mb-1"><i class="fa-regular fa-calendar-check me-1"></i>Ngày thợ nhận</label>
-                      <input type="date" class="form-control form-control-sm" id="sc_snNgayThoNhan">
+                      <input type="text" class="form-control form-control-sm" id="sc_snNgayThoNhan" placeholder="dd/mm/yyyy">
                     </div>
                     <div class="col-12 col-md-4">
                       <label class="small fw-bold text-secondary mb-1"><i class="fa-solid fa-barcode me-1"></i>Mã vận đơn gửi đi</label>
@@ -1270,6 +1270,8 @@ const LINK_TRA_CUU = (window.getLinkTraCuuDesktop && window.getLinkTraCuuDesktop
     saving: false,
     fpNgayNhan: null,
     fpNgayTra: null,
+    fpSnNgayGui: null,
+    fpSnNgayThoNhan: null,
     dangIn: { maSC: '', loai: 'nhan', caiDat: null, kho: 'A5' },
     timerQuetSN: null,
     portalSuaNgoai: null,
@@ -2742,7 +2744,7 @@ function xoaLKSuaChua(maItem) {
         $('sc_trangThai').value = 'Đang gửi sửa ngoài';
       }
       if ($('sc_snNgayGui') && !$('sc_snNgayGui').value) {
-        $('sc_snNgayGui').value = parseNgay($('sc_ngayNhan').value).ymd || new Date().toISOString().slice(0, 10);
+        setSnDatePicker(state.fpSnNgayGui, 'sc_snNgayGui', parseNgay($('sc_ngayNhan').value).ymd || new Date().toISOString().slice(0, 10));
       }
     } else {
       lbl.textContent = 'Tiền Công Sửa';
@@ -3520,11 +3522,21 @@ $('sc_khungGoiYKH').style.display = 'none';
   const DEFAULT_PORTAL_BASE = 'https://hinst319.github.io/quanlymaytinh-mobile/ThoSuaNgoai.html';
   const DEFAULT_GAS_FALLBACK = 'https://script.google.com/macros/s/AKfycbzTFUQvfXRgKYcO88B5vBomdUMCXBgQfzWbfTZQwLJE36RzZbGWuyaqU9RCPExbOrX7DA/exec';
 
+  function setSnDatePicker(fp, id, isoVal) {
+    const v = safeStr(isoVal);
+    if (fp) {
+      if (v) fp.setDate(v, false, 'Y-m-d');
+      else fp.clear();
+    } else if ($(id)) {
+      $(id).value = v;
+    }
+  }
+
   function resetFormPortalSuaNgoai(setToday) {
     state.portalSuaNgoai = null;
     const todayIso = new Date().toISOString().slice(0, 10);
-    if ($('sc_snNgayGui')) $('sc_snNgayGui').value = setToday ? todayIso : '';
-    if ($('sc_snNgayThoNhan')) $('sc_snNgayThoNhan').value = '';
+    setSnDatePicker(state.fpSnNgayGui, 'sc_snNgayGui', setToday ? todayIso : '');
+    setSnDatePicker(state.fpSnNgayThoNhan, 'sc_snNgayThoNhan', '');
     if ($('sc_snMaVanDonDi')) $('sc_snMaVanDonDi').value = '';
     if ($('sc_snVideoTest')) $('sc_snVideoTest').value = '';
     if ($('sc_btnXemVideoTest')) $('sc_btnXemVideoTest').classList.add('d-none');
@@ -3703,8 +3715,8 @@ $('sc_khungGoiYKH').style.display = 'none';
   function hienThiDuLieuPortalTrongForm(p, maSC) {
     state.portalSuaNgoai = p || null;
     if (!p) return;
-    if ($('sc_snNgayGui') && p.ngayGui) $('sc_snNgayGui').value = p.ngayGui;
-    if ($('sc_snNgayThoNhan') && p.ngayThoNhan) $('sc_snNgayThoNhan').value = p.ngayThoNhan;
+    if (p.ngayGui) setSnDatePicker(state.fpSnNgayGui, 'sc_snNgayGui', p.ngayGui);
+    if (p.ngayThoNhan) setSnDatePicker(state.fpSnNgayThoNhan, 'sc_snNgayThoNhan', p.ngayThoNhan);
     if ($('sc_snMaVanDonDi') && p.maVanDonGuiDi) $('sc_snMaVanDonDi').value = p.maVanDonGuiDi;
     if ($('sc_snVideoTest') && p.videoTest) $('sc_snVideoTest').value = p.videoTest;
     capNhatNutXemVideoTest();
@@ -4626,11 +4638,14 @@ function timKhachHangGoiY(tuKhoa) {
     state.vaiTro = user.vaiTro || '';
     duaPortalRaBody();
 
-    // Flatpickr ngày nhận / trả
+    // Flatpickr ngày nhận / trả / sửa ngoài chuẩn Việt Nam (dd/mm/yyyy)
     if (typeof flatpickr === 'function') {
-      const cfg = { locale: 'vn', dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true };
+      const cfg = { locale: 'vn', dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true, disableMobile: true };
       state.fpNgayNhan = flatpickr('#sc_ngayNhan', cfg);
       state.fpNgayTra = flatpickr('#sc_ngayTra', cfg);
+      const cfgSn = { locale: 'vn', dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', altInputClass: 'form-control form-control-sm', allowInput: true, disableMobile: true };
+      state.fpSnNgayGui = flatpickr('#sc_snNgayGui', cfgSn);
+      state.fpSnNgayThoNhan = flatpickr('#sc_snNgayThoNhan', cfgSn);
     }
 
     // Quản lý lớp nền mờ khi mở nhiều modal chồng nhau
