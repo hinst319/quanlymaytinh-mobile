@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qlmt-mobile-v3.2.0';
+const CACHE_NAME = 'qlmt-mobile-v3.2.1';
 const CORE_ASSETS = ['./', './index.html', './web-api.js', './bridge.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {

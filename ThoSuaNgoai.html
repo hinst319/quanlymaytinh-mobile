@@ -48,6 +48,26 @@
       border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .sn-bh-chip.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .sn-stat {
+      background: #fff; border-radius: 14px; border: 1px solid #e2e8f0;
+      padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); height: 100%;
+    }
+    .sn-stat-label { font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .sn-stat-val { font-size: 1.25rem; font-weight: 800; line-height: 1.2; margin-top: 3px; }
+    .sn-filter-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
+    .sn-filter-bar::-webkit-scrollbar { display: none; }
+    .sn-filter-pill {
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px;
+      padding: 5px 12px; font-size: 12.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    }
+    .sn-filter-pill.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .sn-ticket-item {
+      background: #fff; border-radius: 14px; border: 1px solid #e2e8f0;
+      padding: 14px; margin-bottom: 10px; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: all 0.15s;
+    }
+    .sn-ticket-item:hover { border-color: #818cf8; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(79, 70, 229, 0.1); }
+    .sn-ticket-item.is-done { opacity: 0.82; background: #f8fafc; }
     #sn_toastWrap {
       position: fixed; top: 14px; right: 14px; z-index: 2500;
       display: flex; flex-direction: column; gap: 8px; max-width: 340px;
@@ -89,11 +109,61 @@
 
   <div id="snError" class="sn-card d-none text-center py-4">
     <i class="fa-solid fa-triangle-exclamation text-danger fs-1 mb-2"></i>
-    <h6 class="fw-bold text-danger mb-1">Không mở được phiếu gửi sửa</h6>
+    <h6 class="fw-bold text-danger mb-1">Không mở được cổng đối tác</h6>
     <div class="small text-muted" id="snErrorText"></div>
   </div>
 
+  <!-- CHẾ ĐỘ DASHBOARD 1 LINK DUY NHẤT CHO MỖI THỢ (TẤT CẢ MÁY GỬI THỢ ĐÓ) -->
+  <div id="snPartnerDash" class="d-none">
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <div class="sn-stat">
+          <div class="sn-stat-label">Tổng máy</div>
+          <div class="sn-stat-val text-primary" id="pd_tongMay">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="sn-stat">
+          <div class="sn-stat-label">Đang xử lý</div>
+          <div class="sn-stat-val text-warning" id="pd_dangLam">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="sn-stat">
+          <div class="sn-stat-label">Tổng báo giá</div>
+          <div class="sn-stat-val text-danger" id="pd_tongTien" style="font-size:1.05rem;">0₫</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sn-card p-3 mb-3">
+      <div class="d-flex gap-2 mb-2">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+          <input type="search" class="form-control border-start-0" id="pd_search" placeholder="Tìm mã SC, tên linh kiện, S/N, mã vận đơn..." oninput="renderPartnerList()">
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary fw-bold text-nowrap" onclick="taiLaiDanhSachDoiTac()" title="Tải lại">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+      <div class="sn-filter-bar" id="pd_filterBar">
+        <button type="button" class="sn-filter-pill active" data-pd-filter="all" onclick="chonLocDoiTac('all', this)">Tất cả</button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="pending" onclick="chonLocDoiTac('pending', this)">⏳ Chờ nhận</button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="working" onclick="chonLocDoiTac('working', this)">🔧 Đang xử lý</button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="done" onclick="chonLocDoiTac('done', this)">✅ Đã xong / Gửi về</button>
+      </div>
+    </div>
+
+    <div id="pd_listWrap"></div>
+  </div>
+
   <div id="snMain" class="d-none">
+    <!-- Thanh quay lại khi đang mở từ Dashboard của Thợ -->
+    <div id="snBackBar" class="d-none mb-2">
+      <button type="button" class="btn btn-white bg-white border shadow-sm btn-sm fw-bold text-primary px-3 py-2" style="border-radius:12px;" onclick="quayLaiDanhSachDoiTac()">
+        <i class="fa-solid fa-arrow-left me-1"></i>Quay lại danh sách máy gửi sửa
+      </button>
+    </div>
     <!-- PHẦN 1: THÔNG TIN THIẾT BỊ & HÀNG GỬI TỪ CỬA HÀNG -->
     <div class="sn-card">
       <div class="sn-sec-title"><i class="fa-solid fa-box-open"></i> 1. Thông Tin Linh Kiện / Thiết Bị Gửi Sửa</div>
@@ -253,7 +323,14 @@
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzTFUQvfXRgKYcO88B5vBomdUMCXBgQfzWbfTZQwLJE36RzZbGWuyaqU9RCPExbOrX7DA/exec';
   const params = new URLSearchParams(window.location.search);
   const MA_SC = (params.get('ma') || '').trim();
+  const DOI_TAC = (params.get('dt') || '').trim();
   const TOKEN = (params.get('tk') || '').trim();
+  const IS_PARTNER_MODE = !!(DOI_TAC && !MA_SC);
+
+  let ACTIVE_MA_SC = MA_SC;
+  let PARTNER_ITEMS = [];
+  let PARTNER_FILTER = 'all';
+  let SHOP_INFO = {};
 
   function resolveGasUrl() {
     const gParam = (params.get('g') || '').trim();
@@ -425,7 +502,7 @@
     for (const f of files) {
       try {
         const b64 = await nenAnhThanhBase64(f);
-        const res = await callGasPortal('uploadMediaSuaNgoaiPortal', [MA_SC, TOKEN, b64, f.name, 'image/jpeg']);
+        const res = await callGasPortal('uploadMediaSuaNgoaiPortal', [ACTIVE_MA_SC, TOKEN, b64, f.name, 'image/jpeg']);
         if (res && res.success && res.url) {
           const cur = document.getElementById(hiddenId).value.trim();
           document.getElementById(hiddenId).value = cur ? (cur + ' ' + res.url) : res.url;
@@ -445,14 +522,16 @@
   }
 
   async function luuCapNhatTho() {
+    if (!ACTIVE_MA_SC) return;
     const btn = document.getElementById('btnLuuCapNhatTho');
     const oldHtml = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang đồng bộ về cửa hàng...';
 
     const payload = {
-      maSC: MA_SC,
+      maSC: ACTIVE_MA_SC,
       token: TOKEN,
+      doiTac: DOI_TAC,
       ngayThoNhan: document.getElementById('f_ngayThoNhan').value,
       trangThaiTho: document.getElementById('f_trangThaiTho').value,
       giaThoBao: parseGiaInput(document.getElementById('f_giaTho').value),
@@ -467,8 +546,16 @@
       const res = await callGasPortal('thoCapNhatDonSuaNgoai', [payload]);
       if (res && res.success) {
         toast(res.message || 'Đã cập nhật về cửa hàng thành công!', 'ok');
-        if (res.data && res.data.capNhatLuc) {
-          document.getElementById('v_capNhatLuc').textContent = 'Cập nhật gần nhất: ' + res.data.capNhatLuc;
+        if (res.data) {
+          if (res.data.capNhatLuc) {
+            document.getElementById('v_capNhatLuc').textContent = 'Cập nhật gần nhất: ' + res.data.capNhatLuc;
+          }
+          // Cập nhật lại item trong danh sách Dashboard của thợ
+          const idx = PARTNER_ITEMS.findIndex(x => x.ticket && x.ticket.maSC === ACTIVE_MA_SC);
+          if (idx !== -1) {
+            PARTNER_ITEMS[idx].portal = Object.assign({}, PARTNER_ITEMS[idx].portal, res.data);
+            PARTNER_ITEMS[idx].ticket.giaDoiTac = Number(res.data.giaThoBao) || 0;
+          }
         }
       } else {
         toast((res && res.error) || 'Không lưu được!', 'err');
@@ -481,14 +568,206 @@
     }
   }
 
-  async function khoiChay() {
-    if (!MA_SC || !TOKEN) {
-      document.getElementById('snLoading').classList.add('d-none');
-      document.getElementById('snError').classList.remove('d-none');
-      document.getElementById('snErrorText').textContent = 'Đường link bị thiếu mã phiếu hoặc mã bảo mật. Vui lòng liên hệ cửa hàng để gửi lại link!';
+  function badgeTrangThaiTho(tt) {
+    const s = String(tt || 'Chờ thợ nhận');
+    const l = s.toLowerCase();
+    if (l.includes('đã sửa xong') || l.includes('gửi về')) return `<span class="badge bg-success">${esc(s)}</span>`;
+    if (l.includes('không sửa')) return `<span class="badge bg-danger">${esc(s)}</span>`;
+    if (l.includes('báo giá')) return `<span class="badge bg-warning text-dark">${esc(s)}</span>`;
+    if (l.includes('đang kiểm tra') || l.includes('đã nhận')) return `<span class="badge bg-primary">${esc(s)}</span>`;
+    return `<span class="badge bg-secondary">${esc(s)}</span>`;
+  }
+
+  function hienThiChiTietPhieu(tk, pt) {
+    ACTIVE_MA_SC = tk.maSC || '';
+    document.getElementById('badgeMaSC').textContent = tk.maSC || '---';
+
+    document.getElementById('v_thietBi').textContent = tk.thietBi || '---';
+    document.getElementById('v_sn').textContent = tk.sn || 'Không ghi S/N';
+    document.getElementById('v_loi').textContent = tk.loi || '---';
+    document.getElementById('v_ngayGui').textContent = pt.ngayGui ? pt.ngayGui.split('-').reverse().join('/') : (tk.ngayNhanCuaHang || '---');
+
+    if (pt.maVanDonGuiDi) {
+      document.getElementById('v_maVanDonDi').textContent = pt.maVanDonGuiDi;
+      document.getElementById('btnCopyVdDi').classList.remove('d-none');
+    } else {
+      document.getElementById('v_maVanDonDi').textContent = 'Chưa có';
+      document.getElementById('btnCopyVdDi').classList.add('d-none');
+    }
+
+    const allAnhGui = [tk.hinhAnhNhan, tk.hinhAnhSuaNgoai].filter(Boolean).join(' ');
+    renderReadOnlyImages(allAnhGui, 'v_anhNhanWrap');
+
+    if (pt.anhThungGuiDi) {
+      document.getElementById('v_boxThungDi').classList.remove('d-none');
+      renderReadOnlyImages(pt.anhThungGuiDi, 'v_anhThungDiWrap');
+    } else {
+      document.getElementById('v_boxThungDi').classList.add('d-none');
+      document.getElementById('v_anhThungDiWrap').innerHTML = '';
+    }
+
+    if (pt.videoTest) {
+      renderVideoPlayer(pt.videoTest);
+    } else {
+      document.getElementById('v_boxVideo').classList.add('d-none');
+      document.getElementById('v_videoPlayer').innerHTML = '';
+    }
+
+    // Điền sẵn dữ liệu thợ đã nhập trước đó (nếu có)
+    document.getElementById('f_ngayThoNhan').value = pt.ngayThoNhan || '';
+    document.getElementById('f_trangThaiTho').value = pt.trangThaiTho || 'Chờ thợ nhận';
+    const giaInit = pt.giaThoBao || tk.giaDoiTac || 0;
+    document.getElementById('f_giaTho').value = giaInit > 0 ? new Intl.NumberFormat('vi-VN').format(giaInit) : '';
+    document.getElementById('f_bhTho').value = pt.thoiGianBHTho || '';
+    document.querySelectorAll('#bhQuickChips .sn-bh-chip').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === (pt.thoiGianBHTho || ''));
+    });
+    document.getElementById('f_maVanDonVe').value = pt.maVanDonGuiVe || '';
+    document.getElementById('f_anhThungVe').value = pt.anhThungGuiVe || '';
+    renderEditableImages('f_anhThungVe', 'wrap_anhThungVe');
+    document.getElementById('f_anhDanTem').value = pt.anhDanTem || '';
+    renderEditableImages('f_anhDanTem', 'wrap_anhDanTem');
+    document.getElementById('f_ghiChuTho').value = pt.ghiChuTho || '';
+    document.getElementById('v_capNhatLuc').textContent = pt.capNhatLuc ? ('Cập nhật gần nhất: ' + pt.capNhatLuc) : '';
+
+    document.getElementById('snPartnerDash').classList.add('d-none');
+    document.getElementById('snMain').classList.remove('d-none');
+    if (IS_PARTNER_MODE) document.getElementById('snBackBar').classList.remove('d-none');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function moChiTietTuDanhSach(maSC) {
+    const item = PARTNER_ITEMS.find(x => x.ticket && x.ticket.maSC === maSC);
+    if (!item) return;
+    hienThiChiTietPhieu(item.ticket, item.portal || {});
+  }
+
+  function quayLaiDanhSachDoiTac() {
+    document.getElementById('snMain').classList.add('d-none');
+    document.getElementById('snPartnerDash').classList.remove('d-none');
+    document.getElementById('badgeMaSC').textContent = DOI_TAC;
+    renderPartnerList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function chonLocDoiTac(f, btn) {
+    PARTNER_FILTER = f;
+    document.querySelectorAll('#pd_filterBar .sn-filter-pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderPartnerList();
+  }
+
+  function renderPartnerList() {
+    const kw = (document.getElementById('pd_search').value || '').trim().toLowerCase();
+    let cDangLam = 0, tongTien = 0;
+    PARTNER_ITEMS.forEach(x => {
+      const pt = x.portal || {};
+      const stL = String(pt.trangThaiTho || '').toLowerCase();
+      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
+      if (!isDone) cDangLam++;
+      tongTien += Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
+    });
+    document.getElementById('pd_tongMay').textContent = PARTNER_ITEMS.length;
+    document.getElementById('pd_dangLam').textContent = cDangLam;
+    document.getElementById('pd_tongTien').textContent = new Intl.NumberFormat('vi-VN').format(tongTien) + '₫';
+
+    const filtered = PARTNER_ITEMS.filter(x => {
+      const tk = x.ticket || {};
+      const pt = x.portal || {};
+      const stL = String(pt.trangThaiTho || 'chờ thợ nhận').toLowerCase();
+      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
+      const isPending = stL.includes('chờ thợ nhận');
+      if (PARTNER_FILTER === 'pending' && !isPending) return false;
+      if (PARTNER_FILTER === 'working' && (isPending || isDone)) return false;
+      if (PARTNER_FILTER === 'done' && !isDone) return false;
+      if (kw) {
+        const hay = [tk.maSC, tk.thietBi, tk.sn, tk.loi, pt.maVanDonGuiDi, pt.maVanDonGuiVe, pt.ghiChuTho].join(' ').toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    const wrap = document.getElementById('pd_listWrap');
+    if (!filtered.length) {
+      wrap.innerHTML = `<div class="sn-card text-center py-4 text-muted"><i class="fa-solid fa-box-open fs-2 mb-2 opacity-50 d-block"></i>${PARTNER_ITEMS.length ? 'Không có máy nào khớp bộ lọc.' : 'Cửa hàng chưa gửi máy nào cho bạn.'}</div>`;
       return;
     }
+
+    wrap.innerHTML = filtered.map(x => {
+      const tk = x.ticket || {};
+      const pt = x.portal || {};
+      const stL = String(pt.trangThaiTho || '').toLowerCase();
+      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
+      const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
+      const ngayGui = pt.ngayGui ? pt.ngayGui.split('-').reverse().join('/') : (tk.ngayNhanCuaHang || '---');
+      const hasVideo = !!pt.videoTest;
+      const hasTem = !!pt.anhDanTem;
+
+      return `
+        <div class="sn-ticket-item ${isDone ? 'is-done' : ''}" onclick="moChiTietTuDanhSach('${esc(tk.maSC)}')">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div>
+              <span class="badge bg-light text-primary border fw-bold me-1">${esc(tk.maSC)}</span>
+              ${hasVideo ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-video me-1"></i>Video</span>' : ''}
+              ${hasTem ? '<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-stamp me-1"></i>Đã dán tem</span>' : ''}
+            </div>
+            <div>${badgeTrangThaiTho(pt.trangThaiTho)}</div>
+          </div>
+          <div class="fw-bold text-dark" style="font-size:15px;">${esc(tk.thietBi || '---')}</div>
+          ${tk.sn ? `<div class="small text-muted font-monospace">S/N: ${esc(tk.sn)}</div>` : ''}
+          <div class="small text-danger mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>${esc(tk.loi || '---')}</div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small">
+            <div class="text-muted">
+              <i class="fa-regular fa-calendar me-1"></i>Gửi: <strong>${esc(ngayGui)}</strong>
+              ${pt.maVanDonGuiDi ? ` • Ship đi: <strong class="font-monospace text-dark">${esc(pt.maVanDonGuiDi)}</strong>` : ''}
+            </div>
+            <div class="text-end">
+              <strong class="${gia > 0 ? 'text-danger' : 'text-muted'}">${gia > 0 ? (new Intl.NumberFormat('vi-VN').format(gia) + '₫') : 'Chưa báo giá'}</strong>
+              ${pt.thoiGianBHTho ? ` <span class="badge bg-info-subtle text-info-emphasis border">BH ${esc(pt.thoiGianBHTho)}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function taiLaiDanhSachDoiTac() {
+    document.getElementById('snPartnerDash').classList.add('d-none');
+    document.getElementById('snLoading').classList.remove('d-none');
+    await khoiChay();
+  }
+
+  async function khoiChay() {
+    if ((!MA_SC && !DOI_TAC) || !TOKEN) {
+      document.getElementById('snLoading').classList.add('d-none');
+      document.getElementById('snError').classList.remove('d-none');
+      document.getElementById('snErrorText').textContent = 'Đường link bị thiếu thông tin đối tác/phiếu hoặc mã bảo mật. Vui lòng liên hệ cửa hàng để gửi lại link!';
+      return;
+    }
+
     try {
+      if (IS_PARTNER_MODE) {
+        const res = await callGasPortal('xemDanhSachDonCuaDoiTac', [DOI_TAC, TOKEN]);
+        document.getElementById('snLoading').classList.add('d-none');
+        if (!res || !res.success) {
+          document.getElementById('snError').classList.remove('d-none');
+          document.getElementById('snErrorText').textContent = (res && res.error) || 'Không tải được danh sách máy gửi sửa!';
+          return;
+        }
+        SHOP_INFO = res.shop || {};
+        PARTNER_ITEMS = Array.isArray(res.items) ? res.items : [];
+        document.title = `Cổng Thợ: ${res.doiTac || DOI_TAC} — ${SHOP_INFO.tenCuaHang || 'Sửa chữa'}`;
+        document.getElementById('shopName').textContent = SHOP_INFO.tenCuaHang || 'Cổng Đối Tác Sửa Ngoài';
+        document.getElementById('shopHotline').textContent = (SHOP_INFO.sdt ? ('Hotline: ' + SHOP_INFO.sdt + ' • ') : '') + 'Đối tác: ' + (res.doiTac || DOI_TAC);
+        if (SHOP_INFO.logo) {
+          document.getElementById('shopLogoWrap').innerHTML = `<img src="${esc(SHOP_INFO.logo)}" style="width:100%;height:100%;object-fit:cover;background:#fff;">`;
+        }
+        document.getElementById('badgeMaSC').textContent = res.doiTac || DOI_TAC;
+        document.getElementById('snPartnerDash').classList.remove('d-none');
+        renderPartnerList();
+        return;
+      }
+
+      // Chế độ 1 phiếu đơn lẻ (?ma=SCxxxx&tk=...)
       const res = await callGasPortal('xemDonSuaNgoaiPortal', [MA_SC, TOKEN]);
       document.getElementById('snLoading').classList.add('d-none');
       if (!res || !res.success) {
@@ -497,51 +776,17 @@
         return;
       }
 
-      const shop = res.shop || {};
+      SHOP_INFO = res.shop || {};
       const tk = res.ticket || {};
       const pt = res.portal || {};
 
-      document.title = `Sửa ngoài ${tk.maSC} — ${shop.tenCuaHang || 'Đối tác'}`;
-      document.getElementById('shopName').textContent = shop.tenCuaHang || 'Phiếu Gửi Sửa Ngoài';
-      document.getElementById('shopHotline').textContent = (shop.sdt ? ('Hotline: ' + shop.sdt) : '') + (pt.doiTac ? (' • Đối tác: ' + pt.doiTac) : '');
-      if (shop.logo) {
-        document.getElementById('shopLogoWrap').innerHTML = `<img src="${esc(shop.logo)}" style="width:100%;height:100%;object-fit:cover;background:#fff;">`;
+      document.title = `Sửa ngoài ${tk.maSC} — ${SHOP_INFO.tenCuaHang || 'Đối tác'}`;
+      document.getElementById('shopName').textContent = SHOP_INFO.tenCuaHang || 'Phiếu Gửi Sửa Ngoài';
+      document.getElementById('shopHotline').textContent = (SHOP_INFO.sdt ? ('Hotline: ' + SHOP_INFO.sdt) : '') + (pt.doiTac ? (' • Đối tác: ' + pt.doiTac) : '');
+      if (SHOP_INFO.logo) {
+        document.getElementById('shopLogoWrap').innerHTML = `<img src="${esc(SHOP_INFO.logo)}" style="width:100%;height:100%;object-fit:cover;background:#fff;">`;
       }
-      document.getElementById('badgeMaSC').textContent = tk.maSC;
-
-      document.getElementById('v_thietBi').textContent = tk.thietBi || '---';
-      document.getElementById('v_sn').textContent = tk.sn || 'Không ghi S/N';
-      document.getElementById('v_loi').textContent = tk.loi || '---';
-      document.getElementById('v_ngayGui').textContent = pt.ngayGui ? pt.ngayGui.split('-').reverse().join('/') : (tk.ngayNhanCuaHang || '---');
-      if (pt.maVanDonGuiDi) {
-        document.getElementById('v_maVanDonDi').textContent = pt.maVanDonGuiDi;
-        document.getElementById('btnCopyVdDi').classList.remove('d-none');
-      }
-
-      const allAnhGui = [tk.hinhAnhNhan, tk.hinhAnhSuaNgoai].filter(Boolean).join(' ');
-      renderReadOnlyImages(allAnhGui, 'v_anhNhanWrap');
-      if (pt.anhThungGuiDi) {
-        document.getElementById('v_boxThungDi').classList.remove('d-none');
-        renderReadOnlyImages(pt.anhThungGuiDi, 'v_anhThungDiWrap');
-      }
-      if (pt.videoTest) renderVideoPlayer(pt.videoTest);
-
-      // Điền sẵn dữ liệu thợ đã nhập trước đó (nếu có)
-      document.getElementById('f_ngayThoNhan').value = pt.ngayThoNhan || '';
-      document.getElementById('f_trangThaiTho').value = pt.trangThaiTho || 'Chờ thợ nhận';
-      const giaInit = pt.giaThoBao || tk.giaDoiTac || 0;
-      document.getElementById('f_giaTho').value = giaInit > 0 ? new Intl.NumberFormat('vi-VN').format(giaInit) : '';
-      document.getElementById('f_bhTho').value = pt.thoiGianBHTho || '';
-      if (pt.thoiGianBHTho) chonBHNhanh(pt.thoiGianBHTho);
-      document.getElementById('f_maVanDonVe').value = pt.maVanDonGuiVe || '';
-      document.getElementById('f_anhThungVe').value = pt.anhThungGuiVe || '';
-      renderEditableImages('f_anhThungVe', 'wrap_anhThungVe');
-      document.getElementById('f_anhDanTem').value = pt.anhDanTem || '';
-      renderEditableImages('f_anhDanTem', 'wrap_anhDanTem');
-      document.getElementById('f_ghiChuTho').value = pt.ghiChuTho || '';
-      if (pt.capNhatLuc) document.getElementById('v_capNhatLuc').textContent = 'Cập nhật gần nhất: ' + pt.capNhatLuc;
-
-      document.getElementById('snMain').classList.remove('d-none');
+      hienThiChiTietPhieu(tk, pt);
     } catch (e) {
       document.getElementById('snLoading').classList.add('d-none');
       document.getElementById('snError').classList.remove('d-none');

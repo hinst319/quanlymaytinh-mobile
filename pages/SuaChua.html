@@ -183,6 +183,39 @@
 
   .sc-pill-tab[data-sc-tab="Đã xong"] { border-color: #6ee7b7; color: #047857; background: #ecfdf5; }
   .sc-pill-tab[data-sc-tab="Đã xong"] .sc-pill-count { background: #10b981; color: #fff; }
+
+  .sc-pill-tab[data-sc-tab="Sửa ngoài"] { border-color: #fda4af; color: #be123c; background: #fff1f2; }
+  .sc-pill-tab[data-sc-tab="Sửa ngoài"] .sc-pill-count { background: #e11d48; color: #fff; }
+  .sc-pill-tab[data-sc-tab="Sửa ngoài"].active { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; border-color: transparent; box-shadow: 0 6px 14px rgba(225, 29, 72, 0.35); }
+
+  .sc-sn-bar {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .sc-sn-partner-chip {
+    border: 1px solid #fda4af;
+    background: #fff;
+    color: #9f1239;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sc-sn-partner-chip:hover { background: #ffe4e6; }
+  .sc-sn-partner-chip.active {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(225, 29, 72, 0.25);
+  }
   .sc-pill-tab[data-sc-tab="Đã xong"].active { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: transparent; box-shadow: 0 6px 14px rgba(16, 185, 129, 0.35); }
 
   .sc-pill-tab[data-sc-tab="Chưa TT"] { border-color: #fca5a5; color: #b91c1c; background: #fef2f2; }
@@ -509,11 +542,36 @@
       <button type="button" class="sc-pill-tab active" data-sc-tab="all" data-sc-label="Tổng máy đã nhận">Tất cả</button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Đang sửa" data-sc-label="Máy đang sửa">Đang sửa <span class="sc-pill-count" id="sc_badge_dangsua">0</span></button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Chờ linh kiện" data-sc-label="Chờ linh kiện">Chờ LK <span class="sc-pill-count" id="sc_badge_cholinhkien">0</span></button>
+      <button type="button" class="sc-pill-tab" data-sc-tab="Sửa ngoài" data-sc-label="Máy gửi sửa ngoài"><i class="fa-solid fa-truck-fast"></i>Sửa ngoài <span class="sc-pill-count" id="sc_badge_suangoai">0</span></button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Đang bảo hành" data-sc-label="Đang bảo hành">Bảo hành <span class="sc-pill-count" id="sc_badge_baohanh">0</span></button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Đã xong" data-sc-label="Đã xong chờ giao">Đã xong <span class="sc-pill-count" id="sc_badge_daxong">0</span></button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Đã trả" data-sc-label="Máy đã trả khách">Đã trả</button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Chưa TT" data-sc-label="Khách đang nợ">Khách nợ <span class="sc-pill-count" id="sc_badge_no">0</span></button>
       <button type="button" class="sc-pill-tab" data-sc-tab="Hủy" data-sc-label="Máy đã hủy">Đã hủy <span class="sc-pill-count" id="sc_badge_huy">0</span></button>
+    </div>
+
+    <!-- Thanh quản lý riêng cho Tab Sửa Ngoài: lọc từng thợ + lấy 1 Link duy nhất cho từng thợ -->
+    <div id="sc_barSuaNgoai" class="sc-sn-bar" style="display:none;">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div class="small fw-bold text-danger">
+          <i class="fa-solid fa-users-gear me-1"></i>Lọc theo Thợ sửa ngoài &amp; Link quản lý riêng của từng Thợ
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          <select id="sc_chonDoiTacLink" class="form-select form-select-sm fw-bold border-danger-subtle text-danger" style="width:auto;min-width:170px;">
+            <option value="">-- Chọn thợ lấy Link --</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-danger fw-bold" id="sc_btnCopyLinkDoiTacBar" title="Mỗi thợ chỉ cần 1 link duy nhất để xem & cập nhật tất cả máy gửi cho họ">
+            <i class="fa-solid fa-link me-1"></i>Copy Link Thợ
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" id="sc_btnMoLinkDoiTacBar" title="Mở xem trang của thợ này">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" id="sc_btnResetLinkDoiTacBar" title="Tạo lại link mới (khóa link cũ nếu bị lộ)">
+            <i class="fa-solid fa-key"></i>
+          </button>
+        </div>
+      </div>
+      <div id="sc_chipsDoiTacSN" class="d-flex flex-wrap gap-1"></div>
     </div>
   </div>
 
@@ -527,7 +585,7 @@
             <th>Khách Hàng</th>
             <th style="width:17%;">Thiết Bị (SN)</th>
             <th style="width:20%;">Tình Trạng Lỗi</th>
-            <th class="text-center">Kỹ Thuật</th>
+            <th class="text-center">KTV / Thợ Ngoài</th>
             <th class="text-center">Trạng Thái</th>
             <th>Ngày Nhận</th>
             <th class="text-end">Chi Phí Thực</th>
@@ -768,14 +826,17 @@
                     <div class="col-12 mt-2 pt-2 border-top">
                       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white border border-danger-subtle rounded-3 p-2">
                         <div class="small fw-bold text-dark">
-                          <i class="fa-solid fa-link text-primary me-1"></i>Cổng Thợ Sửa Ngoài
-                          <span class="text-muted fw-normal d-block d-sm-inline" style="font-size:11.5px;">(Thợ tự điền giá sửa, BH, mã ship, ảnh tem — tự đồng bộ về đơn)</span>
+                          <i class="fa-solid fa-link text-danger me-1"></i>Link Cổng Thợ Sửa Ngoài
+                          <span class="text-muted fw-normal d-block d-sm-inline" style="font-size:11.5px;">(Mỗi thợ 1 link duy nhất để xem toàn bộ máy gửi cho họ &amp; báo giá)</span>
                         </div>
                         <div class="d-flex flex-wrap gap-1">
-                          <button type="button" class="btn btn-sm btn-primary fw-bold" id="sc_btnCopyLinkTho">
-                            <i class="fa-solid fa-share-nodes me-1"></i>Tạo &amp; Copy Link gửi Thợ
+                          <button type="button" class="btn btn-sm btn-danger fw-bold" id="sc_btnCopyLinkDoiTacForm" title="Copy 1 link duy nhất của đối tác đang chọn">
+                            <i class="fa-solid fa-users-gear me-1"></i>Copy Link Thợ này
                           </button>
-                          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="sc_btnMoLinkTho" title="Mở xem trước giao diện thợ">
+                          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="sc_btnCopyLinkTho" title="Copy link mở thẳng riêng 1 phiếu này">
+                            <i class="fa-solid fa-share-nodes me-1"></i>Link 1 phiếu
+                          </button>
+                          <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" id="sc_btnMoLinkTho" title="Mở xem trang Cổng Thợ">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                           </button>
                           <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" id="sc_btnTaiPortalTho" title="Tải cập nhật mới nhất từ thợ">
@@ -1111,7 +1172,9 @@ const LINK_TRA_CUU = (window.getLinkTraCuuDesktop && window.getLinkTraCuuDesktop
     fpNgayTra: null,
     dangIn: { maSC: '', loai: 'nhan', caiDat: null, kho: 'A5' },
     timerQuetSN: null,
-    portalSuaNgoai: null
+    portalSuaNgoai: null,
+    dsDoiTac: [],
+    doiTacLocSN: ''
   };
 
   const $ = id => document.getElementById(id);
@@ -1382,12 +1445,14 @@ function khopTuKhoa(vanBan, tuKhoa) {
   }
 
   function capNhatHuyHieu() {
-    let cSua = 0, cLK = 0, cBH = 0, cXong = 0, cNo = 0, cHuy = 0, cThieuAnh = 0;
+    let cSua = 0, cLK = 0, cSN = 0, cBH = 0, cXong = 0, cNo = 0, cHuy = 0, cThieuAnh = 0;
     state.dsSuaChua.forEach(sc => {
       const tt = safeStr(sc[5]);
       const ttL = tt.toLowerCase();
+      const isSN = sc[26] === true || sc[26] === 'TRUE' || sc[26] === 'true';
       if (ttL.includes('đang sửa')) cSua++;
       if (ttL.includes('chờ linh kiện')) cLK++;
+      if (isSN && !ttL.includes('hủy') && !ttL.includes('đã trả')) cSN++;
       if (ttL.includes('bảo hành')) cBH++;
       if (ttL.includes('đã xong')) cXong++;
       if (ttL.includes('chưa tt')) cNo++;
@@ -1405,11 +1470,53 @@ function khopTuKhoa(vanBan, tuKhoa) {
     };
     setB('sc_badge_dangsua', cSua);
     setB('sc_badge_cholinhkien', cLK);
+    setB('sc_badge_suangoai', cSN);
     setB('sc_badge_baohanh', cBH);
     setB('sc_badge_daxong', cXong);
     setB('sc_badge_no', cNo);
     setB('sc_badge_huy', cHuy);
     $('sc_thieuAnhCount').textContent = cThieuAnh;
+    capNhatThanhSuaNgoai();
+  }
+
+  function capNhatThanhSuaNgoai() {
+    const bar = $('sc_barSuaNgoai');
+    if (bar) bar.style.display = state.tabHienTai === 'Sửa ngoài' ? 'block' : 'none';
+
+    const countMap = {};
+    let totalSN = 0;
+    state.dsSuaChua.forEach(sc => {
+      const isSN = sc[26] === true || sc[26] === 'TRUE' || sc[26] === 'true';
+      if (!isSN) return;
+      totalSN++;
+      const dt = safeStr(sc[27]) || 'Chưa chọn thợ';
+      countMap[dt] = (countMap[dt] || 0) + 1;
+    });
+
+    const allPartners = new Set();
+    (state.dsDoiTac || []).forEach(n => { if (safeStr(n)) allPartners.add(safeStr(n)); });
+    Object.keys(countMap).forEach(k => { if (k && k !== 'Chưa chọn thợ') allPartners.add(k); });
+
+    const sel = $('sc_chonDoiTacLink');
+    if (sel) {
+      const curVal = state.doiTacLocSN || sel.value || '';
+      const opts = Array.from(allPartners).sort((a, b) => a.localeCompare(b, 'vi'));
+      sel.innerHTML = '<option value="">-- Chọn thợ lấy Link --</option>'
+        + opts.map(dt => `<option value="${esc(dt)}">${esc(dt)}${countMap[dt] ? ` (${countMap[dt]} đơn)` : ''}</option>`).join('');
+      if (curVal && opts.includes(curVal)) sel.value = curVal;
+      else if (!sel.value && opts.length === 1) sel.value = opts[0];
+    }
+
+    const chipsWrap = $('sc_chipsDoiTacSN');
+    if (chipsWrap) {
+      const keys = Object.keys(countMap).sort((a, b) => (countMap[b] || 0) - (countMap[a] || 0));
+      let html = `<button type="button" class="sc-sn-partner-chip ${!state.doiTacLocSN ? 'active' : ''}" data-sc-sn-partner="">Tất cả thợ <span class="badge bg-light text-dark">${totalSN}</span></button>`;
+      keys.forEach(dt => {
+        const active = state.doiTacLocSN === dt;
+        html += `<button type="button" class="sc-sn-partner-chip ${active ? 'active' : ''}" data-sc-sn-partner="${esc(dt)}"><i class="fa-solid fa-user-gear" style="font-size:11px;"></i>${esc(dt)} <span class="badge ${active ? 'bg-white text-danger' : 'bg-danger-subtle text-danger'}">${countMap[dt]}</span></button>`;
+      });
+      chipsWrap.innerHTML = html;
+    }
   }
 
   function capNhatThongKeTaiChinh() {
@@ -1443,21 +1550,32 @@ function khopTuKhoa(vanBan, tuKhoa) {
 
   function chonTabLoc(trangThai, label) {
     state.tabHienTai = trangThai;
+    if (trangThai !== 'Sửa ngoài') state.doiTacLocSN = '';
     $('sc_tabs').querySelectorAll('.sc-pill-tab').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-sc-tab') === trangThai);
     });
     if (label) $('sc_labelThongKe').textContent = label;
+    capNhatThanhSuaNgoai();
     thucHienLoc();
   }
 
   function thucHienLoc() {
     const kw = $('sc_oTimKiem').value || '';
-  const kq = state.dsSuaChua.filter(sc => {
-    const hay = [sc[0], formatKhachHangString(sc[1]), sc[2], sc[3], sc[4], sc[16]]
-      .map(v => safeStr(v)).join(' ');
-    if (!khopTuKhoa(hay, kw)) return false;
+    const kq = state.dsSuaChua.filter(sc => {
+      const hay = [sc[0], formatKhachHangString(sc[1]), sc[2], sc[3], sc[4], sc[16], sc[27]]
+        .map(v => safeStr(v)).join(' ');
+      if (!khopTuKhoa(hay, kw)) return false;
       const tt = safeStr(sc[5]);
+      const isSN = sc[26] === true || sc[26] === 'TRUE' || sc[26] === 'true';
       if (state.tabHienTai === 'all') return true;
+      if (state.tabHienTai === 'Sửa ngoài') {
+        if (!isSN) return false;
+        if (state.doiTacLocSN) {
+          const dt = safeStr(sc[27]) || 'Chưa chọn thợ';
+          return dt === state.doiTacLocSN;
+        }
+        return true;
+      }
       if (state.tabHienTai === 'Đã trả') return tt.includes('Đã trả');
       if (state.tabHienTai === 'Chưa TT') return tt.includes('Chưa TT');
       return tt.toLowerCase().includes(state.tabHienTai.toLowerCase());
@@ -1595,12 +1713,19 @@ function khopTuKhoa(vanBan, tuKhoa) {
         ? `<div class="mt-1"><span class="sc-code-badge" data-sc-action="copy" data-text="${esc(snText)}" title="Sao chép SN">SN: ${esc(snText)} <i class="fa-regular fa-copy" style="font-size:10px;"></i></span></div>`
         : '<small class="text-muted">SN: ---</small>';
 
-      const techHtml = safeStr(sc[16])
-        ? `<span class="badge bg-light text-dark border">${esc(sc[16])}</span>`
-        : '<span class="text-muted fst-italic small">Chưa xếp</span>';
       const isSNRow = sc[26] === true || sc[26] === 'TRUE' || sc[26] === 'true';
+      const tenDoiTacRow = safeStr(sc[27]);
+      const giaDoiTacRow = Number(sc[28]) || 0;
+      const techHtml = isSNRow
+        ? `<div class="d-inline-flex flex-column align-items-center gap-1">
+             <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-truck-fast me-1"></i>${esc(tenDoiTacRow || 'Chưa chọn thợ')}</span>
+             ${giaDoiTacRow > 0 ? `<small class="fw-bold text-danger" style="font-size:11px;">Giá thợ: ${fmt(giaDoiTacRow)}</small>` : `<small class="text-muted" style="font-size:10.5px;">Chưa báo giá</small>`}
+           </div>`
+        : (safeStr(sc[16])
+          ? `<span class="badge bg-light text-dark border">${esc(sc[16])}</span>`
+          : '<span class="text-muted fst-italic small">Chưa xếp</span>');
       const badgeSNRow = isSNRow
-        ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:10px;"><i class="fa-solid fa-truck-fast me-1"></i>Sửa ngoài${safeStr(sc[27]) ? (': ' + esc(sc[27])) : ''}</span>`
+        ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:10px;"><i class="fa-solid fa-truck-fast me-1"></i>Sửa ngoài</span>`
         : '';
 
       return `
@@ -1681,7 +1806,9 @@ function khopTuKhoa(vanBan, tuKhoa) {
           <div class="sc-card-meta">
             <div style="min-width:0;"><span class="text-muted">Khách:</span> <strong>${isKT ? 'Đã ẩn' : esc(formatKhachHangString(sc[1]))}</strong></div>
             <div class="text-end"><span class="text-muted">Phí:</span> <strong class="${priceCls}">${esc(priceText)}</strong></div>
-            <div><span class="text-muted">KTV:</span> ${esc(safeStr(sc[16]) || 'Chưa xếp')}</div>
+            <div>${isSNCard
+              ? `<span class="text-danger fw-bold"><i class="fa-solid fa-truck-fast me-1"></i>Thợ: ${esc(safeStr(sc[27]) || 'Chưa chọn')}</span>${Number(sc[28]) > 0 ? ` <small class="text-danger">(${fmt(sc[28])})</small>` : ''}`
+              : `<span class="text-muted">KTV:</span> ${esc(safeStr(sc[16]) || 'Chưa xếp')}`}</div>
             <div class="text-end text-muted"><i class="fa-regular fa-calendar me-1"></i>${esc(parseNgay(sc[6]).vn)}</div>
           </div>
 
@@ -2891,6 +3018,76 @@ $('sc_khungGoiYKH').style.display = 'none';
     return `${base}?ma=${encodeURIComponent(maSC)}&tk=${encodeURIComponent(token)}${gParam ? ('&g=' + encodeURIComponent(gParam)) : ''}`;
   }
 
+  function buildLinkDoiTac(tenDoiTac, partnerToken, gasUrl) {
+    let base = DEFAULT_PORTAL_BASE;
+    try {
+      const topLoc = (window.parent && window.parent.location && window.parent.location.protocol)
+        ? window.parent.location
+        : window.location;
+      if (topLoc && (topLoc.protocol === 'https:' || topLoc.protocol === 'http:') && !/localhost|127\.0\.0\.1/i.test(topLoc.hostname)) {
+        const dir = topLoc.pathname.replace(/\/pages\/.*$/, '/').replace(/\/[^/]*$/, '/');
+        base = topLoc.origin + dir + 'ThoSuaNgoai.html';
+      }
+    } catch (_e) {}
+    let gParam = '';
+    try {
+      if (gasUrl) {
+        gParam = btoa(gasUrl).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+    } catch (_e) {}
+    return `${base}?dt=${encodeURIComponent(tenDoiTac)}&tk=${encodeURIComponent(partnerToken)}${gParam ? ('&g=' + encodeURIComponent(gParam)) : ''}`;
+  }
+
+  async function taoVaCopyLinkDoiTac(tenDoiTacArg, moTrinhDuyet, resetToken) {
+    const dt = safeStr(tenDoiTacArg);
+    if (!dt || dt === 'Chưa chọn thợ') {
+      showToast('Vui lòng chọn tên Thợ / Đối tác sửa ngoài trước!', 'warning');
+      return;
+    }
+    if (resetToken) {
+      let okReset = true;
+      if (window.Swal && typeof window.Swal.fire === 'function') {
+        const cf = await Swal.fire({
+          title: 'Đổi link mới cho thợ?',
+          html: `Link cũ đã gửi cho <b>${esc(dt)}</b> sẽ <b>ngừng hoạt động ngay lập tức</b>. Bạn sẽ cần gửi link mới này cho thợ.`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Đổi link mới',
+          cancelButtonText: 'Hủy',
+          confirmButtonColor: '#e11d48'
+        });
+        okReset = !!cf.isConfirmed;
+      }
+      if (!okReset) return;
+    }
+
+    const gasUrl = await layGasUrlHienTai();
+    showToast('Đang lấy link cổng thợ ' + dt + '...', 'info');
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success || !res.data || !res.data.token) {
+          showToast((res && res.error) || 'Lỗi tạo link thợ! Hãy kiểm tra đã deploy Ma_NangCap.gs mới nhất chưa.', 'error');
+          return;
+        }
+        const link = buildLinkDoiTac(res.data.doiTac || dt, res.data.token, gasUrl);
+        if (moTrinhDuyet) {
+          window.open(link, '_blank', 'noopener');
+          return;
+        }
+        const msg =
+          `🔧 CỔNG QUẢN LÝ MÁY SỬA NGOÀI — ${state.tenCuaHangChuan}\n` +
+          `👨‍🔧 Dành riêng cho đối tác: ${res.data.doiTac || dt}\n` +
+          `------------------------\n` +
+          `👉 Anh/Chị lưu lại 1 đường link duy nhất dưới đây để xem toàn bộ máy/linh kiện bên em gửi sửa (ảnh nhận, video test lỗi, mã vận đơn) và tự điền giá sửa, thời gian BH, ảnh dán tem:\n` +
+          `${link}`;
+        copyText(msg, document.querySelector('.modal.show') || document.body);
+      })
+      .withFailureHandler(err => {
+        showToast('Lỗi tạo link đối tác: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .layHoacTaoTokenDoiTac(dt, !!resetToken);
+  }
+
   function renderPartnerPortalSummaryHtml(p, maSC) {
     if (!p) return '';
     const hasPartnerUpdate = !!(p.maVanDonGuiVe || p.anhThungGuiVe || p.anhDanTem || p.thoiGianBHTho || p.ghiChuTho || Number(p.giaThoBao) > 0 || (p.trangThaiTho && p.trangThaiTho !== 'Chờ thợ nhận'));
@@ -3915,7 +4112,12 @@ function timKhachHangGoiY(tuKhoa) {
         else if (a === 'print-hd') chuanBiIn(dtAct, ma, 'hoadon');
         else if (a === 'email') guiEmail(dtAct, ma);
         else if (a === 'zalo') guiZalo(ma);
-        else if (a === 'link-tho') taoVaCopyLinkTho(ma, false);
+        else if (a === 'link-tho') {
+          const scRow = state.dsSuaChua.find(s => safeStr(s[0]) === safeStr(ma));
+          const dtRow = scRow ? safeStr(scRow[27]) : '';
+          if (dtRow) taoVaCopyLinkDoiTac(dtRow, false, false);
+          else taoVaCopyLinkTho(ma, false);
+        }
         else if (a === 'benhan') xemBenhAn(ma);
         else if (a === 'ai') moChanDoanAITuPhieu(ma);
         else if (a === 'save-pan') luuNhanhPanBenhTuPhieu(ma);
@@ -3950,6 +4152,15 @@ const khItem = e.target.closest('[data-sc-kh-pick]');
         chonTabLoc(tabBtn.getAttribute('data-sc-tab'), tabBtn.getAttribute('data-sc-label'));
         return;
       }
+      const snChip = e.target.closest('[data-sc-sn-partner]');
+      if (snChip) {
+        const dt = snChip.getAttribute('data-sc-sn-partner') || '';
+        state.doiTacLocSN = dt;
+        if ($('sc_chonDoiTacLink') && dt && dt !== 'Chưa chọn thợ') $('sc_chonDoiTacLink').value = dt;
+        capNhatThanhSuaNgoai();
+        thucHienLoc();
+        return;
+      }
       const pgBtn = e.target.closest('[data-sc-page]');
       if (pgBtn && !pgBtn.disabled) {
         state.page = parseInt(pgBtn.getAttribute('data-sc-page'), 10) || 1;
@@ -3968,7 +4179,12 @@ const khItem = e.target.closest('[data-sc-kh-pick]');
       else if (act === 'ai') moChanDoanAITuPhieu(ma);
       else if (act === 'save-pan') luuNhanhPanBenhTuPhieu(ma);
       else if (act === 'zalo') guiZalo(ma);
-      else if (act === 'link-tho') taoVaCopyLinkTho(ma, false);
+      else if (act === 'link-tho') {
+        const scRow = state.dsSuaChua.find(s => safeStr(s[0]) === safeStr(ma));
+        const dtRow = scRow ? safeStr(scRow[27]) : '';
+        if (dtRow) taoVaCopyLinkDoiTac(dtRow, false, false);
+        else taoVaCopyLinkTho(ma, false);
+      }
       else if (act === 'edit') moFormSua(ma);
       else if (act === 'delete') moXacNhanXoa(ma);
     });
@@ -4103,9 +4319,17 @@ const khItem = e.target.closest('[data-sc-kh-pick]');
     if ($('sc_btnUploadVideo')) $('sc_btnUploadVideo').addEventListener('click', () => $('sc_fileVideoTest').click());
     if ($('sc_fileVideoTest')) $('sc_fileVideoTest').addEventListener('change', uploadVideoTestSuaNgoai);
     if ($('sc_snVideoTest')) $('sc_snVideoTest').addEventListener('input', capNhatNutXemVideoTest);
+    if ($('sc_btnCopyLinkDoiTacForm')) $('sc_btnCopyLinkDoiTacForm').addEventListener('click', () => taoVaCopyLinkDoiTac($('sc_doiTacSuaNgoai').value, false, false));
     if ($('sc_btnCopyLinkTho')) $('sc_btnCopyLinkTho').addEventListener('click', () => taoVaCopyLinkTho('', false));
-    if ($('sc_btnMoLinkTho')) $('sc_btnMoLinkTho').addEventListener('click', () => taoVaCopyLinkTho('', true));
+    if ($('sc_btnMoLinkTho')) $('sc_btnMoLinkTho').addEventListener('click', () => {
+      const dtForm = safeStr($('sc_doiTacSuaNgoai').value);
+      if (dtForm) taoVaCopyLinkDoiTac(dtForm, true, false);
+      else taoVaCopyLinkTho('', true);
+    });
     if ($('sc_btnTaiPortalTho')) $('sc_btnTaiPortalTho').addEventListener('click', () => taiDuLieuPortalSuaNgoai(safeStr($('sc_maSC_edit').value), false));
+    if ($('sc_btnCopyLinkDoiTacBar')) $('sc_btnCopyLinkDoiTacBar').addEventListener('click', () => taoVaCopyLinkDoiTac($('sc_chonDoiTacLink').value, false, false));
+    if ($('sc_btnMoLinkDoiTacBar')) $('sc_btnMoLinkDoiTacBar').addEventListener('click', () => taoVaCopyLinkDoiTac($('sc_chonDoiTacLink').value, true, false));
+    if ($('sc_btnResetLinkDoiTacBar')) $('sc_btnResetLinkDoiTacBar').addEventListener('click', () => taoVaCopyLinkDoiTac($('sc_chonDoiTacLink').value, false, true));
     $('sc_btnUploadTraKhach').addEventListener('click', () => $('sc_fileAnhTraKhach').click());
     $('sc_fileAnhTraKhach').addEventListener('change', () => uploadAnhVaoField('sc_fileAnhTraKhach', 'sc_hinhAnhTraKhach', 'sc_khungAnhTraKhach', 'sc_btnUploadTraKhach'));
 
@@ -4130,11 +4354,14 @@ google.script.run.withSuccessHandler(res => {
     }).layDanhSachIC();
     google.script.run.withSuccessHandler(res => {
       let html = '<option value="">-- Chọn đối tác --</option>';
+      state.dsDoiTac = [];
       if (res && res.success && Array.isArray(res.data)) {
+        state.dsDoiTac = res.data.map(ncc => safeStr(ncc[1])).filter(Boolean);
         html += res.data.map(ncc => `<option value="${esc(ncc[1])}">${esc(ncc[1])}</option>`).join('');
       }
       $('sc_doiTacSuaNgoai').innerHTML = html;
       if (state.pendingDoiTac) $('sc_doiTacSuaNgoai').value = state.pendingDoiTac;
+      capNhatThanhSuaNgoai();
     }).layDanhSachNCC();
 
     google.script.run.withSuccessHandler(res => {
