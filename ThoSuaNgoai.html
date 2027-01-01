@@ -67,7 +67,17 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: all 0.15s;
     }
     .sn-ticket-item:hover { border-color: #818cf8; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(79, 70, 229, 0.1); }
-    .sn-ticket-item.is-done { opacity: 0.82; background: #f8fafc; }
+    .sn-ticket-item.is-done { opacity: 0.85; background: #f8fafc; }
+    .sn-batch-card {
+      background: #fff; border-radius: 16px; border: 1.5px solid #e2e8f0;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04); margin-bottom: 14px; overflow: hidden;
+    }
+    .sn-batch-head {
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      padding: 11px 14px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .sn-batch-body { padding: 10px 12px; }
     #sn_toastWrap {
       position: fixed; top: 14px; right: 14px; z-index: 2500;
       display: flex; flex-direction: column; gap: 8px; max-width: 340px;
@@ -113,25 +123,31 @@
     <div class="small text-muted" id="snErrorText"></div>
   </div>
 
-  <!-- CHẾ ĐỘ DASHBOARD 1 LINK DUY NHẤT CHO MỖI THỢ (TẤT CẢ MÁY GỬI THỢ ĐÓ) -->
+  <!-- CHẾ ĐỘ DASHBOARD 1 LINK DUY NHẤT CHO MỖI THỢ (PHÂN KIỆN THEO NGÀY + CÔNG NỢ) -->
   <div id="snPartnerDash" class="d-none">
     <div class="row g-2 mb-3">
-      <div class="col-4">
+      <div class="col-6 col-sm-3">
         <div class="sn-stat">
-          <div class="sn-stat-label">Tổng máy</div>
+          <div class="sn-stat-label">Tổng cây gửi</div>
           <div class="sn-stat-val text-primary" id="pd_tongMay">0</div>
         </div>
       </div>
-      <div class="col-4">
+      <div class="col-6 col-sm-3">
         <div class="sn-stat">
-          <div class="sn-stat-label">Đang xử lý</div>
-          <div class="sn-stat-val text-warning" id="pd_dangLam">0</div>
+          <div class="sn-stat-label">Tổng tiền sửa</div>
+          <div class="sn-stat-val text-dark" id="pd_tongTien" style="font-size:1.05rem;">0₫</div>
         </div>
       </div>
-      <div class="col-4">
+      <div class="col-6 col-sm-3">
         <div class="sn-stat">
-          <div class="sn-stat-label">Tổng báo giá</div>
-          <div class="sn-stat-val text-danger" id="pd_tongTien" style="font-size:1.05rem;">0₫</div>
+          <div class="sn-stat-label">Đã thanh toán</div>
+          <div class="sn-stat-val text-success" id="pd_daTra" style="font-size:1.05rem;">0₫</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="sn-stat" style="cursor:pointer;border-color:#fca5a5;background:#fef2f2;" onclick="chonLocDoiTac('unpaid', document.querySelector('[data-pd-filter=unpaid]'))" title="Bấm xem các cây còn chưa thanh toán">
+          <div class="sn-stat-label text-danger">Còn thiếu (Bấm xem)</div>
+          <div class="sn-stat-val text-danger" id="pd_conNo" style="font-size:1.05rem;">0₫</div>
         </div>
       </div>
     </div>
@@ -148,9 +164,10 @@
       </div>
       <div class="sn-filter-bar" id="pd_filterBar">
         <button type="button" class="sn-filter-pill active" data-pd-filter="all" onclick="chonLocDoiTac('all', this)">Tất cả</button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="unpaid" onclick="chonLocDoiTac('unpaid', this)">🔴 Còn thiếu tiền</button>
         <button type="button" class="sn-filter-pill" data-pd-filter="pending" onclick="chonLocDoiTac('pending', this)">⏳ Chờ nhận</button>
         <button type="button" class="sn-filter-pill" data-pd-filter="working" onclick="chonLocDoiTac('working', this)">🔧 Đang xử lý</button>
-        <button type="button" class="sn-filter-pill" data-pd-filter="done" onclick="chonLocDoiTac('done', this)">✅ Đã xong / Gửi về</button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="done" onclick="chonLocDoiTac('done', this)">✅ Đã hoàn thành</button>
       </div>
     </div>
 
@@ -273,23 +290,10 @@
           </div>
         </div>
 
-        <!-- Hình ảnh dán tem trước khi giao khách -->
-        <div class="col-12">
-          <div class="p-3 rounded-3 border" style="background:#f0fdf4;border-color:#bbf7d0 !important;">
-            <div class="small fw-bold text-success mb-2"><i class="fa-solid fa-stamp me-1"></i>Hình ảnh dán tem bảo hành / test OK trước khi gửi trả</div>
-            <input type="file" class="d-none" id="file_danTem" accept="image/*" multiple onchange="uploadAnhPortal(this, 'f_anhDanTem', 'wrap_anhDanTem', 'btnUpDanTem')">
-            <input type="hidden" id="f_anhDanTem">
-            <button type="button" class="btn btn-sm btn-outline-success fw-bold" id="btnUpDanTem" onclick="document.getElementById('file_danTem').click()">
-              <i class="fa-solid fa-camera me-1"></i>Chụp / Tải ảnh dán tem &amp; test OK
-            </button>
-            <div id="wrap_anhDanTem" class="d-flex flex-wrap gap-2 mt-2"></div>
-          </div>
-        </div>
-
         <!-- Ghi chú kỹ thuật của thợ -->
         <div class="col-12">
           <label class="small fw-bold text-muted mb-1">Ghi chú kỹ thuật / Tình trạng xử lý của thợ</label>
-          <textarea class="form-control" id="f_ghiChuTho" rows="3" placeholder="VD: Đã thay IC nguồn 1.8V & 2 chip VRAM A0, chạy Furmark 30 phút mát 65°C, dán tem bảo hành 1 tháng..."></textarea>
+          <textarea class="form-control" id="f_ghiChuTho" rows="3" placeholder="VD: Đã thay IC nguồn 1.8V & 2 chip VRAM A0, chạy Furmark 30 phút mát 65°C..."></textarea>
         </div>
 
         <div class="col-12">
@@ -538,7 +542,6 @@
       thoiGianBHTho: document.getElementById('f_bhTho').value.trim(),
       maVanDonGuiVe: document.getElementById('f_maVanDonVe').value.trim(),
       anhThungGuiVe: document.getElementById('f_anhThungVe').value.trim(),
-      anhDanTem: document.getElementById('f_anhDanTem').value.trim(),
       ghiChuTho: document.getElementById('f_ghiChuTho').value.trim()
     };
 
@@ -625,8 +628,6 @@
     document.getElementById('f_maVanDonVe').value = pt.maVanDonGuiVe || '';
     document.getElementById('f_anhThungVe').value = pt.anhThungGuiVe || '';
     renderEditableImages('f_anhThungVe', 'wrap_anhThungVe');
-    document.getElementById('f_anhDanTem').value = pt.anhDanTem || '';
-    renderEditableImages('f_anhDanTem', 'wrap_anhDanTem');
     document.getElementById('f_ghiChuTho').value = pt.ghiChuTho || '';
     document.getElementById('v_capNhatLuc').textContent = pt.capNhatLuc ? ('Cập nhật gần nhất: ' + pt.capNhatLuc) : '';
 
@@ -657,31 +658,43 @@
     renderPartnerList();
   }
 
+  function fmtVND(n) {
+    return new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + '₫';
+  }
+
   function renderPartnerList() {
     const kw = (document.getElementById('pd_search').value || '').trim().toLowerCase();
-    let cDangLam = 0, tongTien = 0;
+    let tongTien = 0, tongDaTra = 0, tongConNo = 0;
     PARTNER_ITEMS.forEach(x => {
       const pt = x.portal || {};
-      const stL = String(pt.trangThaiTho || '').toLowerCase();
-      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
-      if (!isDone) cDangLam++;
-      tongTien += Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
+      const gia = Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
+      const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
+      tongTien += gia;
+      tongDaTra += daTra;
+      tongConNo += Math.max(0, gia - daTra);
     });
     document.getElementById('pd_tongMay').textContent = PARTNER_ITEMS.length;
-    document.getElementById('pd_dangLam').textContent = cDangLam;
-    document.getElementById('pd_tongTien').textContent = new Intl.NumberFormat('vi-VN').format(tongTien) + '₫';
+    document.getElementById('pd_tongTien').textContent = fmtVND(tongTien);
+    document.getElementById('pd_daTra').textContent = fmtVND(tongDaTra);
+    document.getElementById('pd_conNo').textContent = fmtVND(tongConNo);
 
     const filtered = PARTNER_ITEMS.filter(x => {
       const tk = x.ticket || {};
       const pt = x.portal || {};
       const stL = String(pt.trangThaiTho || 'chờ thợ nhận').toLowerCase();
-      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
-      const isPending = stL.includes('chờ thợ nhận');
+      const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
+      const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
+      const conThieu = Math.max(0, gia - daTra);
+      const isPaid = pt.trangThaiTTTho === 'Đã trả đủ' || (gia > 0 && daTra >= gia);
+      const isDone = isPaid || stL.includes('hoàn thành') || stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
+      const isPending = stL.includes('chờ thợ nhận') && !isPaid;
+
+      if (PARTNER_FILTER === 'unpaid' && !(conThieu > 0 || (!isPaid && !stL.includes('không sửa')))) return false;
       if (PARTNER_FILTER === 'pending' && !isPending) return false;
       if (PARTNER_FILTER === 'working' && (isPending || isDone)) return false;
       if (PARTNER_FILTER === 'done' && !isDone) return false;
       if (kw) {
-        const hay = [tk.maSC, tk.thietBi, tk.sn, tk.loi, pt.maVanDonGuiDi, pt.maVanDonGuiVe, pt.ghiChuTho].join(' ').toLowerCase();
+        const hay = [tk.maSC, tk.thietBi, tk.sn, tk.loi, pt.maVanDonGuiDi, pt.maVanDonGuiVe, pt.ghiChuTho, pt.ngayGui].join(' ').toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
@@ -693,39 +706,85 @@
       return;
     }
 
-    wrap.innerHTML = filtered.map(x => {
+    // Gom theo KIỆN NGÀY GỬI (VD: Kiện ngày 02/01/2027 — 3 cây)
+    const groups = {};
+    filtered.forEach(x => {
       const tk = x.ticket || {};
       const pt = x.portal || {};
-      const stL = String(pt.trangThaiTho || '').toLowerCase();
-      const isDone = stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
-      const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
-      const ngayGui = pt.ngayGui ? pt.ngayGui.split('-').reverse().join('/') : (tk.ngayNhanCuaHang || '---');
-      const hasVideo = !!pt.videoTest;
-      const hasTem = !!pt.anhDanTem;
+      const key = pt.ngayGui || 'Chưa rõ ngày';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(x);
+    });
+
+    const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+    wrap.innerHTML = sortedDates.map(dateKey => {
+      const list = groups[dateKey];
+      const dateVN = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey.split('-').reverse().join('/') : dateKey;
+      let kTong = 0, kDaTra = 0, kConNo = 0, kSoCayNo = 0;
+      list.forEach(x => {
+        const pt = x.portal || {};
+        const gia = Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
+        const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
+        const no = Math.max(0, gia - daTra);
+        kTong += gia;
+        kDaTra += daTra;
+        kConNo += no;
+        if (no > 0 || (pt.trangThaiTTTho !== 'Đã trả đủ' && gia === 0)) kSoCayNo++;
+      });
+
+      const itemsHtml = list.map(x => {
+        const tk = x.ticket || {};
+        const pt = x.portal || {};
+        const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
+        const isPaid = pt.trangThaiTTTho === 'Đã trả đủ' || (gia > 0 && Number(pt.daTraTienTho) >= gia);
+        const daTra = isPaid ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
+        const conNo = Math.max(0, gia - daTra);
+        const payBadge = isPaid
+          ? `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-circle-check me-1"></i>Đã TT${pt.ngayTraTienTho ? (' ' + esc(pt.ngayTraTienTho)) : ''}</span>`
+          : (daTra > 0
+            ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Đã trả ${fmtVND(daTra)} • Thiếu ${fmtVND(conNo)}</span>`
+            : `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Chưa TT</span>`);
+
+        return `
+          <div class="sn-ticket-item ${isPaid ? 'is-done' : ''}" onclick="moChiTietTuDanhSach('${esc(tk.maSC)}')">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div class="d-flex flex-wrap gap-1 align-items-center">
+                <span class="badge bg-light text-primary border fw-bold">${esc(tk.maSC)}</span>
+                ${payBadge}
+                ${pt.videoTest ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-video me-1"></i>Video</span>' : ''}
+              </div>
+              <div>${badgeTrangThaiTho(pt.trangThaiTho)}</div>
+            </div>
+            <div class="fw-bold text-dark" style="font-size:14.5px;">${esc(tk.thietBi || '---')}</div>
+            ${tk.sn ? `<div class="small text-muted font-monospace">S/N: ${esc(tk.sn)}</div>` : ''}
+            <div class="small text-danger mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>${esc(tk.loi || '---')}</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small">
+              <div class="text-muted">
+                ${pt.maVanDonGuiDi ? `Ship đi: <strong class="font-monospace text-dark">${esc(pt.maVanDonGuiDi)}</strong>` : 'Chưa có mã ship'}
+                ${pt.maVanDonGuiVe ? ` • Ship về: <strong class="font-monospace text-primary">${esc(pt.maVanDonGuiVe)}</strong>` : ''}
+              </div>
+              <div class="text-end">
+                <strong class="${gia > 0 ? 'text-danger' : 'text-muted'}">${gia > 0 ? fmtVND(gia) : 'Chưa báo giá'}</strong>
+                ${pt.thoiGianBHTho ? ` <span class="badge bg-info-subtle text-info-emphasis border">BH ${esc(pt.thoiGianBHTho)}</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
 
       return `
-        <div class="sn-ticket-item ${isDone ? 'is-done' : ''}" onclick="moChiTietTuDanhSach('${esc(tk.maSC)}')">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div class="sn-batch-card">
+          <div class="sn-batch-head">
             <div>
-              <span class="badge bg-light text-primary border fw-bold me-1">${esc(tk.maSC)}</span>
-              ${hasVideo ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fa-solid fa-video me-1"></i>Video</span>' : ''}
-              ${hasTem ? '<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-stamp me-1"></i>Đã dán tem</span>' : ''}
+              <span class="fw-bold text-primary"><i class="fa-solid fa-boxes-stacked me-1"></i>Kiện ngày ${esc(dateVN)}</span>
+              <span class="badge bg-primary ms-1">${list.length} cây</span>
             </div>
-            <div>${badgeTrangThaiTho(pt.trangThaiTho)}</div>
-          </div>
-          <div class="fw-bold text-dark" style="font-size:15px;">${esc(tk.thietBi || '---')}</div>
-          ${tk.sn ? `<div class="small text-muted font-monospace">S/N: ${esc(tk.sn)}</div>` : ''}
-          <div class="small text-danger mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>${esc(tk.loi || '---')}</div>
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small">
-            <div class="text-muted">
-              <i class="fa-regular fa-calendar me-1"></i>Gửi: <strong>${esc(ngayGui)}</strong>
-              ${pt.maVanDonGuiDi ? ` • Ship đi: <strong class="font-monospace text-dark">${esc(pt.maVanDonGuiDi)}</strong>` : ''}
-            </div>
-            <div class="text-end">
-              <strong class="${gia > 0 ? 'text-danger' : 'text-muted'}">${gia > 0 ? (new Intl.NumberFormat('vi-VN').format(gia) + '₫') : 'Chưa báo giá'}</strong>
-              ${pt.thoiGianBHTho ? ` <span class="badge bg-info-subtle text-info-emphasis border">BH ${esc(pt.thoiGianBHTho)}</span>` : ''}
+            <div class="small fw-bold text-end">
+              <span class="text-dark">Tổng: ${fmtVND(kTong)}</span>
+              <span class="text-success ms-2">Đã TT: ${fmtVND(kDaTra)}</span>
+              ${kConNo > 0 ? `<span class="text-danger ms-2">Thiếu: ${fmtVND(kConNo)}</span>` : `<span class="badge bg-success ms-2">Xong kiện</span>`}
             </div>
           </div>
+          <div class="sn-batch-body">${itemsHtml}</div>
         </div>`;
     }).join('');
   }

@@ -731,16 +731,17 @@
       }
 
       // ========================================================
-      // XỬ LÝ ẢNH CHỨNG TỪ TEST MÁY TRƯỚC KHI GIAO
+      // XỬ LÝ ẢNH CHỨNG TỪ TEST MÁY & DÁN TEM (CHỈ HIỆN KHI ĐÃ ĐĂNG ẢNH VÀ ĐÃ GIAO TRẢ KHÁCH!)
       // ========================================================
       let khuVucTest = document.getElementById('khuVucTestTruocGiao');
       let danhSachAnhTest = document.getElementById('danhSachAnhTest');
       if (danhSachAnhTest) danhSachAnhTest.innerHTML = ''; 
       
       let linkTestDaTai = data.anhTest || data.linkTest || ""; 
+      let daGuiTraKhach = tt.includes('đã trả');
 
       if (khuVucTest && danhSachAnhTest) {
-          if (linkTestDaTai && linkTestDaTai.trim() !== "") {
+          if (daGuiTraKhach && linkTestDaTai && linkTestDaTai.trim() !== "") {
               let mangLinkTest = String(linkTestDaTai).split(/[,;\s\n]+/);
               let coHinhTestHopLe = false;
               
