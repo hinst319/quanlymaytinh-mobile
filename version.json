@@ -1,8 +1,8 @@
 {
-  "version": "3.1.6",
+  "version": "3.2.0",
   "releaseDate": "2027-01-01",
-  "notes": "v3.1.6: Nâng cấp toàn bộ thông báo trang Nhập Hàng sang Toast hiện đại & hộp xác nhận SweetAlert2 (bỏ popup alert/confirm mặc định cũ), kèm fix lỗi trùng mã Kho Linh Kiện / KH / NV / Bảo hành sau khi xóa dòng.",
+  "notes": "v3.2.0: Ra mắt Cổng Thợ Sửa Ngoài (Link gửi thợ bảo mật theo từng đơn) — thợ xem tên LK, S/N, ảnh nhận, video test lỗi, ngày gửi, mã vận đơn & ảnh thùng hàng; tự điền giá sửa (tự động cập nhật giá đối tác & lợi nhuận trên đơn), thời gian BH, mã ship trả, ảnh thùng gửi về và ảnh dán tem trước khi giao!",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.1.6.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.2.0.exe",
   "mandatory": false
 }

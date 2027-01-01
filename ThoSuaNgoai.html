@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Phiếu Gửi Sửa Ngoài — Đối Tác Kỹ Thuật</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      margin: 0; padding: 0; background: #f1f5f9;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #0f172a;
+      padding-bottom: 48px;
+    }
+    .sn-topbar {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: #fff; padding: 16px 16px 26px;
+    }
+    .sn-wrap { max-width: 780px; margin: -18px auto 0; padding: 0 12px; }
+    .sn-card {
+      background: #fff; border-radius: 16px; border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05); padding: 16px; margin-bottom: 14px;
+    }
+    .sn-sec-title {
+      font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: #4f46e5; display: flex; align-items: center; gap: 7px; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0;
+    }
+    .sn-kv { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; }
+    .sn-kv:last-child { border-bottom: none; }
+    .sn-k { color: #64748b; font-weight: 600; flex-shrink: 0; }
+    .sn-v { font-weight: 700; color: #0f172a; text-align: right; word-break: break-word; }
+    .sn-thumb {
+      width: 82px; height: 82px; object-fit: cover; border-radius: 10px;
+      border: 1.5px solid #cbd5e1; cursor: zoom-in; background: #f8fafc;
+    }
+    .sn-thumb-box { position: relative; display: inline-block; }
+    .sn-thumb-del {
+      position: absolute; top: -6px; right: -6px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: #ef4444; color: #fff;
+      font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .sn-video-box { border-radius: 12px; overflow: hidden; background: #0f172a; border: 1px solid #cbd5e1; }
+    .sn-video-box iframe, .sn-video-box video { width: 100%; height: 260px; border: 0; display: block; }
+    .sn-bh-chip {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .sn-bh-chip.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    #sn_toastWrap {
+      position: fixed; top: 14px; right: 14px; z-index: 2500;
+      display: flex; flex-direction: column; gap: 8px; max-width: 340px;
+    }
+    .sn-toast {
+      background: #0f172a; color: #fff; border-radius: 12px; padding: 11px 14px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+    }
+    .sn-toast.ok { background: #059669; }
+    .sn-toast.err { background: #dc2626; }
+    @media (max-width: 600px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="sn_toastWrap"></div>
+
+<div class="sn-topbar">
+  <div style="max-width:780px;margin:0 auto;" class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2">
+      <div id="shopLogoWrap" style="width:42px;height:42px;border-radius:11px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:18px;">
+        <i class="fa-solid fa-screwdriver-wrench"></i>
+      </div>
+      <div>
+        <div class="fw-bold" id="shopName" style="font-size:15.5px;line-height:1.2;">Cổng Đối Tác Sửa Ngoài</div>
+        <div style="font-size:12px;opacity:0.9;" id="shopHotline">Đang tải thông tin phiếu...</div>
+      </div>
+    </div>
+    <span class="badge bg-white text-primary fw-bold px-3 py-2" style="font-size:13px;border-radius:999px;" id="badgeMaSC">---</span>
+  </div>
+</div>
+
+<div class="sn-wrap">
+  <div id="snLoading" class="sn-card text-center py-5">
+    <div class="spinner-border text-primary mb-2"></div>
+    <div class="small text-muted fw-bold">Đang tải hồ sơ gửi sửa ngoài...</div>
+  </div>
+
+  <div id="snError" class="sn-card d-none text-center py-4">
+    <i class="fa-solid fa-triangle-exclamation text-danger fs-1 mb-2"></i>
+    <h6 class="fw-bold text-danger mb-1">Không mở được phiếu gửi sửa</h6>
+    <div class="small text-muted" id="snErrorText"></div>
+  </div>
+
+  <div id="snMain" class="d-none">
+    <!-- PHẦN 1: THÔNG TIN THIẾT BỊ & HÀNG GỬI TỪ CỬA HÀNG -->
+    <div class="sn-card">
+      <div class="sn-sec-title"><i class="fa-solid fa-box-open"></i> 1. Thông Tin Linh Kiện / Thiết Bị Gửi Sửa</div>
+      <div class="sn-kv"><span class="sn-k">Tên thiết bị / LK</span><span class="sn-v text-primary" id="v_thietBi">---</span></div>
+      <div class="sn-kv">
+        <span class="sn-k">Số Serial (S/N)</span>
+        <span class="sn-v">
+          <code id="v_sn" class="fw-bold">---</code>
+          <button type="button" class="btn btn-sm btn-light border py-0 px-2 ms-1" onclick="copyVal('v_sn')"><i class="fa-regular fa-copy"></i></button>
+        </span>
+      </div>
+      <div class="sn-kv"><span class="sn-k">Triệu chứng / Lỗi</span><span class="sn-v text-danger" id="v_loi">---</span></div>
+      <div class="sn-kv"><span class="sn-k">Ngày cửa hàng gửi</span><span class="sn-v" id="v_ngayGui">---</span></div>
+      <div class="sn-kv">
+        <span class="sn-k">Mã vận đơn gửi đi</span>
+        <span class="sn-v">
+          <span id="v_maVanDonDi">Chưa có</span>
+          <button type="button" class="btn btn-sm btn-light border py-0 px-2 ms-1 d-none" id="btnCopyVdDi" onclick="copyVal('v_maVanDonDi')"><i class="fa-regular fa-copy"></i></button>
+        </span>
+      </div>
+
+      <!-- Hình lúc nhận & ảnh gửi đối tác -->
+      <div class="mt-3 pt-2 border-top">
+        <div class="small fw-bold text-secondary mb-2"><i class="fa-solid fa-images text-primary me-1"></i>Hình ảnh lúc nhận máy &amp; trước khi gửi:</div>
+        <div id="v_anhNhanWrap" class="d-flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Ảnh thùng hàng gửi đi -->
+      <div class="mt-3 pt-2 border-top d-none" id="v_boxThungDi">
+        <div class="small fw-bold text-secondary mb-2"><i class="fa-solid fa-box text-warning me-1"></i>Ảnh đóng gói / thùng hàng gửi đi:</div>
+        <div id="v_anhThungDiWrap" class="d-flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Video test lỗi -->
+      <div class="mt-3 pt-2 border-top d-none" id="v_boxVideo">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="small fw-bold text-danger"><i class="fa-solid fa-video me-1"></i>Video test lỗi từ cửa hàng:</div>
+          <a id="v_videoOpenLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-danger py-0 px-2 fw-semibold">Mở toàn màn hình</a>
+        </div>
+        <div id="v_videoPlayer" class="sn-video-box"></div>
+      </div>
+    </div>
+
+    <!-- PHẦN 2: KHU VỰC THỢ SỬA NGOÀI CẬP NHẬT (ĐỒNG BỘ TRỰC TIẾP VỀ ĐƠN CỦA CỬA HÀNG) -->
+    <div class="sn-card border-primary" style="border-width:1.5px;">
+      <div class="sn-sec-title text-success"><i class="fa-solid fa-wrench"></i> 2. Phần Dành Cho Thợ Cập Nhật (Tự Đồng Bộ Về Cửa Hàng)</div>
+
+      <div class="row g-3">
+        <!-- Ngày thợ nhận & Trạng thái -->
+        <div class="col-12 col-sm-6">
+          <label class="small fw-bold text-muted mb-1">Ngày thợ nhận được hàng</label>
+          <div class="input-group">
+            <input type="date" class="form-control fw-bold" id="f_ngayThoNhan">
+            <button type="button" class="btn btn-outline-success fw-bold" onclick="xacNhanNhanHomNay()" title="Điền ngày hôm nay">Hôm nay</button>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6">
+          <label class="small fw-bold text-muted mb-1">Trạng thái xử lý</label>
+          <select class="form-select fw-bold text-primary" id="f_trangThaiTho">
+            <option value="Chờ thợ nhận">⏳ Chờ thợ nhận hàng</option>
+            <option value="Thợ đã nhận hàng">📦 Thợ đã nhận hàng</option>
+            <option value="Đang kiểm tra / sửa">🔧 Đang kiểm tra / sửa chữa</option>
+            <option value="Đã báo giá — Chờ duyệt">💰 Đã báo giá — Chờ duyệt</option>
+            <option value="Đã sửa xong — Đang gửi về">✅ Đã sửa xong — Đang gửi về</option>
+            <option value="Không sửa được — Trả lại">❌ Không sửa được — Trả lại</option>
+          </select>
+        </div>
+
+        <!-- Giá sửa (tự cập nhật vào giá đối tác báo trên đơn của chủ tiệm!) -->
+        <div class="col-12 col-sm-6">
+          <label class="small fw-bold text-danger mb-1"><i class="fa-solid fa-dong-sign me-1"></i>Giá sửa thợ báo (VNĐ) *</label>
+          <input type="text" class="form-control form-control-lg fw-bold text-danger text-end" id="f_giaTho" inputmode="numeric" placeholder="0" oninput="formatGiaInput(this)">
+          <div class="text-muted mt-1" style="font-size:11.5px;">Nhập xong bấm Lưu sẽ tự đồng bộ giá sửa vào đơn của cửa hàng.</div>
+        </div>
+
+        <!-- Thời gian bảo hành của thợ -->
+        <div class="col-12 col-sm-6">
+          <label class="small fw-bold text-muted mb-1"><i class="fa-solid fa-shield-halved text-primary me-1"></i>Thời gian bảo hành của thợ</label>
+          <input type="text" class="form-control fw-bold" id="f_bhTho" placeholder="VD: 1 tháng / 3 tháng / 7 ngày...">
+          <div class="d-flex flex-wrap gap-1 mt-2" id="bhQuickChips">
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('Không BH')">Không BH</button>
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('7 ngày')">7 ngày</button>
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('15 ngày')">15 ngày</button>
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('1 tháng')">1 tháng</button>
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('3 tháng')">3 tháng</button>
+            <button type="button" class="sn-bh-chip" onclick="chonBHNhanh('6 tháng')">6 tháng</button>
+          </div>
+        </div>
+
+        <!-- Mã vận đơn gửi về + Ảnh thùng hàng gửi về -->
+        <div class="col-12">
+          <div class="p-3 bg-light rounded-3 border">
+            <div class="small fw-bold text-dark mb-2"><i class="fa-solid fa-truck-fast text-primary me-1"></i>Thông tin gửi hàng trả về cửa hàng</div>
+            <div class="mb-2">
+              <label class="small fw-semibold text-muted mb-1">Mã vận đơn gửi trả (GHTK / GHN / ViettelPost / Nhà xe...)</label>
+              <input type="text" class="form-control fw-bold font-monospace" id="f_maVanDonVe" placeholder="Nhập mã vận đơn hoặc tên nhà xe / SĐT tài xế...">
+            </div>
+            <div>
+              <label class="small fw-semibold text-muted mb-1 d-block">Ảnh thùng hàng / gói hàng gửi về</label>
+              <input type="file" class="d-none" id="file_thungVe" accept="image/*" multiple onchange="uploadAnhPortal(this, 'f_anhThungVe', 'wrap_anhThungVe', 'btnUpThungVe')">
+              <input type="hidden" id="f_anhThungVe">
+              <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnUpThungVe" onclick="document.getElementById('file_thungVe').click()">
+                <i class="fa-solid fa-camera me-1"></i>Chụp / Tải ảnh thùng hàng
+              </button>
+              <div id="wrap_anhThungVe" class="d-flex flex-wrap gap-2 mt-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hình ảnh dán tem trước khi giao khách -->
+        <div class="col-12">
+          <div class="p-3 rounded-3 border" style="background:#f0fdf4;border-color:#bbf7d0 !important;">
+            <div class="small fw-bold text-success mb-2"><i class="fa-solid fa-stamp me-1"></i>Hình ảnh dán tem bảo hành / test OK trước khi gửi trả</div>
+            <input type="file" class="d-none" id="file_danTem" accept="image/*" multiple onchange="uploadAnhPortal(this, 'f_anhDanTem', 'wrap_anhDanTem', 'btnUpDanTem')">
+            <input type="hidden" id="f_anhDanTem">
+            <button type="button" class="btn btn-sm btn-outline-success fw-bold" id="btnUpDanTem" onclick="document.getElementById('file_danTem').click()">
+              <i class="fa-solid fa-camera me-1"></i>Chụp / Tải ảnh dán tem &amp; test OK
+            </button>
+            <div id="wrap_anhDanTem" class="d-flex flex-wrap gap-2 mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Ghi chú kỹ thuật của thợ -->
+        <div class="col-12">
+          <label class="small fw-bold text-muted mb-1">Ghi chú kỹ thuật / Tình trạng xử lý của thợ</label>
+          <textarea class="form-control" id="f_ghiChuTho" rows="3" placeholder="VD: Đã thay IC nguồn 1.8V & 2 chip VRAM A0, chạy Furmark 30 phút mát 65°C, dán tem bảo hành 1 tháng..."></textarea>
+        </div>
+
+        <div class="col-12">
+          <button type="button" class="btn btn-primary btn-lg w-100 fw-bold shadow" id="btnLuuCapNhatTho" onclick="luuCapNhatTho()" style="border-radius:12px;">
+            <i class="fa-solid fa-cloud-arrow-up me-2"></i>LƯU &amp; CẬP NHẬT VỀ CỬA HÀNG
+          </button>
+          <div class="text-center text-muted small mt-2" id="v_capNhatLuc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal phóng to ảnh -->
+<div class="modal fade" id="modalZoom" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 py-2">
+        <span class="text-white small fw-bold">Xem ảnh</span>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-2">
+        <img id="zoomImg" src="" style="max-width:100%;max-height:82vh;border-radius:8px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzTFUQvfXRgKYcO88B5vBomdUMCXBgQfzWbfTZQwLJE36RzZbGWuyaqU9RCPExbOrX7DA/exec';
+  const params = new URLSearchParams(window.location.search);
+  const MA_SC = (params.get('ma') || '').trim();
+  const TOKEN = (params.get('tk') || '').trim();
+
+  function resolveGasUrl() {
+    const gParam = (params.get('g') || '').trim();
+    if (gParam) {
+      try {
+        const decoded = atob(gParam.replace(/-/g, '+').replace(/_/g, '/'));
+        if (decoded.startsWith('https://script.google.com/')) return decoded;
+      } catch (_e) {}
+      if (gParam.startsWith('https://script.google.com/')) return gParam;
+    }
+    try {
+      const savedMob = JSON.parse(localStorage.getItem('qlmt_mobile_config_v2') || '{}');
+      if (savedMob && savedMob.gasUrl) return savedMob.gasUrl;
+      const saved = JSON.parse(localStorage.getItem('qlmt_desktop_config_v1') || '{}');
+      if (saved && saved.gasUrl) return saved.gasUrl;
+    } catch (_e) {}
+    return DEFAULT_GAS_URL;
+  }
+
+  const GAS_URL = resolveGasUrl();
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toast(msg, type) {
+    const wrap = document.getElementById('sn_toastWrap');
+    const el = document.createElement('div');
+    el.className = 'sn-toast ' + (type || 'ok');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  async function callGasPortal(fn, args) {
+    const resp = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn, args }),
+      redirect: 'follow'
+    });
+    const txt = await resp.text();
+    const json = JSON.parse(txt);
+    if (json && json.__gas_error) throw new Error(json.error || 'Lỗi máy chủ');
+    return (json && json.__gas_ok) ? json.result : json;
+  }
+
+  function formatGiaInput(el) {
+    const digits = String(el.value || '').replace(/\D/g, '');
+    el.value = digits ? new Intl.NumberFormat('vi-VN').format(Number(digits)) : '';
+  }
+
+  function parseGiaInput(val) {
+    return Number(String(val || '').replace(/\D/g, '')) || 0;
+  }
+
+  function copyVal(elId) {
+    const txt = (document.getElementById(elId).textContent || '').trim();
+    if (!txt || txt === '---') return;
+    navigator.clipboard.writeText(txt).then(() => toast('Đã sao chép: ' + txt, 'ok'));
+  }
+
+  function zoomImg(url) {
+    document.getElementById('zoomImg').src = url;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalZoom')).show();
+  }
+
+  function renderReadOnlyImages(rawStr, wrapId) {
+    const urls = String(rawStr || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    const wrap = document.getElementById(wrapId);
+    if (!urls.length) {
+      wrap.innerHTML = '<span class="small text-muted fst-italic">Chưa có hình ảnh</span>';
+      return false;
+    }
+    wrap.innerHTML = urls.map(u => `<img src="${esc(u)}" class="sn-thumb" onclick="zoomImg('${esc(u)}')" alt="Ảnh">`).join('');
+    return true;
+  }
+
+  function renderEditableImages(hiddenId, wrapId) {
+    const urls = String(document.getElementById(hiddenId).value || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    const wrap = document.getElementById(wrapId);
+    if (!urls.length) {
+      wrap.innerHTML = '<span class="small text-muted fst-italic">Chưa tải ảnh nào</span>';
+      return;
+    }
+    wrap.innerHTML = urls.map((u, idx) => `
+      <div class="sn-thumb-box">
+        <img src="${esc(u)}" class="sn-thumb" onclick="zoomImg('${esc(u)}')" alt="Ảnh">
+        <button type="button" class="sn-thumb-del" onclick="xoaAnhPortal('${hiddenId}','${wrapId}',${idx})">&times;</button>
+      </div>
+    `).join('');
+  }
+
+  function xoaAnhPortal(hiddenId, wrapId, idx) {
+    const urls = String(document.getElementById(hiddenId).value || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+    urls.splice(idx, 1);
+    document.getElementById(hiddenId).value = urls.join(' ');
+    renderEditableImages(hiddenId, wrapId);
+  }
+
+  function renderVideoPlayer(rawUrl) {
+    const u = String(rawUrl || '').trim();
+    if (!u) return;
+    document.getElementById('v_boxVideo').classList.remove('d-none');
+    document.getElementById('v_videoOpenLink').href = u;
+    const player = document.getElementById('v_videoPlayer');
+
+    const mDrive = u.match(/drive\.google\.com\/file\/d\/([^/]+)/i) || u.match(/[?&]id=([^&]+)/i);
+    const mYt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i);
+    if (mDrive) {
+      player.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(mDrive[1])}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    } else if (mYt) {
+      player.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(mYt[1])}" allowfullscreen></iframe>`;
+    } else if (/\.(mp4|webm|mov)(\?|$)/i.test(u)) {
+      player.innerHTML = `<video src="${esc(u)}" controls playsinline></video>`;
+    } else {
+      player.innerHTML = `<div class="p-4 text-center text-white"><i class="fa-solid fa-play-circle fs-1 mb-2 d-block"></i><a href="${esc(u)}" target="_blank" rel="noopener" class="btn btn-danger fw-bold">Bấm xem Video test lỗi</a></div>`;
+    }
+  }
+
+  function chonBHNhanh(val) {
+    document.getElementById('f_bhTho').value = val;
+    document.querySelectorAll('#bhQuickChips .sn-bh-chip').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === val);
+    });
+  }
+
+  function xacNhanNhanHomNay() {
+    const d = new Date();
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    document.getElementById('f_ngayThoNhan').value = iso;
+    const st = document.getElementById('f_trangThaiTho');
+    if (st.value === 'Chờ thợ nhận') st.value = 'Thợ đã nhận hàng';
+    toast('Đã chọn ngày nhận hôm nay — nhớ bấm Lưu cập nhật ở dưới cùng!', 'ok');
+  }
+
+  function nenAnhThanhBase64(file, maxEdge = 1350, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxEdge || h > maxEdge) {
+            const r = Math.min(maxEdge / w, maxEdge / h);
+            w = Math.round(w * r); h = Math.round(h * r);
+          }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadAnhPortal(input, hiddenId, wrapId, btnId) {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    const btn = document.getElementById(btnId);
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải ảnh...';
+    let okCount = 0;
+    for (const f of files) {
+      try {
+        const b64 = await nenAnhThanhBase64(f);
+        const res = await callGasPortal('uploadMediaSuaNgoaiPortal', [MA_SC, TOKEN, b64, f.name, 'image/jpeg']);
+        if (res && res.success && res.url) {
+          const cur = document.getElementById(hiddenId).value.trim();
+          document.getElementById(hiddenId).value = cur ? (cur + ' ' + res.url) : res.url;
+          okCount++;
+        } else {
+          toast((res && res.error) || 'Không tải được ảnh', 'err');
+        }
+      } catch (e) {
+        toast('Lỗi tải ảnh: ' + e.message, 'err');
+      }
+    }
+    renderEditableImages(hiddenId, wrapId);
+    if (okCount > 0) toast(`Đã tải lên ${okCount} ảnh thành công! Nhớ bấm Lưu cập nhật.`, 'ok');
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+    input.value = '';
+  }
+
+  async function luuCapNhatTho() {
+    const btn = document.getElementById('btnLuuCapNhatTho');
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang đồng bộ về cửa hàng...';
+
+    const payload = {
+      maSC: MA_SC,
+      token: TOKEN,
+      ngayThoNhan: document.getElementById('f_ngayThoNhan').value,
+      trangThaiTho: document.getElementById('f_trangThaiTho').value,
+      giaThoBao: parseGiaInput(document.getElementById('f_giaTho').value),
+      thoiGianBHTho: document.getElementById('f_bhTho').value.trim(),
+      maVanDonGuiVe: document.getElementById('f_maVanDonVe').value.trim(),
+      anhThungGuiVe: document.getElementById('f_anhThungVe').value.trim(),
+      anhDanTem: document.getElementById('f_anhDanTem').value.trim(),
+      ghiChuTho: document.getElementById('f_ghiChuTho').value.trim()
+    };
+
+    try {
+      const res = await callGasPortal('thoCapNhatDonSuaNgoai', [payload]);
+      if (res && res.success) {
+        toast(res.message || 'Đã cập nhật về cửa hàng thành công!', 'ok');
+        if (res.data && res.data.capNhatLuc) {
+          document.getElementById('v_capNhatLuc').textContent = 'Cập nhật gần nhất: ' + res.data.capNhatLuc;
+        }
+      } else {
+        toast((res && res.error) || 'Không lưu được!', 'err');
+      }
+    } catch (e) {
+      toast('Lỗi kết nối: ' + e.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
+  }
+
+  async function khoiChay() {
+    if (!MA_SC || !TOKEN) {
+      document.getElementById('snLoading').classList.add('d-none');
+      document.getElementById('snError').classList.remove('d-none');
+      document.getElementById('snErrorText').textContent = 'Đường link bị thiếu mã phiếu hoặc mã bảo mật. Vui lòng liên hệ cửa hàng để gửi lại link!';
+      return;
+    }
+    try {
+      const res = await callGasPortal('xemDonSuaNgoaiPortal', [MA_SC, TOKEN]);
+      document.getElementById('snLoading').classList.add('d-none');
+      if (!res || !res.success) {
+        document.getElementById('snError').classList.remove('d-none');
+        document.getElementById('snErrorText').textContent = (res && res.error) || 'Không tìm thấy phiếu!';
+        return;
+      }
+
+      const shop = res.shop || {};
+      const tk = res.ticket || {};
+      const pt = res.portal || {};
+
+      document.title = `Sửa ngoài ${tk.maSC} — ${shop.tenCuaHang || 'Đối tác'}`;
+      document.getElementById('shopName').textContent = shop.tenCuaHang || 'Phiếu Gửi Sửa Ngoài';
+      document.getElementById('shopHotline').textContent = (shop.sdt ? ('Hotline: ' + shop.sdt) : '') + (pt.doiTac ? (' • Đối tác: ' + pt.doiTac) : '');
+      if (shop.logo) {
+        document.getElementById('shopLogoWrap').innerHTML = `<img src="${esc(shop.logo)}" style="width:100%;height:100%;object-fit:cover;background:#fff;">`;
+      }
+      document.getElementById('badgeMaSC').textContent = tk.maSC;
+
+      document.getElementById('v_thietBi').textContent = tk.thietBi || '---';
+      document.getElementById('v_sn').textContent = tk.sn || 'Không ghi S/N';
+      document.getElementById('v_loi').textContent = tk.loi || '---';
+      document.getElementById('v_ngayGui').textContent = pt.ngayGui ? pt.ngayGui.split('-').reverse().join('/') : (tk.ngayNhanCuaHang || '---');
+      if (pt.maVanDonGuiDi) {
+        document.getElementById('v_maVanDonDi').textContent = pt.maVanDonGuiDi;
+        document.getElementById('btnCopyVdDi').classList.remove('d-none');
+      }
+
+      const allAnhGui = [tk.hinhAnhNhan, tk.hinhAnhSuaNgoai].filter(Boolean).join(' ');
+      renderReadOnlyImages(allAnhGui, 'v_anhNhanWrap');
+      if (pt.anhThungGuiDi) {
+        document.getElementById('v_boxThungDi').classList.remove('d-none');
+        renderReadOnlyImages(pt.anhThungGuiDi, 'v_anhThungDiWrap');
+      }
+      if (pt.videoTest) renderVideoPlayer(pt.videoTest);
+
+      // Điền sẵn dữ liệu thợ đã nhập trước đó (nếu có)
+      document.getElementById('f_ngayThoNhan').value = pt.ngayThoNhan || '';
+      document.getElementById('f_trangThaiTho').value = pt.trangThaiTho || 'Chờ thợ nhận';
+      const giaInit = pt.giaThoBao || tk.giaDoiTac || 0;
+      document.getElementById('f_giaTho').value = giaInit > 0 ? new Intl.NumberFormat('vi-VN').format(giaInit) : '';
+      document.getElementById('f_bhTho').value = pt.thoiGianBHTho || '';
+      if (pt.thoiGianBHTho) chonBHNhanh(pt.thoiGianBHTho);
+      document.getElementById('f_maVanDonVe').value = pt.maVanDonGuiVe || '';
+      document.getElementById('f_anhThungVe').value = pt.anhThungGuiVe || '';
+      renderEditableImages('f_anhThungVe', 'wrap_anhThungVe');
+      document.getElementById('f_anhDanTem').value = pt.anhDanTem || '';
+      renderEditableImages('f_anhDanTem', 'wrap_anhDanTem');
+      document.getElementById('f_ghiChuTho').value = pt.ghiChuTho || '';
+      if (pt.capNhatLuc) document.getElementById('v_capNhatLuc').textContent = 'Cập nhật gần nhất: ' + pt.capNhatLuc;
+
+      document.getElementById('snMain').classList.remove('d-none');
+    } catch (e) {
+      document.getElementById('snLoading').classList.add('d-none');
+      document.getElementById('snError').classList.remove('d-none');
+      document.getElementById('snErrorText').textContent = 'Lỗi kết nối máy chủ: ' + e.message;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', khoiChay);
+</script>
+</body>
+</html>
