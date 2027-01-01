@@ -163,11 +163,11 @@
         </button>
       </div>
       <div class="sn-filter-bar" id="pd_filterBar">
-        <button type="button" class="sn-filter-pill active" data-pd-filter="all" onclick="chonLocDoiTac('all', this)">Tất cả</button>
-        <button type="button" class="sn-filter-pill" data-pd-filter="unpaid" onclick="chonLocDoiTac('unpaid', this)">🔴 Còn thiếu tiền</button>
-        <button type="button" class="sn-filter-pill" data-pd-filter="pending" onclick="chonLocDoiTac('pending', this)">⏳ Chờ nhận</button>
-        <button type="button" class="sn-filter-pill" data-pd-filter="working" onclick="chonLocDoiTac('working', this)">🔧 Đang xử lý</button>
-        <button type="button" class="sn-filter-pill" data-pd-filter="done" onclick="chonLocDoiTac('done', this)">✅ Đã hoàn thành</button>
+        <button type="button" class="sn-filter-pill active" data-pd-filter="all" onclick="chonLocDoiTac('all', this)">Tất cả <span id="pd_cnt_all"></span></button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="unpaid" onclick="chonLocDoiTac('unpaid', this)">🔴 Chưa TT / Chưa báo giá <span id="pd_cnt_unpaid"></span></button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="pending" onclick="chonLocDoiTac('pending', this)">⏳ Chờ nhận <span id="pd_cnt_pending"></span></button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="working" onclick="chonLocDoiTac('working', this)">🔧 Đang xử lý <span id="pd_cnt_working"></span></button>
+        <button type="button" class="sn-filter-pill" data-pd-filter="done" onclick="chonLocDoiTac('done', this)">✅ Đã hoàn thành <span id="pd_cnt_done"></span></button>
       </div>
     </div>
 
@@ -662,37 +662,55 @@
     return new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + '₫';
   }
 
+  function phanLoaiTrangThaiItem(x) {
+    const tk = x.ticket || {};
+    const pt = x.portal || {};
+    const stL = String(pt.trangThaiTho || 'chờ thợ nhận').toLowerCase();
+    const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
+    const isPaid = pt.trangThaiTTTho === 'Đã trả đủ' || (gia > 0 && Number(pt.daTraTienTho) >= gia);
+    const daTra = isPaid ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
+    const conNo = Math.max(0, gia - daTra);
+    const isDone = isPaid || stL.includes('hoàn thành') || stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
+    const isPending = !isDone && stL.includes('chờ thợ nhận');
+    const isWorking = !isDone && !isPending;
+    const isUnpaidOrOpen = !isPaid && !stL.includes('không sửa');
+    return { gia, isPaid, daTra, conNo, isDone, isPending, isWorking, isUnpaidOrOpen };
+  }
+
   function renderPartnerList() {
     const kw = (document.getElementById('pd_search').value || '').trim().toLowerCase();
     let tongTien = 0, tongDaTra = 0, tongConNo = 0;
+    let cUnpaid = 0, cPending = 0, cWorking = 0, cDone = 0;
     PARTNER_ITEMS.forEach(x => {
-      const pt = x.portal || {};
-      const gia = Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
-      const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
-      tongTien += gia;
-      tongDaTra += daTra;
-      tongConNo += Math.max(0, gia - daTra);
+      const m = phanLoaiTrangThaiItem(x);
+      tongTien += m.gia;
+      tongDaTra += m.daTra;
+      tongConNo += m.conNo;
+      if (m.isUnpaidOrOpen) cUnpaid++;
+      if (m.isPending) cPending++;
+      if (m.isWorking) cWorking++;
+      if (m.isDone) cDone++;
     });
     document.getElementById('pd_tongMay').textContent = PARTNER_ITEMS.length;
     document.getElementById('pd_tongTien').textContent = fmtVND(tongTien);
     document.getElementById('pd_daTra').textContent = fmtVND(tongDaTra);
     document.getElementById('pd_conNo').textContent = fmtVND(tongConNo);
+    const setC = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n > 0 ? `(${n})` : ''; };
+    setC('pd_cnt_all', PARTNER_ITEMS.length);
+    setC('pd_cnt_unpaid', cUnpaid);
+    setC('pd_cnt_pending', cPending);
+    setC('pd_cnt_working', cWorking);
+    setC('pd_cnt_done', cDone);
 
     const filtered = PARTNER_ITEMS.filter(x => {
       const tk = x.ticket || {};
       const pt = x.portal || {};
-      const stL = String(pt.trangThaiTho || 'chờ thợ nhận').toLowerCase();
-      const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
-      const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
-      const conThieu = Math.max(0, gia - daTra);
-      const isPaid = pt.trangThaiTTTho === 'Đã trả đủ' || (gia > 0 && daTra >= gia);
-      const isDone = isPaid || stL.includes('hoàn thành') || stL.includes('đã sửa xong') || stL.includes('gửi về') || stL.includes('không sửa');
-      const isPending = stL.includes('chờ thợ nhận') && !isPaid;
+      const m = phanLoaiTrangThaiItem(x);
 
-      if (PARTNER_FILTER === 'unpaid' && !(conThieu > 0 || (!isPaid && !stL.includes('không sửa')))) return false;
-      if (PARTNER_FILTER === 'pending' && !isPending) return false;
-      if (PARTNER_FILTER === 'working' && (isPending || isDone)) return false;
-      if (PARTNER_FILTER === 'done' && !isDone) return false;
+      if (PARTNER_FILTER === 'unpaid' && !m.isUnpaidOrOpen) return false;
+      if (PARTNER_FILTER === 'pending' && !m.isPending) return false;
+      if (PARTNER_FILTER === 'working' && !m.isWorking) return false;
+      if (PARTNER_FILTER === 'done' && !m.isDone) return false;
       if (kw) {
         const hay = [tk.maSC, tk.thietBi, tk.sn, tk.loi, pt.maVanDonGuiDi, pt.maVanDonGuiVe, pt.ghiChuTho, pt.ngayGui].join(' ').toLowerCase();
         if (!hay.includes(kw)) return false;
@@ -709,44 +727,50 @@
     // Gom theo KIỆN NGÀY GỬI (VD: Kiện ngày 02/01/2027 — 3 cây)
     const groups = {};
     filtered.forEach(x => {
-      const tk = x.ticket || {};
       const pt = x.portal || {};
       const key = pt.ngayGui || 'Chưa rõ ngày';
       if (!groups[key]) groups[key] = [];
       groups[key].push(x);
     });
 
-    const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+    // ƯU TIÊN KIỆN CÓ MÁY CHƯA XONG / CHƯA TT LÊN ĐẦU TIÊN, SAU ĐÓ MỚI SẮP THEO NGÀY MỚI NHẤT!
+    const sortedDates = Object.keys(groups).sort((a, b) => {
+      const openA = groups[a].some(it => !phanLoaiTrangThaiItem(it).isPaid) ? 0 : 1;
+      const openB = groups[b].some(it => !phanLoaiTrangThaiItem(it).isPaid) ? 0 : 1;
+      if (openA !== openB) return openA - openB;
+      return b.localeCompare(a);
+    });
     wrap.innerHTML = sortedDates.map(dateKey => {
-      const list = groups[dateKey];
+      const list = groups[dateKey].slice().sort((a, b) => {
+        const openA = phanLoaiTrangThaiItem(a).isPaid ? 1 : 0;
+        const openB = phanLoaiTrangThaiItem(b).isPaid ? 1 : 0;
+        if (openA !== openB) return openA - openB;
+        const nA = parseInt(String((a.ticket && a.ticket.maSC) || '').replace(/\D/g, ''), 10) || 0;
+        const nB = parseInt(String((b.ticket && b.ticket.maSC) || '').replace(/\D/g, ''), 10) || 0;
+        return nB - nA;
+      });
       const dateVN = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey.split('-').reverse().join('/') : dateKey;
-      let kTong = 0, kDaTra = 0, kConNo = 0, kSoCayNo = 0;
+      let kTong = 0, kDaTra = 0, kConNo = 0, kSoCayChuaXong = 0;
       list.forEach(x => {
-        const pt = x.portal || {};
-        const gia = Number(pt.giaThoBao || (x.ticket && x.ticket.giaDoiTac) || 0);
-        const daTra = pt.trangThaiTTTho === 'Đã trả đủ' ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
-        const no = Math.max(0, gia - daTra);
-        kTong += gia;
-        kDaTra += daTra;
-        kConNo += no;
-        if (no > 0 || (pt.trangThaiTTTho !== 'Đã trả đủ' && gia === 0)) kSoCayNo++;
+        const m = phanLoaiTrangThaiItem(x);
+        kTong += m.gia;
+        kDaTra += m.daTra;
+        kConNo += m.conNo;
+        if (!m.isPaid) kSoCayChuaXong++;
       });
 
       const itemsHtml = list.map(x => {
         const tk = x.ticket || {};
         const pt = x.portal || {};
-        const gia = Number(pt.giaThoBao || tk.giaDoiTac || 0);
-        const isPaid = pt.trangThaiTTTho === 'Đã trả đủ' || (gia > 0 && Number(pt.daTraTienTho) >= gia);
-        const daTra = isPaid ? gia : Math.min(gia, Number(pt.daTraTienTho) || 0);
-        const conNo = Math.max(0, gia - daTra);
-        const payBadge = isPaid
+        const m = phanLoaiTrangThaiItem(x);
+        const payBadge = m.isPaid
           ? `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-circle-check me-1"></i>Đã TT${pt.ngayTraTienTho ? (' ' + esc(pt.ngayTraTienTho)) : ''}</span>`
-          : (daTra > 0
-            ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Đã trả ${fmtVND(daTra)} • Thiếu ${fmtVND(conNo)}</span>`
-            : `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Chưa TT</span>`);
+          : (m.daTra > 0
+            ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Đã trả ${fmtVND(m.daTra)} • Thiếu ${fmtVND(m.conNo)}</span>`
+            : `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">${m.gia > 0 ? 'Chưa TT' : 'Mới gửi / Chưa báo giá'}</span>`);
 
         return `
-          <div class="sn-ticket-item ${isPaid ? 'is-done' : ''}" onclick="moChiTietTuDanhSach('${esc(tk.maSC)}')">
+          <div class="sn-ticket-item ${m.isPaid ? 'is-done' : ''}" onclick="moChiTietTuDanhSach('${esc(tk.maSC)}')">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
               <div class="d-flex flex-wrap gap-1 align-items-center">
                 <span class="badge bg-light text-primary border fw-bold">${esc(tk.maSC)}</span>
@@ -764,7 +788,7 @@
                 ${pt.maVanDonGuiVe ? ` • Ship về: <strong class="font-monospace text-primary">${esc(pt.maVanDonGuiVe)}</strong>` : ''}
               </div>
               <div class="text-end">
-                <strong class="${gia > 0 ? 'text-danger' : 'text-muted'}">${gia > 0 ? fmtVND(gia) : 'Chưa báo giá'}</strong>
+                <strong class="${m.gia > 0 ? 'text-danger' : 'text-warning'}">${m.gia > 0 ? fmtVND(m.gia) : 'Chưa báo giá'}</strong>
                 ${pt.thoiGianBHTho ? ` <span class="badge bg-info-subtle text-info-emphasis border">BH ${esc(pt.thoiGianBHTho)}</span>` : ''}
               </div>
             </div>
@@ -772,16 +796,16 @@
       }).join('');
 
       return `
-        <div class="sn-batch-card">
-          <div class="sn-batch-head">
+        <div class="sn-batch-card" style="${kSoCayChuaXong > 0 ? 'border-color:#fca5a5;' : ''}">
+          <div class="sn-batch-head" style="${kSoCayChuaXong > 0 ? 'background:linear-gradient(135deg,#fff1f2 0%,#eef2ff 100%);' : ''}">
             <div>
-              <span class="fw-bold text-primary"><i class="fa-solid fa-boxes-stacked me-1"></i>Kiện ngày ${esc(dateVN)}</span>
-              <span class="badge bg-primary ms-1">${list.length} cây</span>
+              <span class="fw-bold ${kSoCayChuaXong > 0 ? 'text-danger' : 'text-primary'}"><i class="fa-solid fa-boxes-stacked me-1"></i>Kiện ngày ${esc(dateVN)}</span>
+              <span class="badge ${kSoCayChuaXong > 0 ? 'bg-danger' : 'bg-primary'} ms-1">${list.length} cây</span>
             </div>
             <div class="small fw-bold text-end">
               <span class="text-dark">Tổng: ${fmtVND(kTong)}</span>
               <span class="text-success ms-2">Đã TT: ${fmtVND(kDaTra)}</span>
-              ${kConNo > 0 ? `<span class="text-danger ms-2">Thiếu: ${fmtVND(kConNo)}</span>` : `<span class="badge bg-success ms-2">Xong kiện</span>`}
+              ${kConNo > 0 ? `<span class="text-danger ms-2">Thiếu: ${fmtVND(kConNo)}</span>` : (kSoCayChuaXong > 0 ? `<span class="badge bg-warning text-dark ms-2">Còn ${kSoCayChuaXong} cây đang xử lý</span>` : `<span class="badge bg-success ms-2">Xong kiện</span>`)}
             </div>
           </div>
           <div class="sn-batch-body">${itemsHtml}</div>

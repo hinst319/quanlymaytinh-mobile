@@ -274,6 +274,7 @@
   .trangthai-nhan { background: #475569; color: #fff; }
   .trangthai-kiemtra { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
   .trangthai-dangsua { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+  .trangthai-suangoai { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; }
   .trangthai-xong { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
   .trangthai-baohanh { background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important; color: #fff !important; }
   .trangthai-datra-datt { background: #047857; color: #fff; }
@@ -994,6 +995,7 @@
                     <option value="Đang kiểm tra">Đang kiểm tra / Báo giá</option>
                     <option value="Chờ linh kiện">Chờ linh kiện</option>
                     <option value="Đang sửa">Đang sửa</option>
+                    <option value="Đang gửi sửa ngoài">Đang gửi sửa ngoài</option>
                     <option value="Đang bảo hành">Đang bảo hành</option>
                     <option value="Đã xong">Đã xong (Chờ giao)</option>
                     <option value="Đã trả / Chưa TT">Đã trả khách / Chưa TT (Nợ)</option>
@@ -1381,6 +1383,7 @@ function khopTuKhoa(vanBan, tuKhoa) {
 
   function statusClass(tt) {
     const low = safeStr(tt).toLowerCase();
+    if (low.includes('sửa ngoài')) return 'trangthai-suangoai';
     if (low.includes('bảo hành')) return 'trangthai-baohanh';
     if (low.includes('kiểm tra') || low.includes('chờ')) return 'trangthai-kiemtra';
     if (low.includes('đang sửa')) return 'trangthai-dangsua';
@@ -1738,19 +1741,26 @@ function khopTuKhoa(vanBan, tuKhoa) {
     const p = state.portalMap[ma.toUpperCase()] || null;
     const doiTac = safeStr(sc[27]) || (p && p.doiTac) || 'Chưa chọn thợ';
     const giaTho = Math.max(Number(sc[28]) || 0, p ? (Number(p.giaThoBao) || 0) : 0);
-    const isPaidFlag = p && p.trangThaiTTTho === 'Đã trả đủ';
-    const daTra = isPaidFlag ? giaTho : Math.min(giaTho, p ? (Number(p.daTraTienTho) || 0) : 0);
+    const ttSCLow = safeStr(sc[5]).toLowerCase();
+    const isShopOpen = !ttSCLow.includes('đã trả') && !ttSCLow.includes('hủy');
+    const biChotSoNham = isShopOpen && p && safeStr(p.trangThaiTho).toLowerCase().includes('chốt sổ');
+    const isPaidFlag = !biChotSoNham && p && p.trangThaiTTTho === 'Đã trả đủ';
+    const daTra = isPaidFlag ? giaTho : (biChotSoNham ? 0 : Math.min(giaTho, p ? (Number(p.daTraTienTho) || 0) : 0));
     const conNo = Math.max(0, giaTho - daTra);
     const isPaid = isPaidFlag || (giaTho > 0 && daTra >= giaTho);
-    const ngayGuiIso = (p && p.ngayGui) || parseNgay(sc[6]).ymd || 'Chưa rõ ngày';
+    const ngayGocSC = parseNgay(sc[6]).ymd;
+    let ngayGuiIso = (p && p.ngayGui) || ngayGocSC || 'Chưa rõ ngày';
+    if (p && ngayGuiIso === '2027-01-01' && ngayGocSC && ngayGocSC < '2027-01-01' && safeStr(p.ngayTraTienTho).includes('Chốt sổ')) {
+      ngayGuiIso = ngayGocSC;
+    }
     const ngayGuiMs = parseNgay(ngayGuiIso).ms;
     return {
       sc, ma, p, doiTac, giaTho, daTra, conNo, isPaid, ngayGuiIso, ngayGuiMs,
-      trangThaiTho: (p && p.trangThaiTho) || 'Chờ thợ nhận',
+      trangThaiTho: biChotSoNham ? 'Chờ thợ nhận' : ((p && p.trangThaiTho) || 'Chờ thợ nhận'),
       thoiGianBHTho: (p && p.thoiGianBHTho) || '',
       maVanDonGuiDi: (p && p.maVanDonGuiDi) || '',
       maVanDonGuiVe: (p && p.maVanDonGuiVe) || '',
-      ngayTraTienTho: (p && p.ngayTraTienTho) || ''
+      ngayTraTienTho: biChotSoNham ? '' : ((p && p.ngayTraTienTho) || '')
     };
   }
 
@@ -1865,7 +1875,12 @@ function khopTuKhoa(vanBan, tuKhoa) {
       if (!groups[k]) groups[k] = [];
       groups[k].push(item);
     });
-    const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+    const sortedDates = Object.keys(groups).sort((a, b) => {
+      const openA = groups[a].some(it => !it.isPaid) ? 0 : 1;
+      const openB = groups[b].some(it => !it.isPaid) ? 0 : 1;
+      if (openA !== openB) return openA - openB;
+      return b.localeCompare(a);
+    });
     const isKT = state.vaiTro === 'Kỹ thuật';
 
     listWrap.innerHTML = sortedDates.map(dateKey => {
@@ -2203,6 +2218,7 @@ function khopTuKhoa(vanBan, tuKhoa) {
       ['Đang kiểm tra', 'trangthai-kiemtra', 'Đang kiểm tra / Báo giá'],
       ['Chờ linh kiện', 'trangthai-kiemtra', 'Chờ linh kiện'],
       ['Đang sửa', 'trangthai-dangsua', 'Đang sửa'],
+      ['Đang gửi sửa ngoài', 'trangthai-suangoai', 'Đang gửi sửa ngoài'],
       ['Đang bảo hành', 'trangthai-baohanh', 'Đang bảo hành'],
       ['Đã xong', 'trangthai-xong', 'Đã xong (Chờ giao)']
     ];
@@ -2721,6 +2737,13 @@ function xoaLKSuaChua(maItem) {
       oNV.disabled = true;
       oCong.readOnly = true;
       oCong.classList.add('bg-light');
+      const curTT = $('sc_trangThai').value;
+      if (curTT === 'Nhận máy' || curTT === 'Đang kiểm tra') {
+        $('sc_trangThai').value = 'Đang gửi sửa ngoài';
+      }
+      if ($('sc_snNgayGui') && !$('sc_snNgayGui').value) {
+        $('sc_snNgayGui').value = parseNgay($('sc_ngayNhan').value).ymd || new Date().toISOString().slice(0, 10);
+      }
     } else {
       lbl.textContent = 'Tiền Công Sửa';
       oNV.disabled = (state.vaiTro === 'Kỹ thuật');
@@ -3528,14 +3551,20 @@ $('sc_khungGoiYKH').style.display = 'none';
   }
 
   function thuThapPayloadPortalShop() {
+    const ttCur = safeStr($('sc_trangThai') && $('sc_trangThai').value).toLowerCase();
+    const isShopOpen = !ttCur.includes('đã trả') && !ttCur.includes('hủy');
+    const ngayGuiVal = ($('sc_snNgayGui') && safeStr($('sc_snNgayGui').value))
+      || parseNgay($('sc_ngayNhan') && $('sc_ngayNhan').value).ymd
+      || new Date().toISOString().slice(0, 10);
     return {
       doiTac: $('sc_doiTacSuaNgoai') ? safeStr($('sc_doiTacSuaNgoai').value) : '',
-      ngayGui: $('sc_snNgayGui') ? safeStr($('sc_snNgayGui').value) : '',
+      ngayGui: ngayGuiVal,
       ngayThoNhan: $('sc_snNgayThoNhan') ? safeStr($('sc_snNgayThoNhan').value) : '',
       videoTest: $('sc_snVideoTest') ? safeStr($('sc_snVideoTest').value) : '',
       maVanDonGuiDi: $('sc_snMaVanDonDi') ? safeStr($('sc_snMaVanDonDi').value) : '',
       anhThungGuiDi: $('sc_snAnhThungDi') ? safeStr($('sc_snAnhThungDi').value) : '',
-      giaThoBao: $('sc_giaDoiTac') ? parseTienInput($('sc_giaDoiTac').value) : 0
+      giaThoBao: $('sc_giaDoiTac') ? parseTienInput($('sc_giaDoiTac').value) : 0,
+      reopenIfOpen: isShopOpen
     };
   }
 
