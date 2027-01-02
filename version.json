@@ -1,8 +1,96 @@
 {
-  "version": "3.3.4",
-  "releaseDate": "2027-01-01",
-  "notes": "v3.3.4: Làm mờ các kiện hàng sửa ngoài đã thanh toán xong trên cả SuaChua & trang Cổng Thợ (di chuột vào sáng rõ lại để xem) + thêm phân trang theo kiện (5/10/20/Tất cả kiện mỗi trang) cho trang Cổng Thợ!",
+  "version": "3.4.0",
+  "releaseDate": "2027-01-02",
+  "notes": "v3.4.0: Nâng cấp hệ thống Tự Động Cập Nhật Siêu Tốc (OTA Hot-Update) cho Windows! Từ bản này trở đi chỉ cần bấm 'Cập Nhật Tự Động Ngay' trong App là tự tải, tự cài trong 3-5 giây và tự tắt mở lại lên bản mới — KHÔNG CẦN lên GitHub tải hay cài lại .exe thủ công nữa!",
   "downloadUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest",
-  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.3.4.exe",
+  "directExeUrl": "https://github.com/hinst319/quanlymaytinh-mobile/releases/latest/download/QuanLyMayTinh-Setup-3.4.0.exe",
+  "otaBaseUrl": "https://hinst319.github.io/quanlymaytinh-mobile/",
+  "otaFiles": [
+    {
+      "remote": "index.html",
+      "local": "shell.html"
+    },
+    {
+      "remote": "bridge.js",
+      "local": "bridge.js"
+    },
+    {
+      "remote": "web-api.js",
+      "local": "web-api.js"
+    },
+    {
+      "remote": "gemini-engine.js",
+      "local": "gemini-engine.js"
+    },
+    {
+      "remote": "ThoSuaNgoai.html",
+      "local": "ThoSuaNgoai.html"
+    },
+    {
+      "remote": "pages/BanLe.html",
+      "local": "pages/BanLe.html"
+    },
+    {
+      "remote": "pages/BaoHanh.html",
+      "local": "pages/BaoHanh.html"
+    },
+    {
+      "remote": "pages/CaiDat.html",
+      "local": "pages/CaiDat.html"
+    },
+    {
+      "remote": "pages/CongNoSG.html",
+      "local": "pages/CongNoSG.html"
+    },
+    {
+      "remote": "pages/Dashboard.html",
+      "local": "pages/Dashboard.html"
+    },
+    {
+      "remote": "pages/KhachHang.html",
+      "local": "pages/KhachHang.html"
+    },
+    {
+      "remote": "pages/LichSuKho.html",
+      "local": "pages/LichSuKho.html"
+    },
+    {
+      "remote": "pages/NhaCungCap.html",
+      "local": "pages/NhaCungCap.html"
+    },
+    {
+      "remote": "pages/NhanVien.html",
+      "local": "pages/NhanVien.html"
+    },
+    {
+      "remote": "pages/NhapHang.html",
+      "local": "pages/NhapHang.html"
+    },
+    {
+      "remote": "pages/QuanLyIC.html",
+      "local": "pages/QuanLyIC.html"
+    },
+    {
+      "remote": "pages/QuanLySanPham.html",
+      "local": "pages/QuanLySanPham.html"
+    },
+    {
+      "remote": "pages/SuaChua.html",
+      "local": "pages/SuaChua.html"
+    },
+    {
+      "remote": "pages/ThuChi.html",
+      "local": "pages/ThuChi.html"
+    },
+    {
+      "remote": "pages/TraCuu.html",
+      "local": "pages/TraCuu.html"
+    },
+    {
+      "remote": "pages/TroLyAI.html",
+      "local": "pages/TroLyAI.html"
+    }
+  ],
+  "requireFullExe": false,
   "mandatory": false
 }

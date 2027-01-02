@@ -875,7 +875,7 @@
       <div class="mt-auto pt-3">
         <div class="license-pill" id="sidebarUpdatePill" onclick="kiemTraCapNhatApp(false)" title="Kiểm tra phiên bản mới">
           <i class="fa-solid fa-cloud-arrow-down text-primary"></i>
-          <span class="text-truncate" id="sidebarVersionText">Phiên bản v3.3.4</span>
+          <span class="text-truncate" id="sidebarVersionText">Phiên bản v3.4.0</span>
           <span class="badge bg-success rounded-pill ms-auto d-none" id="sidebarUpdateNewBadge">Mới!</span>
         </div>
         <div class="license-pill" id="sidebarLicenseBadge" onclick="moModalCauHinh('license')" title="Xem thông tin bản quyền & nhượng quyền">
@@ -1238,8 +1238,12 @@
         const btnInstall = document.getElementById('btnTaiVaCaiDat');
         const btnOpenWeb = document.getElementById('btnMoTrangTai');
         btnInstall.disabled = false;
+        const canOta = !res.isMobile && !res.requireFullExe && Array.isArray(res.otaFiles) && res.otaFiles.length > 0;
         if (res.isMobile) {
           btnInstall.innerHTML = '<i class="fa-solid fa-rotate me-1"></i>Cập Nhật Mobile Ngay';
+          if (btnOpenWeb) btnOpenWeb.style.display = 'none';
+        } else if (canOta) {
+          btnInstall.innerHTML = '<i class="fa-solid fa-bolt me-1"></i>Cập Nhật Tự Động Ngay';
           if (btnOpenWeb) btnOpenWeb.style.display = 'none';
         } else {
           btnInstall.innerHTML = '<i class="fa-solid fa-download me-1"></i>Tải &amp; Cài Đặt Ngay';
@@ -1288,16 +1292,30 @@
         return;
       }
 
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải...';
+      const canOta = !latestUpdateInfo.requireFullExe && Array.isArray(latestUpdateInfo.otaFiles) && latestUpdateInfo.otaFiles.length > 0;
+      btn.innerHTML = canOta
+        ? '<span class="spinner-border spinner-border-sm me-1"></span>Đang cập nhật tự động...'
+        : '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải...';
       progWrap.classList.remove('d-none');
-      msgBox.innerHTML = '<span class="text-muted">Đang tải file bộ cài mới vào thư mục Downloads...</span>';
+      msgBox.innerHTML = canOta
+        ? '<span class="text-muted">Đang tự động tải gói cập nhật mới (không cần lên GitHub, app sẽ tự mở lại sau vài giây)...</span>'
+        : '<span class="text-muted">Đang tải file bộ cài mới vào thư mục Downloads...</span>';
 
       const res = await window.desktopApi.downloadAndInstallUpdate({
         directExeUrl: latestUpdateInfo.directExeUrl,
         downloadUrl: latestUpdateInfo.downloadUrl,
+        otaBaseUrl: latestUpdateInfo.otaBaseUrl,
+        otaFiles: latestUpdateInfo.otaFiles,
+        requireFullExe: latestUpdateInfo.requireFullExe,
         version: latestUpdateInfo.latestVersion
       });
-      if (res && res.openedBrowser) {
+      if (res && res.otaInstalled) {
+        msgBox.innerHTML = `<div class="alert alert-success py-2 mb-0">✅ Đã cập nhật thành công lên <strong>v${res.version}</strong>! Ứng dụng đang tự tắt và mở lại ngay...</div>`;
+      } else if (res && res.otaError) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rotate me-1"></i>Thử cập nhật lại';
+        msgBox.innerHTML = `<div class="alert alert-danger py-2 mb-0">Lỗi tải gói cập nhật: ${res.otaError}. Kiểm tra mạng rồi bấm thử lại nhé!</div>`;
+      } else if (res && res.openedBrowser) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-download me-1"></i>Tải &amp; Cài Đặt Ngay';
         progWrap.classList.add('d-none');
@@ -2431,7 +2449,7 @@
             const st = document.getElementById('upd_progressStatus');
             if (bar) bar.style.width = (p.percent || 0) + '%';
             if (pct) pct.textContent = (p.percent || 0) + '%';
-            if (st) st.textContent = `Đang tải (${p.loadedMB || 0} MB / ${p.totalMB || '?'} MB)...`;
+            if (st) st.textContent = p.statusText || `Đang tải (${p.loadedMB || 0} MB / ${p.totalMB || '?'} MB)...`;
           });
         }
         if (typeof window.desktopApi.onNotificationClick === 'function') {
